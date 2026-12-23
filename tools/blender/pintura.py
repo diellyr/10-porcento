@@ -154,3 +154,41 @@ def fios(t, tinta, contraste=1.0):
     cor = hexrgb(tinta) * rel[..., None]; h = gaussian_filter(rel.astype(np.float32), 0.7); gy, gx = np.gradient(h); k = 1.35
     n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     return np.concatenate([np.clip(cor, 0, 1), t[..., 3:]], -1), n * 0.5 + 0.5
+
+
+def mascara_ilhas(peca, ilhas, quais, lado, folga=3):
+    """Máscara (0..1) da área ocupada por algumas ilhas de UV de uma peça."""
+    from PIL import ImageDraw
+    im = Image.new("L", (lado, lado), 0); d = ImageDraw.Draw(im)
+    for t, i in zip(peca.ft, ilhas):
+        if i in quais:
+            d.polygon([(peca.vt[k][0] * lado, (1 - peca.vt[k][1]) * lado) for k in t], fill=255, outline=255)
+    return np.asarray(im.filter(ImageFilter.MaxFilter(2 * folga + 1)), np.float32) / 255
+
+
+def recolorir(t, m, cor, listra=None):
+    """Troca a cor de uma parte da roupa mantendo a trama; `listra` recebe o desenho mais claro do tecido."""
+    lum = t.mean(-1); den = m > 0.5; lo, med, hi = np.percentile(lum[den], [30, 50, 97]); a = m[..., None]
+    if listra:
+        k = np.clip((lum - lo - 0.46 * (hi - lo)) / (0.34 * (hi - lo)), 0, 1)[..., None]; novo = hexrgb(cor) * np.clip(0.86 + 0.14 * lum / max(lo, 0.02), 0.6, 1.12)[..., None] * (1 - k) + hexrgb(listra) * k
+    else:
+        novo = hexrgb(cor) * np.clip(0.55 + 0.45 * lum / max(med, 0.02), 0.5, 1.25)[..., None]
+    return np.clip(t * (1 - a) + novo * a, 0, 1).astype(np.float32)
+
+
+def relevo(h, k):
+    """Mapa normal (sem emenda) a partir de um mapa de altura."""
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2; n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5
+
+
+def acolchoado(lado=256):
+    y, x = np.mgrid[0:lado, 0:lado] / lado; h = (np.abs(np.sin(np.pi * (x + y) * 2)) * np.abs(np.sin(np.pi * (x - y) * 2))) ** 0.45; return relevo(h * lado * 0.05, 1.0)
+
+
+def trama(lado=256, n=48):
+    y, x = np.mgrid[0:lado, 0:lado] / lado; h = np.sin(2 * np.pi * n * x) * 0.5 + np.sin(2 * np.pi * n * y) * 0.5; return relevo(h, 0.35)
+
+
+def mecha(cor, lado=128):
+    """Fios ao longo de um cacho (u = comprimento, v = volta)."""
+    g = np.random.default_rng(5); f = gaussian_filter(g.random((lado, lado)), (0.55, 22), mode="wrap"); f = (f - f.mean()) / f.std(); t = hexrgb(cor) * np.clip(1 + 0.15 * f, 0.5, 1.45)[..., None]; return np.clip(t, 0, 1), relevo(f, 0.20)

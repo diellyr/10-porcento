@@ -139,7 +139,7 @@ function suavizarCabelo(raiz: THREE.Object3D) {
   const alvos: THREE.SkinnedMesh[] = [];
   raiz.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && /^(cabelo|barba)/.test((m.material as THREE.Material).name)) alvos.push(m); });
   for (const m of alvos) {
-    (m.material as THREE.MeshStandardMaterial).envMapIntensity = 0.55;          // fio não é verniz: menos reflexo do ambiente
+    (m.material as THREE.MeshStandardMaterial).envMapIntensity = 0.42;          // fio não é verniz: menos reflexo do ambiente
     const mat = (m.material as THREE.MeshStandardMaterial).clone(); mat.transparent = true; mat.alphaTest = 0.03; mat.depthWrite = false;
     const f = new THREE.SkinnedMesh(m.geometry, mat); f.bind(m.skeleton, m.bindMatrix); f.name = `${m.name}_fios`; f.renderOrder = 2; f.frustumCulled = false; f.castShadow = false; f.receiveShadow = true; f.userData.keep = true;
     m.parent!.add(f); f.position.copy(m.position); f.quaternion.copy(m.quaternion); f.scale.copy(m.scale);

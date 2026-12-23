@@ -64,7 +64,7 @@ class Corpo:
     def alvo(self, nome):
         p = self.arq[nome]
         t = (gzip.open(p, "rt") if p.suffix == ".gz" else open(p)).read()
-        a = np.array([l.split() for l in t.splitlines() if l and l[0] != "#"], dtype=np.float64)
+        a = np.array([l.split() for l in t.splitlines() if l and l[0] != "#"], dtype=np.float64).reshape(-1, 4)          # há alvos vazios (a própria forma neutra)
         return a[:, 0].astype(int), a[:, 1:4]
 
     def somar(self, p, receita):
@@ -220,6 +220,24 @@ def paleto(peca, v, W, ilhas):
     for i in miudos:                                                       # botões: deslocam junto com o pano embaixo
         q = np.unique(np.concatenate([f for f, a in zip(peca.f, ilhas) if a == i])); _, j = cKDTree(v[vj]).query(v[q].mean(0)); c = v[q].mean(0); u[q] += d[vj[j]] + (np.array([c[0], 0, c[2]]) / max(np.hypot(c[0], c[2]), 1e-6) * 0.045 if c[2] > 0.9 and abs(c[0]) < 1.2 else 0); W[q] = W[vj[j]]
     return u, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+
+
+def saia(peca, v, W, ilhas, k):
+    """Saia reta: barra na mesma altura em toda a volta e pano esticado (envoltória convexa) em vez de colado entre as pernas."""
+    from scipy.spatial import ConvexHull
+    C = corpo(); n0 = peca.ajustar(C.v); fs = [f for f, i in zip(peca.f, ilhas) if i == k]; vj = np.unique(np.concatenate(fs)); q = n0[vj]; v = v.copy(); W = W.copy(); x = v[vj]
+    m = suave(-q[:, 1], -0.9, 0.3); ys = np.linspace(q[:, 1].min(), q[:, 1].max(), 26); lat = np.abs(q[:, 0]) > 0.9 * np.abs(q[:, 0]).max() * 0.6
+    med = np.array([np.median(x[lat & (np.abs(q[:, 1] - y) < 0.24), 1]) for y in ys]); x[:, 1] = x[:, 1] * (1 - m) + np.interp(q[:, 1], ys, med) * m; topo = np.interp(-0.2, ys, med); x[:, 1] = np.where(x[:, 1] < topo, topo + (x[:, 1] - topo) * 1.20, x[:, 1])          # barra no joelho
+    novo = x.copy(); c = np.array([0.0, np.median(x[:, 2])])
+    for i in np.nonzero(m > 0)[0]:
+        b = x[np.abs(x[:, 1] - x[i, 1]) < 0.22][:, [0, 2]] - c; h = ConvexHull(b); d = x[i, [0, 2]] - c; d = d / max(np.linalg.norm(d), 1e-6); a = h.equations[:, :2] @ d; r = np.min(-h.equations[a > 1e-6, 2] / a[a > 1e-6]); e = c + d * r * 1.01; novo[i, [0, 2]] = x[i, [0, 2]] * (1 - m[i]) + e * m[i]
+    v[vj] = novo; md = np.zeros(len(v)); md[vj] = m; v = alisar(v, fs, md * 0.8, 4)
+    # pesos: os da pele logo abaixo (a perna nunca fura o pano); no meio, as duas coxas se misturam aos poucos
+    from scipy.spatial import cKDTree
+    co = np.nonzero((C.v[:13380, 1] < 1.6) & (C.v[:13380, 1] > -3.9))[0]; il, ir, ip = (C.ossos.index(o) for o in ("thigh_l", "thigh_r", "pelvis"))
+    ref = np.stack([np.abs(q[:, 0]).clip(0.9), q[:, 1], np.sign(q[:, 2] - 0.1) * 1.0], 1); _, j = cKDTree(np.stack([np.abs(C.v[co, 0]), C.v[co, 1], np.sign(C.v[co, 2] - 0.1) * 1.0], 1)).query(ref, k=6); t = (C.W[co][:, il] + C.W[co][:, ir] + C.W[co][:, C.ossos.index("calf_l")] + C.W[co][:, C.ossos.index("calf_r")])[j].mean(1)
+    l = suave(q[:, 0], -0.75, 0.75); alvo = np.zeros((len(vj), len(C.ossos))); alvo[:, il], alvo[:, ir], alvo[:, ip] = t * l, t * (1 - l), 1 - t; mw = suave(-q[:, 1], -1.2, -0.4)[:, None]
+    W[vj] = W[vj] * (1 - mw) + alvo * mw; W = alisar(W, fs, md * 0.5, 3); return v, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
 
 
 # ───────────────────────── Blender ─────────────────────────

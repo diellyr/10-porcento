@@ -13,10 +13,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np  # noqa: E402
 
+import adornos as A  # noqa: E402
 import humano as H  # noqa: E402
 import pintura as T  # noqa: E402
 
-SYS, TERNOS, BARBAS = H.BASE / "sys", H.BASE / "suits01" / "clothes", H.BASE / "barbas" / "clothes"
+SYS, TERNOS, BARBAS, OCULOS = H.BASE / "sys", H.BASE / "suits01" / "clothes", H.BASE / "barbas" / "clothes", H.BASE / "oculos" / "clothes"
 ANIMS = {"Idle_Loop": "Parado", "Idle_Talking_Loop": "Falando", "Dance_Loop": "Comemorar", "Death01": "Derrota", "Walk_Formal_Loop": "Andar",
          "PickUp_Table": "Coletar", "Sitting_Idle_Loop": "Sentado", "Hit_Head": "Susto", "Interact": "Interagir"}
 
@@ -28,7 +29,7 @@ EXPR = {
     "piscar": {"eyeBlink*": 1.0},
     "olhos_abertos": {"eyeWide*": 1.0, "browOuterUp*": 0.15},
     "sorriso": {"mouthSmile*": 1.0, "cheekSquint*": 0.55, "mouthUpperUp*": 0.95, "mouthLowerDown*": 0.6, "mouthDimple*": 0.3},
-    "boca_aberta": {"jawOpen": 0.62, "mouthUpperUp*": 0.25, "mouthLowerDown*": 0.3},
+    "boca_aberta": {"jawOpen": 0.68, "mouthUpperUp*": 0.45, "mouthLowerDown*": 0.05},
     "boca_triste": {"mouthFrown*": 1.0, "mouthShrugLower": 0.5, "browInnerUp": 0.2},
     "sobrancelha_raiva": {"browDown*": 1.0, "noseSneer*": 0.6, "eyeSquint*": 0.45},
     "sobrancelha_surpresa": {"browInnerUp": 0.9, "browOuterUp*": 1.0},
@@ -62,6 +63,45 @@ BONECOS = {
         sapato="shoes03", cabelo="short04", cabelo_cor="#1d130f", cabelo_esc=[("mover", (0, 8.35, 0.95), (0.75, 0.55, 0.60), (0, 0.34, 0.22)), ("mover", (0, 8.5, 0.2), (0.8, 0.5, 0.8), (0, 0.16, 0))],
         sobrancelha="eyebrow009", sobrancelha_esc=(1.12, 1.45, 1.0), abre_bracos=6, paleto=True, faixa=True, cifrao=True, anel=True, relogio=True,
     ),
+    "celia": dict(                                                       # Dona Célia: cabelo cacheado grisalho, óculos redondos, blusa laranja (ficha do jogo)
+        receita={
+            "african-female-old": 0.55, "african-female-young": 0.45,
+            "universal-female-old-averagemuscle-maxweight": 0.62, "universal-female-young-averagemuscle-maxweight": 0.30, "universal-female-old-averagemuscle-averageweight": 0.08,
+            "head-round": 0.5, "head-fat-incr": 0.45, "lr:cheek-volume-incr": 0.5, "lr:cheek-bones-incr": 0.6, "chin-prominent-incr": 0.35, "neck-double-incr": 0.35,
+            "lr:eye-bag-incr": 0.35, "mouth-laugh-lines-out": 0.45, "mouth-angles-up": 0.35, "head-age-incr": 0.35,
+        },
+        car=dict(altura=1.60, cabeca=1.62, cabeca_eixos=(1.03, 0.97, 1.0), pescoco=0.5, mao=1.22, pe=1.12, perna=0.80, escultura=[
+            ("escala", (0.31, 7.28, 1.25), (0.30, 0.26, 0.45), (1.36, 1.42, 1.25)),         # olhos grandes atrás das lentes
+            ("escala", (0, 6.68, 1.40), (0.42, 0.22, 0.45), (1.14, 1.06, 1.05)),             # boca larga e afetuosa
+            ("mover", (0.60, 6.85, 1.05), (0.32, 0.34, 0.45), (0.08, 0.03, 0.06)),           # maçãs do rosto altas
+            ("mover", (0, 6.28, 1.30), (0.34, 0.24, 0.40), (0, -0.02, 0.10)),                # queixo firme
+        ]),
+        pele=dict(arq="old_african_female/old_darkskinned_female_diffuse.png", tom="#93614a", detalhe=0.6, tintas=[
+            ((0.52, 6.95, 1.25), (0.25, 0.20, 0.4), "#a2402f", 0.24), ((0, 6.62, 1.55), (0.27, 0.085, 0.3), "#8e2f30", 0.42), ((0, 6.93, 1.65), (0.16, 0.13, 0.3), "#9a4231", 0.15)]),
+        olho="#2f1b10", roupa=SYS / "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", roupa_tex=("female_elegantsuit01_diffuse.png", "female_elegantsuit01_normal.png"),
+        roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": "#7f523d", "couro": "#5a2a22"},
+        cachos=dict(passo=0.215), cabelo_cor="#a9a59e", sobrancelha="eyebrow003", sobrancelha_cor="#4a423d", sobrancelha_esc=(1.05, 1.25, 1.0),
+        oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
+    ),
+    "guardiao": dict(                                                    # Guardião do Cofre: arte conceitual do usuário (2,10 m, barba branca, óculos escuros, armadura preta e dourada, capa roxa)
+        receita={
+            "caucasian-male-old": 0.75, "caucasian-male-young": 0.25, "universal-male-old-maxmuscle-maxweight": 0.65, "universal-male-old-maxmuscle-averageweight": 0.35,
+            "measure-shoulder-dist-incr": 1.0, "head-square": 0.7, "head-fat-incr": 0.3, "lr:cheek-bones-incr": 0.8, "chin-width-incr": 0.8, "chin-prominent-incr": 0.6, "neck-double-incr": 0.3,
+            "nose-volume-incr": 0.6, "nose-hump-incr": 0.5, "mouth-angles-down": 0.5, "eyebrows-trans-down": 0.5, "lr:ear-scale-incr": 0.4, "lr:eye-bag-incr": 0.6, "head-age-incr": 0.5,
+        },
+        car=dict(altura=2.10, cabeca=1.42, cabeca_eixos=(1.04, 0.98, 1.0), pescoco=0.6, mao=1.42, pe=1.30, perna=0.80, escultura=[
+            ("escala", (0, 6.95, 1.55), (0.24, 0.26, 0.35), (1.45, 1.30, 1.40)),             # nariz grande
+            ("mover", (0, 6.25, 1.32), (0.44, 0.28, 0.42), (0, -0.06, 0.14)),                # queixo largo sob a barba
+            ("mover", (0.34, 7.48, 1.42), (0.34, 0.14, 0.25), (0, -0.04, 0.12)),             # arcada pesada
+            ("mover", (0.62, 6.70, 0.95), (0.34, 0.36, 0.50), (0.10, 0, 0.03)),
+        ]),
+        pele=dict(arq="old_caucasian_male/old_lightskinned_male_diffuse.png", tom="#cf977a", detalhe=0.6, tintas=[
+            ((0.52, 6.98, 1.25), (0.26, 0.20, 0.4), "#a83a2a", 0.26), ((0, 6.95, 1.65), (0.20, 0.17, 0.3), "#ad3627", 0.30), ((0.88, 7.0, 0.2), (0.2, 0.35, 0.4), "#a83a2a", 0.28)]),
+        olho="#4a3a2c", sapato="shoes03", cabelo="short04", cabelo_cor="#8f8b86", contraste_fios=0.9, sobrancelha="eyebrow009", sobrancelha_cor="#b9b4ad", sobrancelha_esc=(1.15, 1.9, 1.0), sobrancelha_mover=(0, 0.17, 0.05),
+        barba="grinsegold_beard_sigmund_wip", barba_tex="Material_Diffuse_Color1_d.png", barba_cor="#cfcac2", barba_esc=[("mover", (0, 6.15, 1.2), (0.55, 0.40, 0.6), (0, -0.16, 0.10))],
+        oculos=dict(arq="spamrakuen_sagerfrogs_glasses_01", lentes=(0, 1), armacao="#17141c", lente="#08070b", alfa=0.96, escala=1.14, rug=0.22, mover=(0, -0.05, 0.17)),
+        armadura=dict(metal="#1b1722", couro="#1d1618", malha="#241d30"), capa="#54208a", abre_bracos=14,
+    ),
 }
 
 
@@ -91,93 +131,18 @@ def globo(centro, raio, frente, n=28):
     grande = th * (1 + 0.42 * np.exp(-(th / 0.75) ** 2)); return pos(th), pos(np.minimum(grande, math.pi)), uv, faces
 
 
-PALETA = ["#0f7a3d", "#f4c81e", "#0b5c2d", "#1b1b22", "#e9e4d8", "#7a1f2a", "#2b2350", "#c9a227"]
-
-
-class Extras:
-    """Adereços rígidos ou de tecido, reunidos em duas malhas: 'ouro' (metal) e 'paleta' (cores chapadas)."""
-
-    def __init__(self, ossos):
-        self.OS, self.d = ossos, {"ouro": [[], [], [], []], "paleta": [[], [], [], []]}
-
-    def por(self, mat, v, f, pesos, cor=0):
-        V, F, U, P = self.d[mat]; k = sum(len(x) for x in V); V.append(np.asarray(v, float)); F += [[i + k for i in q] for q in f]
-        U.append(np.tile([(cor + 0.5) / len(PALETA), 0.5], (len(v), 1))); P.append(pesos)
-
-    def rigido(self, osso, n):
-        w = np.zeros((n, len(self.OS))); w[:, self.OS.index(osso)] = 1; return w
-
-    def malhas(self, N, mats, B):
-        r = []
-        for k, (V, F, U, P) in self.d.items():
-            if V:
-                r.append(H.malha(f"{k.capitalize()}_{N}", B(np.concatenate(V)), F, np.concatenate(U), F, [mats[k]], pesos=np.concatenate(P), ossos=self.OS))
-        return r
-
-
-def eixo_para(n):
-    n = np.asarray(n, float) / np.linalg.norm(n); a = np.array([0, 1.0, 0]) if abs(n[1]) < 0.9 else np.array([1.0, 0, 0]); u = np.cross(a, n); u /= np.linalg.norm(u); return u, np.cross(n, u), n
-
-
-def torno(perfil, c, n, seg=28, onda=None):
-    """Sólido de revolução: perfil [(raio, altura)…] em volta do eixo n; `onda` deixa a borda recortada."""
-    u, w, n = eixo_para(n); a = np.arange(seg) / seg * 2 * math.pi; vs = []
-    for r, h in perfil:
-        rr = r * (1 + (onda[0] * np.cos(a * onda[1]) if onda and r > onda[2] else 0)); vs.append(c + (rr * np.cos(a))[:, None] * u + (rr * np.sin(a))[:, None] * w + h * n)
-    f = [[i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k] for i in range(len(perfil) - 1) for k in range(seg)]; return np.concatenate(vs), f
-
-
-def aro(c, n, R, r, seg=24, m=10):
-    a = np.arange(m + 1) / m * 2 * math.pi; return torno([(R + r * math.cos(t), r * math.sin(t)) for t in a], c, n, seg)
-
-
-def texto(t, c, u, w, n, tam, prof):
-    """Texto em relevo (fonte embutida do Blender) no plano (u, w)."""
-    import bpy
-    cv = bpy.data.curves.new("txt", "FONT"); cv.body = t; cv.size = tam; cv.extrude = prof; cv.align_x = "CENTER"; cv.align_y = "CENTER"; cv.resolution_u = 2; cv.offset = tam * 0.025
-    o = bpy.data.objects.new("txt", cv); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-    v = np.array([p.co[:] for p in me.vertices]); f = [list(p.vertices) for p in me.polygons]; bpy.data.objects.remove(o, do_unlink=True); return c + v[:, :1] * u + v[:, 1:2] * w + v[:, 2:] * n, f
-
-
-def faixa(ex, vr, fr, wr, p, C, k0=1.0):
-    """Faixa do ombro direito ao quadril esquerdo, assentada sobre o paletó, com a medalha dos 10%."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-    braco = sum(wr[:, C.ossos.index(o)] for o in C.ossos if o[:-2] in ("upperarm", "lowerarm", "hand") or "0" in o and "spine" not in o and "neck" not in o); perna = sum(wr[:, C.ossos.index(o)] for o in ("calf_l", "calf_r", "foot_l", "foot_r"))
-    ok = (braco < 0.55) & (perna < 0.3); fs = [f for f in fr if ok[f].all()]; bvh = BVHTree.FromPolygons([Vector(q) for q in vr], fs)
-    J = lambda n: p[C.grupo[n]].mean(0)
-    om, pe = J("joint-r-shoulder"), J("joint-pelvis"); esp = J("joint-spine-2") if "joint-spine-2" in C.grupo else (om + pe) / 2
-    S = np.array([om[0] * 0.80, om[1] + 0.55 * k0, 0]); Q = np.array([-om[0] * 0.95, pe[1] + 0.72 * k0, 0]); d = (Q - S) / np.linalg.norm(Q - S); z = np.array([0, 0, 1.0]); nn = np.cross(d, z); O = (S + Q) / 2; O[2] = esp[2]
-    th = np.linspace(0, 2 * math.pi, 96, endpoint=False); larg = 0.56 * k0; col = np.array([-0.5, -0.47, -0.40, -0.17, 0.17, 0.40, 0.47, 0.5]) * larg; R = np.zeros((len(col), len(th)))
-    for i, k in enumerate(col):
-        for j, t in enumerate(th):
-            di = math.cos(t) * d + math.sin(t) * z; h = bvh.ray_cast(Vector(O + k * nn + di * 12), Vector(-di)); R[i, j] = 12 - h[3] if h[0] else np.nan
-    m = np.nanmedian(R); R = np.where(np.isnan(R), m, R); R = np.stack([gaussian_filter1d(maximum_filter1d(r, 5, mode="wrap"), 1.6, mode="wrap") for r in R]); R = gaussian_filter1d(R, 0.8, axis=0, mode="nearest")
-    alt = np.array([-0.02, 0.045, 0.055, 0.06, 0.06, 0.055, 0.045, -0.02]) * k0; V = np.array([[O + k * nn + (math.cos(t) * d + math.sin(t) * z) * (R[i, j] + alt[i]) for j, t in enumerate(th)] for i, k in enumerate(col)]); n = len(th)
-    from scipy.spatial import cKDTree
-    ids = np.nonzero(ok)[0]; ds, vi = cKDTree(vr[ids]).query(V.reshape(-1, 3), k=6); pw = 1 / (ds + 0.05); W = (wr[ids][vi] * pw[..., None]).sum(1) / pw.sum(1)[:, None]
-    for a in range(len(col) - 1):                                        # verde com miolo amarelo e friso dourado
-        ma, cor = ("ouro", 0) if a in (0, 1, 5, 6) else ("paleta", 1 if a == 3 else 0); vs = np.concatenate([V[a], V[a + 1]]); w2 = np.concatenate([W[a * n:(a + 1) * n], W[(a + 1) * n:(a + 2) * n]])
-        ex.por(ma, vs, [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)], w2, cor)
-    # medalha na frente, abaixo do peito
-    fr_ = [j for j, t in enumerate(th) if math.sin(t) > 0.2]; j = min(fr_, key=lambda j: abs(V[3:5, j].mean(0)[0] - (-om[0]) * 0.42)); c = V[3:5, j].mean(0); c0 = c; tj = V[4, j] - V[3, j]; tl = V[3, (j + 1) % n] - V[3, j - 1]; nm = np.cross(tl, tj); nm /= np.linalg.norm(nm); nm = nm if nm[2] > 0 else -nm
-    u = np.array([1.0, 0, 0]); u = u - (u @ nm) * nm; u /= np.linalg.norm(u); w = np.cross(nm, u); c = c0 + nm * 0.07 * k0; wm = lambda q: np.tile(W[3 * n + j], (q, 1)); r = 0.46 * k0
-    v, f = torno([(r * 1.05, -0.03), (r * 1.18, 0.05), (r * 1.06, 0.09), (r * 0.94, 0.075), (r * 0.90, 0.10), (r * 0.84, 0.10), (r * 0.82, 0.07)], c, nm, 48, (0.045, 12, r * 1.0)); ex.por("ouro", v, f, wm(len(v)))
-    v, f = torno([(r * 0.83, 0.07), (0.001, 0.075)], c, nm, 48); ex.por("paleta", v, f, wm(len(v)), 2)                 # esmalte verde
-    v, f = texto("10%", c + nm * 0.09, u, w, nm, r * 0.98, 0.05); ex.por("ouro", v, f, wm(len(v)))
-
-
 def construir(nome, tmp, com_anim=True):
     import bpy
     C = H.corpo(); cfg = BONECOS[nome]; rec, car = cfg["receita"], cfg["car"]; N = nome.capitalize()
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
     p = H.forma(rec, car); EX = {k: (H.forma(rec, car, u) if u else p) for k, u in EXPR.items()}
-    roupa = H.Peca(cfg["roupa"]); sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
+    roupa = H.Peca(cfg["roupa"]) if cfg.get("roupa") else None; sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
     B = lambda q: H.para_blender(q, chao)
     # ── pele visível (o que a roupa cobre sai da malha)
-    fora = set(roupa.apagar) | set(sap.apagar)
-    vis = [i for i, g in enumerate(C.g) if g == "body" and not all(k in fora for k in C.f[i])]
+    fora = (set(roupa.apagar) if roupa else set(np.nonzero(C.v[:, 1] < 5.45)[0].tolist())) | set(sap.apagar)
+    if "saia" in cfg:                                                      # a coxa só começa um palmo acima da barra da saia
+        q = roupa.ajustar(C.v); b = q[np.unique(np.concatenate([f for f, i in zip(roupa.f, T.cartas(roupa.f)) if i == cfg["saia"]])), 1].min(); fora |= set(np.nonzero((C.v[:13380, 1] > b + 0.45) & (C.v[:13380, 1] < 0.8))[0].tolist())
+    vis = [i for i, g in enumerate(C.g) if g == "body" and not all(k in fora for k in C.f[i])]; k_ = np.ptp(p[:13380, 1]) / 14.6
     ih = C.ossos.index("head"); rosto = [i for i in vis if C.W[C.f[i], ih].max() > 0.02 or C.W[C.f[i], C.ossos.index("neck_01")].max() > 0.3]; resto = [i for i in vis if i not in set(rosto)]
     pc = cfg["pele"]; hc = H.Peca(SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo") if cfg.get("cabelo") else None
     if hc is not None:                                                     # pontos do cabelo na cabeça neutra (vértices e centros das faces)
@@ -189,14 +154,25 @@ def construir(nome, tmp, com_anim=True):
     partes.append(cab); OS = [H.RENOMEAR.get(o, o) for o in C.ossos]
     if resto:
         partes.append(H.malha(f"Pele_{N}", B(p), [C.f[i] for i in resto], vt, [C.ft[i] for i in resto], [mp], pesos=C.W, ossos=OS))
-    # ── terno e sapatos
-    pasta = Path(cfg["roupa"]).parent; vr = roupa.ajustar(p); wr = roupa.pesos()
-    if cfg.get("paleto"):
-        vr, wr = H.paleto(roupa, vr, wr, T.cartas(roupa.f))
-    td = T.tecido(T.abrir(pasta / cfg["roupa_tex"][0], 1024), cfg.get("roupa_cor")); tn = T.abrir(pasta / cfg["roupa_tex"][1], 1024)
-    mr = material("terno", rug=0.82, tex=T.salvar(td, f"{tmp}/terno.jpg", 86), normal=T.salvar(tn, f"{tmp}/terno_n.jpg", 90))
-    partes.append(H.malha(f"Terno_{N}", B(vr), roupa.f, roupa.vt, roupa.ft, [mr], pesos=wr, ossos=OS)); corpo_v.append((B(vr), wr))
-    ms = material("sapato", (0.035, 0.03, 0.035), rug=0.22); partes.append(H.malha(f"Sapatos_{N}", B(vs), sap.f, None, None, [ms], pesos=sap.pesos(), ossos=OS)); corpo_v.append((B(vs), sap.pesos()))
+    # ── roupa e sapatos
+    vr = wr = None
+    if roupa is not None:
+        pasta = Path(cfg["roupa"]).parent; vr = roupa.ajustar(p); wr = roupa.pesos()
+        if cfg.get("paleto"):
+            vr, wr = H.paleto(roupa, vr, wr, T.cartas(roupa.f))
+        if "saia" in cfg:
+            vr, wr = H.saia(roupa, vr, wr, T.cartas(roupa.f), cfg["saia"])
+        ir = T.cartas(roupa.f); td = T.tecido(T.abrir(pasta / cfg["roupa_tex"][0], 1024), cfg.get("roupa_cor")); tn = T.abrir(pasta / cfg["roupa_tex"][1], 1024)
+        for k, (cor, listra) in cfg.get("roupa_partes", {}).items():
+            td = T.recolorir(td, T.mascara_ilhas(roupa, ir, [k], 1024), cor, listra)
+        mr = material("terno", rug=0.82, tex=T.salvar(td, f"{tmp}/terno.jpg", 86), normal=T.salvar(tn, f"{tmp}/terno_n.jpg", 90))
+        partes.append(H.malha(f"Terno_{N}", B(vr), roupa.f, roupa.vt, roupa.ft, [mr], pesos=wr, ossos=OS)); corpo_v.append((B(vr), wr))
+    if "sapato_partes" in cfg:                                             # meia da cor da pele (ou de outra cor) e couro separados pela altura
+        q = sap.ajustar(C.v); isl = T.cartas(sap.f); alto = [k for k in range(isl.max() + 1) if q[np.unique(np.concatenate([f for f, i in zip(sap.f, isl) if i == k])), 1].max() > -6.9]
+        ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=0.3), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"]), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
+    else:
+        ms, mf = [material("sapato", (0.035, 0.03, 0.035), rug=0.22)], None
+    partes.append(H.malha(f"Sapatos_{N}", B(vs), sap.f, None, None, ms, mf, pesos=sap.pesos(), ossos=OS)); corpo_v.append((B(vs), sap.pesos()))
     # ── olhos
     so_cab = np.zeros((1, len(OS))); so_cab[0, OS.index("Head")] = 1
     vo, vg, uo, fo = [], [], [], []
@@ -210,26 +186,31 @@ def construir(nome, tmp, com_anim=True):
         va, vb, fc = [], [], []
         for g in ("helper-l-eye", "helper-r-eye"):
             e = p[C.grupo[g]]; c = (e.min(0) + e.max(0)) / 2; r = np.linalg.norm(e - c, axis=1).max(); fz = np.array([0, -0.13, 1.0]); fz /= np.linalg.norm(fz); u = np.array([1.0, 0, 0]); w = np.cross(fz, u)
-            q, f = texto("$", c, u, w, fz, r * 1.35, r * 0.05); loc = q - c; pl = loc - np.outer(loc @ fz, fz); h = loc @ fz; dist = np.minimum(np.linalg.norm(pl, axis=1), r * 0.98)
+            q, f = A.texto("$", c, u, w, fz, r * 1.35, r * 0.05); loc = q - c; pl = loc - np.outer(loc @ fz, fz); h = loc @ fz; dist = np.minimum(np.linalg.norm(pl, axis=1), r * 0.98)
             b = c + pl + np.outer(np.sqrt(r * r - dist ** 2) + r * 0.045 + h, fz); k = sum(len(x) for x in va); va.append(np.repeat((c + fz * r * 0.4)[None], len(b), 0) + (b - c) * 0.004); vb.append(b); fc += [[i + k for i in q2] for q2 in f]
-        va, vb = np.concatenate(va), np.concatenate(vb); mc = material("cifrao", T.hexrgb("#f2c230"), rug=0.3, metal=0.75)
+        va, vb = np.concatenate(va), np.concatenate(vb); mc = material("cifrao", T.hexrgb("#f7cc3a"), rug=0.35, metal=0.35)
         partes.append(H.malha(f"Cifrao_{N}", B(va), fc, None, None, [mc], pesos=np.repeat(so_cab, len(va), 0), ossos=OS, morfos={"cifrao": B(vb)}))
     # ── dentes, língua, sobrancelhas e cabelo
     for (rot, arq, tex, lado, rug, alfa, tinta) in (("Dentes", SYS / "teeth/teeth_base/teeth_base.mhclo", SYS / "teeth/teeth_base/teeth.png", 512, 0.18, False, None),
                                                     ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.35, False, (0.62, 0.22, 0.22)),
-                                                    ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg["cabelo_cor"]),
-                                                    ("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.48, True, cfg["cabelo_cor"])):
+                                                    ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
+                                                    *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.48, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
+                                                    *([("Barba", BARBAS / f"{cfg['barba']}/{cfg['barba']}.mhclo", cfg["barba_tex"], 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
         pe = H.Peca(arq); neutra = pe.ajustar(C.v)
 
         def ajuste(q, pe=pe, rot=rot, neutra=neutra):
             v = pe.ajustar(q)
             if rot == "Cabelo":
                 v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("cabelo_esc", ())], neutra)
+            if rot == "Barba":
+                v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("barba_esc", ())], neutra)
             if rot == "Sobrancelhas" and "sobrancelha_esc" in cfg:                 # engrossa cada sobrancelha em torno do próprio centro
                 for s in (1, -1):
-                    m = neutra[:, 0] * s > 0; c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03]
+                    m = neutra[:, 0] * s > 0; c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03] + np.array(cfg.get("sobrancelha_mover", (0, 0, 0))) * k_ * car["cabeca"]
             return v
         v = ajuste(p)
+        if rot == "Barba":
+            tex = Path(arq).parent / tex
         if tex == "auto":
             tex = next(q for q in Path(arq).parent.glob("*.png") if "norm" not in q.name)
         if tex:
@@ -238,24 +219,50 @@ def construir(nome, tmp, com_anim=True):
                 b = np.clip((t[..., 1:2] / np.maximum(t[..., :1], 0.05) - 0.62) / 0.2, 0, 1); t = t * (1 - b) + np.clip(t * 1.5, 0, 1) * [1.0, 0.985, 0.93] * b
             nm = None
             if alfa:
-                t, n = T.fios(t, tinta, cfg.get("contraste_fios", 1.0)); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
+                t, n = T.fios(t, tinta, cfg.get("contraste_fios", 1.0) if rot != "Sobrancelhas" else 0.35); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
             m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm)
         else:
             m = material(rot.lower(), tinta, rug)
         mf = {k: B(ajuste(q)) for k, q in EX.items() if k != "iris_grande"} if rot != "Cabelo" else None
         partes.append(H.malha(f"{rot}_{N}", B(v), pe.f, pe.vt, pe.ft, [m], pesos=np.repeat(so_cab, len(v), 0) if rot != "Cabelo" else pe.pesos(), ossos=OS, morfos=so_o_que_mexe(B(v), mf)))
+    if cfg.get("oculos"):
+        oc = cfg["oculos"]; pe = H.Peca(OCULOS / oc["arq"] / f"{oc['arq']}.mhclo"); v = pe.ajustar(p); isl = T.cartas(pe.f); q = pe.ajustar(C.v); frente = q[:, 2] > 1.2; c = v[frente].mean(0)
+        if oc.get("escala"):                                               # aumenta a parte da frente; as hastes acompanham sem sair da orelha
+            k = np.clip((q[:, 2] - 0.3) / 1.1, 0, 1)[:, None]; v = v + (v - c) * (np.array([oc["escala"], oc["escala"], 1.0]) - 1) * k + np.array(oc.get("mover", (0, 0, 0))) * k_ * k
+        ma, ml = material("armacao", T.hexrgb(oc["armacao"]), rug=oc.get("rug", 0.28), metal=oc.get("metal", 0.0)), material("lente", T.hexrgb(oc["lente"]), rug=0.04)
+        ml.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = oc["alfa"]
+        partes.append(H.malha(f"Oculos_{N}", B(v), pe.f, None, None, [ma, ml], [1 if i in oc["lentes"] else 0 for i in isl], pesos=np.repeat(so_cab, len(v), 0), ossos=OS))
     # ── adereços
-    ex = Extras(OS); J = H.juntas(p)
+    ex = A.Extras(OS); J = H.juntas(p)
+    if cfg.get("brincos"):                                                 # argola pendurada no lóbulo de cada orelha
+        for s in (1, -1):
+            i = np.nonzero((np.abs(C.v[:13380, 0] - 0.80 * s) < 0.10) & (C.v[:13380, 1] > 6.72) & (C.v[:13380, 1] < 6.92) & (C.W[:13380, ih] > 0.9))[0]; lb = p[i[np.argmin(p[i, 1])]]; R = 0.17
+            v, f = A.aro(lb + np.array([0.02 * s, -R * 0.9, 0]), np.array([1.0, 0, 0.35 * s]), R, 0.032); ex.por("ouro", v, f, ex.rigido("Head", len(v)))
+    if cfg.get("colar") or cfg.get("cracha"):
+        A.adereco_pescoco(ex, vr, roupa.f, wr, p, C, cfg)
     if cfg.get("faixa"):
-        faixa(ex, vr, roupa.f, wr, p, C, np.ptp(p[:13380, 1]) / 14.6)
+        A.faixa(ex, vr, roupa.f, wr, p, C, k_)
     if cfg.get("anel"):
         a, b = J["ring_01_r"][0], J["ring_02_r"][0]; n = b - a; c = a + n * 0.45; dd = p[(C.peso("ring_01_r") > 0.85) & (np.arange(len(p)) < 13380)]; q = dd - c; q = q - np.outer(q @ (n / np.linalg.norm(n)), n / np.linalg.norm(n)); R = np.percentile(np.linalg.norm(q, axis=1), 80)
-        v, f = aro(c, n, R * 1.06, R * 0.24); ex.por("ouro", v, f, ex.rigido("ring_01_r", len(v)))
+        v, f = A.aro(c, n, R * 1.06, R * 0.24); ex.por("ouro", v, f, ex.rigido("ring_01_r", len(v)))
     if cfg.get("relogio"):
         a, b = J["lowerarm_l"][0], J["hand_l"][0]; n = (b - a) / np.linalg.norm(b - a); c = b - n * 0.10; dd = p[(C.peso("hand_l") > 0.3) & (C.peso("lowerarm_l") > 0.3) & (np.arange(len(p)) < 13380)]; q = dd - c; q = q - np.outer(q @ n, n); R = np.percentile(np.linalg.norm(q, axis=1), 85)
-        v, f = aro(c, n, R * 1.08, R * 0.16, 28); ex.por("ouro", v, f, ex.rigido("hand_l", len(v)))
-    mats = {"ouro": material("ouro", T.hexrgb("#e2b13c"), rug=0.24, metal=1.0), "paleta": material("paleta", rug=0.55, tex=T.salvar(np.repeat(np.repeat(np.array([[T.hexrgb(c) for c in PALETA]]), 16, 0), 16, 1), f"{tmp}/paleta.png"))}
-    partes += ex.malhas(N, mats, B)
+        v, f = A.aro(c, n, R * 1.08, R * 0.16, 28); ex.por("ouro", v, f, ex.rigido("hand_l", len(v)))
+    if cfg.get("cachos"):
+        A.cachos(ex, p, C, k_ * car["cabeca"], so_cab=so_cab, **cfg["cachos"])
+    if cfg.get("armadura"):
+        A.armadura(ex, p, C, k_, C.W); corpo_v.append((B(np.concatenate(ex.d["malha"][0])), np.concatenate(ex.d["malha"][3])))
+    if cfg.get("capa"):
+        A.capa(ex, p, C, k_, C.W)
+    mats = {"ouro": material("ouro", T.hexrgb("#e2b13c"), rug=0.24, metal=1.0), "paleta": material("paleta", rug=0.55, tex=T.salvar(np.repeat(np.repeat(np.array([[T.hexrgb(c) for c in A.PALETA]]), 16, 0), 16, 1), f"{tmp}/paleta.png"))}
+    if "cachos" in ex.d:
+        t, n = T.mecha(cfg["cabelo_cor"]); mats["cachos"] = material("cachos", rug=0.62, tex=T.salvar(t, f"{tmp}/cachos.png"), normal=T.salvar(n, f"{tmp}/cachos_n.jpg", 90))
+    if "malha" in ex.d:
+        mats |= {"metal": material("metal", T.hexrgb(cfg["armadura"]["metal"]), rug=0.34, metal=0.85), "couro": material("couro", T.hexrgb(cfg["armadura"]["couro"]), rug=0.55),
+                 "malha": material("malha", T.hexrgb(cfg["armadura"]["malha"]), rug=0.72, normal=T.salvar(T.acolchoado(), f"{tmp}/acolchoado.jpg", 92))}
+    if "capa" in ex.d:
+        mats |= {"capa": material("capa", T.hexrgb(cfg["capa"]), rug=0.68, normal=T.salvar(T.trama(), f"{tmp}/trama.jpg", 92))}; mats["capa"].use_backface_culling = False
+    print("faces por material:", {k: len(v[1]) for k, v in ex.d.items()}); partes += ex.malhas(N, mats, B)
     arm = None
     if com_anim:
         arm, _ = H.esqueleto(N, p, chao, ANIMS, corpo_v, cfg.get("abre_bracos", 0), ajustes={k: {"fecha_mao": f, **cfg.get("ajustes", {}).get(k, {})} for k, f in FECHA.items()})
