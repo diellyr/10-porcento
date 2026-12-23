@@ -44,7 +44,7 @@ export function gabineteDoNivel(nivel: number): LocationId | null {
 }
 
 /** `realismo`: direção R2 (validação: Gabinete da Administração e personagens com modelo de corpo inteiro). */
-export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { piloto?: boolean } = {}): World {
+export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { piloto?: boolean | string } = {}): World {
   let cofre: AssetAnimado | null = null; let reduzirMov = false; let piloto: PersonagemPiloto | null = null;
   const ROOM_LIST = roomsDoNivel(nivel);
   setRealismoLowpoly(realismo);
@@ -327,7 +327,7 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
   const setSala = (sala: LocationId | null, reduzir: boolean) => { reduzirMov = reduzir; cofre?.tocar(sala === "cofre"); };
   // PILOTO em avaliação: protagonista do Blender no gabinete do nível 1 (só com opcoes.piloto; fora da partida normal)
   if (opcoes.piloto && realismo && ROOMS.administracao) {
-    piloto = personagemPiloto(1.15); piloto.grupo.position.copy(local("administracao", 1.7, 0, 0.6)); piloto.grupo.rotation.y = -0.5; root.add(piloto.grupo);
+    piloto = personagemPiloto(1.15, typeof opcoes.piloto === "string" ? opcoes.piloto : "gestor"); piloto.grupo.position.copy(local("administracao", 1.7, 0, 0.6)); piloto.grupo.rotation.y = -0.5; root.add(piloto.grupo);
   }
   const tick = (dt: number) => { cofre?.atualizar(dt); piloto?.atualizar(dt); };
 

@@ -1,0 +1,156 @@
+"""Texturas dos personagens: pele estilizada, olhos e tecidos. Tudo em numpy/Pillow, a partir de mapas CC0.
+
+A pele é pintada com a posição 3D de cada ponto do rosto (na malha neutra), então o mesmo corado de bochecha,
+nariz, orelha ou barba por fazer serve para qualquer personagem.
+"""
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy.interpolate import LinearNDInterpolator
+from scipy.ndimage import gaussian_filter
+
+
+def hexrgb(h):
+    h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+
+
+def abrir(arq, lado=None, modo="RGB"):
+    im = Image.open(arq).convert(modo)
+    if lado and im.width != lado:
+        im = im.resize((lado, lado), Image.LANCZOS)
+    return np.asarray(im, np.float32) / 255
+
+
+def salvar(a, arq, q=88):
+    im = Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5))
+    im.save(arq, quality=q, subsampling=0) if str(arq).endswith(".jpg") else im.save(arq, optimize=True)
+    return str(arq)
+
+
+def cartas(faces_uv):
+    """Ilhas de UV: índice da ilha de cada face."""
+    pai = {}
+
+    def r(x):
+        while pai[x] != x:
+            pai[x] = pai[pai[x]]; x = pai[x]
+        return x
+    for f in faces_uv:
+        for t in f:
+            pai.setdefault(t, t)
+        a = r(f[0])
+        for t in f[1:]:
+            pai[r(t)] = a
+    ids = {}; return np.array([ids.setdefault(r(f[0]), len(ids)) for f in faces_uv])
+
+
+def atlas(img, vt, faces_uv, lado, escala_ilha, folga=6):
+    """Recorta só as ilhas visíveis e as arruma num quadrado `lado`; devolve (imagem, novo vt)."""
+    H, W = img.shape[:2]; ilha = cartas(faces_uv); itens = []
+    for k in range(ilha.max() + 1):
+        ts = np.unique(np.concatenate([np.asarray(f) for f, i in zip(faces_uv, ilha) if i == k])); u = vt[ts]
+        lo, hi = u.min(0), u.max(0); itens.append([k, ts, lo, hi, escala_ilha(ts, lo, hi)])
+    fator = 1.0
+    while True:                                                   # reduz tudo junto até caber
+        pos, x, y, linha, ok = {}, folga, folga, 0, True
+        for it in sorted(itens, key=lambda t: -(t[3][1] - t[2][1]) * t[4]):
+            w, h = ((it[3] - it[2]) * [W, H] * it[4] * fator).astype(int) + 1
+            if x + w + folga > lado:
+                x, y, linha = folga, y + linha + folga * 2, 0
+            if x + w + folga > lado or y + h + folga > lado:
+                ok = False; break
+            pos[it[0]] = (x, y, w, h); x += w + folga * 2; linha = max(linha, h)
+        if ok:
+            break
+        fator *= 0.97
+    fundo = img.reshape(-1, 3).mean(0) if img.ndim == 3 else img.mean()
+    out = np.ones((lado, lado, 3), np.float32) * fundo; novo = vt.copy()
+    for k, ts, lo, hi, e in itens:
+        x, y, w, h = pos[k]; e2 = np.array([w, h]) / np.maximum((hi - lo) * [W, H], 1e-6)
+        m = folga / e2; x0, x1 = lo[0] * W - m[0], hi[0] * W + m[0]; y0, y1 = (1 - hi[1]) * H - m[1], (1 - lo[1]) * H + m[1]
+        rec = Image.fromarray(np.uint8(np.clip(img, 0, 1) * 255)).resize((w + 2 * folga, h + 2 * folga), Image.LANCZOS, box=(max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)))
+        out[y - folga:y + h + folga, x - folga:x + w + folga] = np.asarray(rec, np.float32) / 255
+        novo[ts, 0] = (x + (vt[ts, 0] - lo[0]) * W * e2[0]) / lado
+        novo[ts, 1] = 1 - (y + (hi[1] - vt[ts, 1]) * H * e2[1]) / lado
+    return out, novo
+
+
+def mapa_pos(vt, faces, faces_uv, v, lado):
+    """Posição 3D (malha neutra) de cada pixel de uma ilha; NaN fora dela."""
+    uv, xyz, vis = [], [], set()
+    for f, t in zip(faces, faces_uv):
+        for a, b in zip(f, t):
+            if b not in vis:
+                vis.add(b); uv.append(vt[b]); xyz.append(v[a])
+    uv = np.array(uv); lo, hi = uv.min(0), uv.max(0)
+    xs = np.arange(int(lo[0] * lado), int(hi[0] * lado) + 2); ys = np.arange(int((1 - hi[1]) * lado), int((1 - lo[1]) * lado) + 2)
+    X, Y = np.meshgrid(xs, ys); P = LinearNDInterpolator(uv, np.array(xyz))(np.stack([(X + 0.5) / lado, 1 - (Y + 0.5) / lado], -1))
+    return P, ys[0], xs[0]
+
+
+def mancha(P, c, r):
+    """Mancha suave (gaussiana 3D) em volta do ponto c, com raios r."""
+    d = (P - np.asarray(c)) / np.asarray(r); return np.exp(-(d ** 2).sum(-1))
+
+
+def pele(arq, C, cfg, cabelo=None):
+    """Textura 2048² da pele: detalhe suavizado, tom do personagem e pintura do rosto."""
+    from scipy.ndimage import median_filter
+    t = abrir(arq); L = 2048
+    liso = np.stack([median_filter(t[::2, ::2, k], 5) for k in range(3)], -1)
+    liso = np.asarray(Image.fromarray(np.uint8(liso * 255)).resize((L, L), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+    d = cfg.get("detalhe", 0.55); t = liso + (t - liso) * d
+    # leva o tom médio do rosto ao tom pedido, preservando as variações
+    cab = [i for i, g in enumerate(C.g) if g == "body" and C.W[C.f[i], C.ossos.index("head")].min() > 0.6]
+    P, y0, x0 = mapa_pos(C.vt, [C.f[i] for i in cab], [C.ft[i] for i in cab], C.v, L)
+    h, w = P.shape[:2]; ok = ~np.isnan(P[..., 0]); P = np.nan_to_num(P, nan=-99)
+    reg = t[y0:y0 + h, x0:x0 + w]; frente = ok[:reg.shape[0], :reg.shape[1]] & (P[:reg.shape[0], :reg.shape[1], 2] > 0.75); P = P[:reg.shape[0], :reg.shape[1]]
+    media = np.median(reg[frente], 0); alvo = hexrgb(cfg["tom"]); t = t * (alvo / media) ** cfg.get("forca_tom", 1.0)
+    reg = t[y0:y0 + h, x0:x0 + w]; S = np.abs(P[..., :1])
+    Q = np.concatenate([S, P[..., 1:]], -1)                        # simétrico
+    for (c, r, cor, f) in cfg.get("tintas", []):
+        a = (mancha(Q, c, r) * f)[..., None]; reg[:] = reg * (1 - a) + reg * hexrgb(cor) * 1.6 * a
+    if cabelo is not None:                                         # couro cabeludo da cor do cabelo: as falhas entre mechas somem
+        from scipy.ndimage import distance_transform_edt
+        from scipy.spatial import cKDTree
+        dentro = ok[:P.shape[0], :P.shape[1]]; ds, _ = cKDTree(cabelo[0]).query(np.where(dentro[..., None], P, 1e3).reshape(-1, 3), workers=-1)
+        fundo = distance_transform_edt((ds.reshape(P.shape[:2]) < 0.12) | ~dentro)                      # px para dentro da borda (≈ 40 px são a própria tolerância)
+        a = np.clip((fundo - 62) / 26, 0, 1) * dentro * (1 - np.clip(mancha(Q, (0.90, 7.05, 0.2), (0.20, 0.42, 0.42)) * 2, 0, 1)); a = gaussian_filter(a, 5)[..., None] * 0.9
+        reg[:] = reg * (1 - a) + hexrgb(cabelo[1]) * 0.9 * a
+    return np.clip(t, 0, 1)
+
+
+def olho(cor, lado=512, theta_iris=0.50, vermelho=0.35):
+    """Olho em projeção polar: centro = pupila, borda = fundo do globo (θ = π)."""
+    y, x = np.mgrid[0:lado, 0:lado]; X, Y = (x + 0.5) / lado * 2 - 1, (y + 0.5) / lado * 2 - 1
+    r = np.hypot(X, Y) * np.pi; a = np.arctan2(Y, X); g = np.random.default_rng(7); n = 512
+    fio = gaussian_filter(g.random(n), 1.2, mode="wrap"); fio = (fio - fio.min()) / (fio.max() - fio.min()); F = np.interp((a + np.pi) / (2 * np.pi) * n, np.arange(n), fio)
+    esc = np.array([0.93, 0.905, 0.875])[None, None] * np.ones((lado, lado, 3)); rosa = np.clip((r - 0.75) / 0.9, 0, 1)[..., None] * vermelho; esc = esc * (1 - rosa) + np.array([0.86, 0.50, 0.44]) * rosa
+    c = hexrgb(cor); t = np.clip(r / theta_iris, 0, 1)
+    iris = c * (0.55 + 0.75 * F[..., None]) * (0.65 + 0.75 * np.clip(1 - np.abs(t - 0.55) / 0.5, 0, 1))[..., None] * 1.1
+    lim = np.clip((t - 0.80) / 0.2, 0, 1)[..., None]; iris = iris * (1 - 0.82 * lim)
+    m = lambda x0, l: 1 / (1 + np.exp(-(r - x0) / l))
+    pup = m(theta_iris * 0.42, 0.012)[..., None]; iris = iris * pup + 0.012 * (1 - pup)
+    fora = m(theta_iris, 0.016)[..., None]; o = iris * (1 - fora) + esc * fora
+    for (t0, ang, raio, f) in ((0.27, 2.25, 0.105, 0.95), (0.30, -0.85, 0.05, 0.45)):              # brilho do olhar (acima, à esquerda de quem vê)
+        px, py = t0 * np.cos(ang) / np.pi, -t0 * np.sin(ang) / np.pi; b = (1 / (1 + np.exp((np.hypot(X - px, Y - py) * np.pi - raio) / 0.012)) * f)[..., None]; o = o * (1 - b) + b
+    return np.clip(o, 0, 1).astype(np.float32)
+
+
+def tecido(t, modo):
+    """Recolore o terno: 'escuro' = grafite‑azulado; (h, s, v) multiplica o tecido azul‑marinho; o resto (camisa, gravata) fica."""
+    if not modo:
+        return t
+    mx, mn = t.max(-1), t.min(-1); marinho = (t[..., 2] >= t[..., 0]) & (mx < 0.45); a = gaussian_filter(marinho.astype(np.float32), 0.8)[..., None]
+    lum = t.mean(-1, keepdims=True); med = np.median(lum[marinho]); alvo = hexrgb("#1b1e2b") if modo == "escuro" else hexrgb(modo)
+    pano = alvo * (0.35 + 0.65 * lum / med); r = t * (1 - a) + pano * a
+    verm = (t[..., 0] > 0.45) & (t[..., 0] > t[..., 1] * 1.6); b = gaussian_filter(verm.astype(np.float32), 0.8)[..., None]
+    return np.clip(r * (1 - b) + (r * [0.86, 0.45, 0.45]) * b, 0, 1)
+
+
+def fios(t, tinta, contraste=1.0):
+    """Cabelo/barba: recolore mantendo as mechas da textura e deriva o relevo dos fios (mapa normal)."""
+    op = t[..., 3] > 0.5; lum = t[..., :3].mean(-1); med = float(np.median(lum[op])) if op.any() else 0
+    rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, 0.25, 3.2)
+    cor = hexrgb(tinta) * rel[..., None]; h = gaussian_filter(rel.astype(np.float32), 0.7); gy, gx = np.gradient(h); k = 1.35
+    n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return np.concatenate([np.clip(cor, 0, 1), t[..., 3:]], -1), n * 0.5 + 0.5

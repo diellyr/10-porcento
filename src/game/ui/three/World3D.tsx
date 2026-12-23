@@ -33,8 +33,8 @@ interface Props {
   onPick: (a: ActiveHotspot) => void; onGoRoom: (l: LocationId) => void; onModo: (m: Modo) => void; reduzir: boolean; onFail: () => void;
   /** só para capturas/diagnóstico: não desliga os efeitos de luz mesmo com fps baixo */
   fixarEfeitos?: boolean;
-  /** galeria: mostra o personagem piloto (em avaliação) no gabinete do nível 1 */
-  piloto?: boolean;
+  /** galeria: mostra o personagem piloto (em avaliação) no gabinete do nível 1; texto = nome do modelo a comparar */
+  piloto?: boolean | string;
 }
 
 /** Quem está em cada sala neste caso (todas as salas, para aparecerem na visão geral). */

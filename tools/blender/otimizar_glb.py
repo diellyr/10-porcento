@@ -3,12 +3,16 @@
 - WEIGHTS_0 (float) -> UNSIGNED_BYTE normalizado (soma 255 por vértice)
 - COLOR_0  (float)  -> UNSIGNED_BYTE normalizado, VEC4
 - NORMAL   (float)  -> BYTE normalizado (extensão padrão KHR_mesh_quantization)
+- TEXCOORD (float)  -> UNSIGNED_SHORT normalizado, quando está em 0..1
 - índices  uint32   -> uint16 quando cabem
+- texturas PNG/JPEG -> WebP (EXT_texture_webp, lido pelo GLTFLoader e por todos os navegadores atuais)
+- canais de animação que só repetem a pose de repouso são retirados (menos arquivo e menos trabalho por quadro)
 
 Posições, morph targets e animações ficam em float (precisão de deformação e de pose).
 
     python tools/blender/otimizar_glb.py entrada.glb [saida.glb]
 """
+import io
 import json
 import struct
 import sys
@@ -38,8 +42,37 @@ def dados(j, binb, i):
     return raw[:, :nc * isz].copy().view(dt).reshape(a["count"], nc)
 
 
+def tirar_canais_parados(j, binb):
+    """Remove canais constantes iguais à pose de repouso do nó e compacta a lista de accessors."""
+    rep = {"translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]}
+    for an in j.get("animations", []):
+        ch, sa = [], []
+        for c in an["channels"]:
+            pt = c["target"]["path"]
+            if pt in rep:
+                v = dados(j, binb, an["samplers"][c["sampler"]]["output"]).astype(float); r = np.array(j["nodes"][c["target"]["node"]].get(pt, rep[pt]), float)
+                if min(np.abs(v - r).max(), np.abs(v + r).max() if pt == "rotation" else 9) < 2e-5:
+                    continue
+            ch.append({**c, "sampler": len(sa)}); sa.append(an["samplers"][c["sampler"]])
+        if ch:
+            an["channels"], an["samplers"] = ch, sa
+    refs = [(p["attributes"], k) for m in j["meshes"] for p in m["primitives"] for k in p["attributes"]] + [(p, "indices") for m in j["meshes"] for p in m["primitives"] if "indices" in p]
+    refs += [(t, k) for m in j["meshes"] for p in m["primitives"] for t in p.get("targets", []) for k in t] + [(s, k) for a in j.get("animations", []) for s in a["samplers"] for k in ("input", "output")]
+    refs += [(s, "inverseBindMatrices") for s in j.get("skins", []) if "inverseBindMatrices" in s]
+    visto = {}
+    for d, k in {(id(d), k): (d, k) for d, k in refs}.values():
+        d[k] = visto.setdefault(d[k], len(visto))
+    j["accessors"] = [j["accessors"][i] for i in visto]
+
+
+def para_webp(b, mime, nome):
+    from PIL import Image
+    im = Image.open(io.BytesIO(b)); normal = nome.endswith("_n"); o = io.BytesIO()
+    im.save(o, "WEBP", quality=84 if normal else 86, alpha_quality=88, method=6); return (o.getvalue(), "image/webp") if o.tell() < len(b) else (b, mime)
+
+
 def otimizar(entrada, saida):
-    j, binb = ler(entrada)
+    j, binb = ler(entrada); tirar_canais_parados(j, binb)
     novos = {}          # accessor -> (array bytes, componentType, type, normalized, stride)
     usos = {}
     for m in j["meshes"]:
@@ -66,6 +99,10 @@ def otimizar(entrada, saida):
             q = np.clip(np.round(nrm * 127), -127, 127).astype(np.int8)
             pad = np.zeros((len(q), 4), np.int8); pad[:, :3] = q             # passo de 4 bytes (alinhamento)
             novos[i] = (pad, 5120, "VEC3", True, 4); quant = True
+        elif len(ks) == 1 and next(iter(ks)).startswith("TEXCOORD") and a["componentType"] == 5126:
+            uv = dados(j, binb, i)
+            if uv.min() >= 0 and uv.max() <= 1:
+                novos[i] = (np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 4)
         elif ks == {"IDX"} and a["componentType"] == 5125 and a["count"]:
             ix = dados(j, binb, i)
             if ix.max() < 65536:
@@ -113,7 +150,7 @@ def otimizar(entrada, saida):
                 a["normalized"] = True
             else:
                 a.pop("normalized", None)
-            if tp == "VEC3" and ct == 5120:
+            if (tp == "VEC3" and ct == 5120) or tp == "VEC2":
                 a.pop("min", None); a.pop("max", None)
             data = arr.tobytes()
             v = {"buffer": 0, "byteOffset": len(out), "byteLength": len(data)}
@@ -130,9 +167,19 @@ def otimizar(entrada, saida):
         if i in alvo:
             v["target"] = alvo[i]
         out += data; a["bufferView"] = len(views); a.pop("byteOffset", None); views.append(v)
-    # bufferViews sem accessor (ex.: imagens) — este pipeline não usa; aborta se houver
-    if any("bufferView" in im for im in j.get("images", [])):
-        raise SystemExit("GLB com imagens embutidas: não suportado por este otimizador")
+    for im in j.get("images", []):                                          # texturas embutidas
+        if "bufferView" not in im:
+            continue
+        v0 = j_views_orig[im["bufferView"]]; o0 = v0.get("byteOffset", 0); d, im["mimeType"] = para_webp(binb[o0:o0 + v0["byteLength"]], im["mimeType"], im.get("name", ""))
+        while len(out) % 4:
+            out.append(0)
+        im["bufferView"] = len(views); views.append({"buffer": 0, "byteOffset": len(out), "byteLength": len(d)}); out += d
+    for t in j.get("textures", []):
+        if "source" in t and j["images"][t["source"]]["mimeType"] == "image/webp":
+            t.setdefault("extensions", {})["EXT_texture_webp"] = {"source": t.pop("source")}
+            for k in ("extensionsUsed", "extensionsRequired"):
+                if "EXT_texture_webp" not in j.setdefault(k, []):
+                    j[k].append("EXT_texture_webp")
     j["bufferViews"] = views
     while len(out) % 4:
         out.append(0)

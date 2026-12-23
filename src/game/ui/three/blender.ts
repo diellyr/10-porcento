@@ -134,7 +134,19 @@ export interface PersonagemPiloto {
   expressao: (pesos: Record<string, number>) => void;
   atualizar: (dt: number) => void;
 }
-export function personagemPiloto(escala = 1): PersonagemPiloto {
+/** Fios do contorno: o miolo do cabelo é recortado (grava profundidade); por cima, uma 2ª passada translúcida desfaz o serrilhado. */
+function suavizarCabelo(raiz: THREE.Object3D) {
+  const alvos: THREE.SkinnedMesh[] = [];
+  raiz.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && /^(cabelo|barba)/.test((m.material as THREE.Material).name)) alvos.push(m); });
+  for (const m of alvos) {
+    (m.material as THREE.MeshStandardMaterial).envMapIntensity = 0.55;          // fio não é verniz: menos reflexo do ambiente
+    const mat = (m.material as THREE.MeshStandardMaterial).clone(); mat.transparent = true; mat.alphaTest = 0.03; mat.depthWrite = false;
+    const f = new THREE.SkinnedMesh(m.geometry, mat); f.bind(m.skeleton, m.bindMatrix); f.name = `${m.name}_fios`; f.renderOrder = 2; f.frustumCulled = false; f.castShadow = false; f.receiveShadow = true; f.userData.keep = true;
+    m.parent!.add(f); f.position.copy(m.position); f.quaternion.copy(m.quaternion); f.scale.copy(m.scale);
+  }
+}
+
+export function personagemPiloto(escala = 1, modelo = "gestor"): PersonagemPiloto {
   const grupo = new THREE.Group(); grupo.name = "piloto-gestor";
   let mixer: THREE.AnimationMixer | null = null; let clipes: THREE.AnimationClip[] = []; let atual: THREE.AnimationAction | null = null;
   let pendente: string | null = "Parado"; const morfos: THREE.Mesh[] = []; let pesosPend: Record<string, number> = { sorriso: 0.6 };
@@ -147,9 +159,10 @@ export function personagemPiloto(escala = 1): PersonagemPiloto {
     a.setLoop(unica ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = unica;
     if (atual && atual !== a) a.crossFadeFrom(atual, tr, false); a.play(); atual = a;
   };
-  void Promise.all([carregarAsset("gestor"), import("three/examples/jsm/utils/SkeletonUtils.js")]).then(([{ cena, clipes: cl }, SU]) => {
+  void Promise.all([carregarAsset(modelo), import("three/examples/jsm/utils/SkeletonUtils.js")]).then(([{ cena, clipes: cl }, SU]) => {
     const c = SU.clone(cena) as THREE.Group; c.scale.setScalar(escala);
     c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; if (m.morphTargetDictionary && Object.keys(m.morphTargetDictionary).length) morfos.push(m); } o.userData.keep = true; });
+    suavizarCabelo(c);
     grupo.add(c); clipes = cl; mixer = new THREE.AnimationMixer(c);
     aplicarPesos(); if (pendente) tocar(pendente, 0);
   }).catch(() => undefined);
