@@ -1,7 +1,7 @@
 "use client";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { MeshoptJS } from "./meshopt";
 import { clone as clonarComEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import FICHAS from "./elenco.json";
 
@@ -21,7 +21,7 @@ export const ESCALA_SALA = 1.15;
 export const ASSENTO = 0.44;
 
 const BASE = "/jogo/3d/elenco/";
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptJS);
 const cache = new Map<string, Promise<ModeloElenco>>();
 
 // ── fila de download: poucos por vez, primeiro quem está na sala que o jogador vê

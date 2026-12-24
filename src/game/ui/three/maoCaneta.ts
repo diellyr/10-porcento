@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { MeshoptJS } from "./meshopt";
 import { clone as clonarComEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import MAOS from "./maos.json";
 
@@ -22,7 +22,7 @@ const cache = new Map<string, Promise<THREE.Group>>();
 /** Baixa a mão do avatar (uma vez só). Chamado também quando as opções da decisão aparecem, para a cena abrir pronta. */
 export function carregarMao(avatar: string): Promise<THREE.Group> {
   const id = avatar in MAOS ? avatar : "av1", v = (MAOS as Record<string, { v: string }>)[id]!.v; let p = cache.get(id);
-  if (!p) { p = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/jogo/3d/maos/${id}.glb?v=${v}`).then((g) => g.scene); p.catch(() => cache.delete(id)); cache.set(id, p); }
+  if (!p) { p = new GLTFLoader().setMeshoptDecoder(MeshoptJS).loadAsync(`/jogo/3d/maos/${id}.glb?v=${v}`).then((g) => g.scene); p.catch(() => cache.delete(id)); cache.set(id, p); }
   return p;
 }
 

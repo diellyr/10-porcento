@@ -304,6 +304,10 @@ Imagens de antes e depois, na mesma câmera: `docs/capturas/0.12.0-salas.webp`, 
 - Placas das portas com nome longo cobrindo personagens, cortadas pela borda ou sob os controles: medido no navegador nas 37 combinações de sala e caso, em 1280×720 e 390×844 — **74 de 74 sem problema**.
 - Os quatro primeiros downloads passavam na frente de quem está na sala vista: a fila agora espera todos os pedidos antes de escolher.
 - Bandeira verde e amarela que era um retângulo solto; quadro da UBS na frente dos pacientes; cone de obra sem forma.
+- **A 0.12.0 foi publicada com o elenco ausente (corrigido na 0.12.1).** Os 92 modelos comprimidos eram abertos com WebAssembly, que a política de segurança do site publicado bloqueia
+  (`script-src` sem `unsafe-eval`); o servidor de desenvolvimento é mais permissivo, e todos os testes tinham rodado nele. As salas ficavam só com um boneco antigo, a conversa com o retrato parado
+  e a caneta na versão 2D. O jogo passou a abrir os modelos com um decodificador próprio em JavaScript (`meshopt.ts`, 2 a 5 ms por personagem), sem mudar a política. O teste
+  `tests/unit/meshopt.test.ts` compara todos os modelos com o decodificador oficial e impede a volta do WebAssembly. Conferido na compilação de produção (`next build` + `next start`).
 - Coroa fora da cabeça em cinco avatares; parede da sala do trono terminando dentro do quadro.
 
 | Item | Resultado | Evidência |
