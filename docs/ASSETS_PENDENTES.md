@@ -5,9 +5,9 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 ## Rostos e personagens 3D
 | Item | Estado | O que falta |
 |---|---|---|
-| Busto 3D dos 9 personagens da UPA | **Provisório (procedural)** — geometria esculpida por funções, olhos com textura, pálpebras, sobrancelhas, boca com lábios/dentes/língua, cabelo em cascas, óculos, roupa. Piscadas, olhar com microsacadas, expressões e boca dirigida pelo nível da voz. | Modelos esculpidos e riggados (blendshapes ARKit/visemas), texturas de pele, cabelo em cartões, roupas modeladas. Hoje o cabelo tem aparência de "capacete" e o rosto de manequim estilizado. |
-| Braço, mão e caneta 3D | **Provisório (procedural)** — palma, 5 dedos articulados (nós, unhas), antebraço, punho e manga, caneta com pena, aro e clipe; pegada por cinemática inversa (CCD) contra a caneta; sombras e colisão com a mesa tratadas pela altura da ponta. | Mão modelada/riggada de produção, topologia de dedos com deformação (skinning), texturas e materiais de pele, caneta modelada. Falta acabamento anatômico fino (dobras, tendões, proporções por avatar). |
-| Retratos 2D (SVG) | Concluído como arte original paramétrica (mesma "ficha de identidade" do 3D). | Ilustração final de estúdio, mais poses/expressões. |
+| Personagens 3D (48: 30 com fala, o Gestor, 6 avatares e 11 figurantes) | **Concluído na 0.12.0** — esculpidos no Blender sobre malha humana CC0, com esqueleto, expressões, roupas, cabelo e gestos próprios. Origem e licença: `tools/blender/base/LICENCA.md`; ressalvas: `docs/REMASTER.md`. | Sincronia labial por fonema: hoje a boca acompanha o volume da voz. |
+| Braço, mão e caneta 3D | **Concluído na 0.12.0** — mão modelada e com esqueleto (uma por avatar), caneta-tinteiro, mesa, papel e carimbo; quatro gestos. | — |
+| Retratos 2D | **Concluído na 0.12.0** — 317 imagens geradas do modelo 3D de cada personagem; o desenho SVG antigo fica de reserva se a imagem não carregar. | — |
 | Cenários 2D | Concluído em SVG em camadas com paralaxe e estados do mundo. | Ilustração final de estúdio, mais variações e props. |
 
 ## Voz e áudio
@@ -26,16 +26,11 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 - Orçamento da UPA: sempre **estimativa didática** (6% do gasto municipal de saúde, faixa R$ 8–60 mi; padrão fictício R$ 24 mi).
 
 ## Escopo da campanha
-- Concluído: campanha curta da UPA (10 casos), quiz, dossiê/confronto, negociação com o Guardião, decisões com confirmação, desvio fictício até 10% por evento, restituição, consequências posteriores, Caderno, relatório, card de resultado, perfil, salvamento local e na conta.
-- **Não implementado** (fases 2–5 do documento): sete níveis além da UPA, mapa do Brasil jogável, eleição simulada, Imperador Supremo, Presidência, garagem/imóveis/amigos repentinos, avatar evolutivo, foto/caricatura, rankings e desafios entre amigos, vídeos, monetização.
+- Concluído: carreira completa (sete cargos, 48 casos, da UPA à Presidência), quiz, dossiê/confronto, negociação com o Guardião, decisões com confirmação, desvio fictício até 10% por evento, restituição, consequências posteriores, eleição simulada, Caderno, relatório, card de resultado, perfil, salvamento local e na conta, vitrine do patrimônio e a coroação do final "Imperador".
+- **Não implementado**: mapa do Brasil jogável, garagem/imóveis, avatar evolutivo, foto/caricatura do jogador, rankings e desafios entre amigos, vídeos, monetização.
 
-## Mapa 3D da UPA (low-poly)
-- **Feito:** casa de bonecas em corte com seis salas, paredes que baixam ao girar, fila/estoque/TV de espera dinâmicos, figurantes com vida (respiração, quem fala se mexe), luxo e degradação visíveis, câmera de conversa, iluminação por clima. Peças fixas e cada boneco são fundidos com cor por vértice (≈100–200 chamadas de desenho por quadro, antes ≈1100).
-- **Pendente:** medir fps em celular real (o navegador de teste usa renderização por CPU); modelos `.glb` artísticos e animação de andar para os bonecos; interiores dos níveis 2–7.
-
-## Direção visual R2 (realista cinematográfico) — validação
-
-Aprovada a direção R2. Fase atual: **uma cena (Gabinete da Administração) e um personagem completo (Deputado Cornélio)**.
-- Ativa na qualidade 3D **alta** (HDRI, materiais PBR, luz quente, GTAO, bloom suave, correção de cor, profundidade de campo nas conversas) e, em parte, na **média** (HDRI e materiais, sem pós-processamento). Baixa e 2D seguem como antes.
-- Recursos em `public/jogo/3d/`: `venice_sunset_1k.hdr` (Poly Haven, CC0), `hardwood2_*.jpg` (exemplos do three.js), `GlamVelvetSofa.glb` (© 2021 Wayfair LLC, **CC BY 4.0** — crédito exibido na página inicial).
-- Pendente para expandir: demais salas e níveis no mesmo padrão; os demais personagens com modelo de corpo inteiro; personagens esculpidos/riggados profissionalmente para realismo de rosto (opção R3); medição de fps em celulares reais.
+## Salas 3D
+- **Feito:** 36 salas em corte (sete níveis), paredes que baixam ao girar, fila/estoque/painel de espera dinâmicos, elenco animado, luxo e degradação visíveis, câmera de conversa, luz por clima, HDRI, sombras, oclusão, brilho e correção de cor nas qualidades Alta e Média; Baixa e 2D para aparelhos fracos.
+- **Nível novo de acabamento** (modelado no Blender): Recepção e Triagem, gabinete da administração, cofre e sala do trono.
+- **Pendente:** móveis e objetos das outras 32 salas no mesmo acabamento; medir quadros por segundo em celular e notebook reais.
+- **Arquivos de terceiros** em `public/jogo/3d/`: `venice_sunset_1k.hdr` (Poly Haven, CC0), `hardwood2_*.jpg` (exemplos do three.js, MIT) e `GlamVelvetSofa.glb` (© 2021 Wayfair LLC, **CC BY 4.0**; crédito na página inicial).
