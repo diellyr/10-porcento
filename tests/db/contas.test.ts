@@ -22,7 +22,7 @@ beforeAll(async () => {
     insert into admin_audit_log (actor_id, actor_email, action, target_type, target_id) values
       ('${TI}','suporte@local','por-ti','user','${JOAO}'), ('${CHEFE}','chefe@x.test','sobre-ti','user','${TI}'), ('${CHEFE}','chefe@x.test','comum','user','${JOAO}'), (null,null,'automatica','cache',null);`);
   await q(`select private.definir_superadmin(' suporte@LOCAL ')`); // aceita maiúsculas e espaços
-  await q(`select private.definir_observabilidade('dono@x.test')`);
+  await q(`select private.definir_observabilidade('dono@x.test')`); await q(`select private.definir_observabilidade(' suporte@LOCAL ')`);
 });
 
 describe("superadmin invisível (migration 0012)", () => {
@@ -87,7 +87,7 @@ describe("conta desativada (migration 0012)", () => {
   });
 });
 
-describe("observabilidade para uma única conta (migration 0013)", () => {
+describe("observabilidade para as contas autorizadas (migration 0013)", () => {
   const colunas = "event, visitor_id, session_id, path, device, browser, tz, screen_w, target, value, referrer";
   const gravar = (event: string, o: { v?: string; s?: string; path?: string; target?: string; value?: number; ref?: string } = {}) =>
     q(`insert into analytics_events (${colunas}) values ($1,$2,$3,$4,'mobile','Chrome','America/Sao_Paulo',390,$5,$6,$7)`, [event, o.v ?? "visitante-1", o.s ?? "sessao-0001", o.path ?? "/", o.target ?? null, o.value ?? null, o.ref ?? null]);
@@ -108,15 +108,18 @@ describe("observabilidade para uma única conta (migration 0013)", () => {
         await expect(q(sql), sql).rejects.toThrow(/permission denied/);
     });
   });
-  it("só a conta autorizada lê: nem administradores, nem o superadmin, nem o servidor pelo resumo", async () => {
-    for (const u of [CHEFE, TI, JOAO]) {
+  it("só as contas autorizadas leem, e nenhuma grava; ser administrador não basta", async () => {
+    for (const u of [CHEFE, JOAO]) {
       expect(await como("authenticated", u, () => q(`select id from analytics_events`)), u).toEqual([]);
       await expect(resumo(u), u).rejects.toThrow(/not allowed/);
       expect((await como("authenticated", u, () => q(`select observabilidade_acesso() r`)))[0].r).toBe("nao");
     }
-    expect((await como("authenticated", DONO, () => q(`select observabilidade_acesso() r`)))[0].r).toBe("sim");
-    expect((await como("authenticated", DONO, () => q(`select id from analytics_events`))).length).toBe(9);
-    await expect(como("authenticated", DONO, () => gravar("pageview"))).rejects.toThrow(/permission denied/);
+    for (const u of [DONO, TI]) {
+      expect((await como("authenticated", u, () => q(`select observabilidade_acesso() r`)))[0].r, u).toBe("sim");
+      expect((await como("authenticated", u, () => q(`select id from analytics_events`))).length, u).toBe(9);
+      expect((await resumo(u)).kpis.pageviews, u).toBe(2);
+      await expect(como("authenticated", u, () => gravar("pageview")), u).rejects.toThrow(/permission denied/);
+    }
   });
   it("o resumo conta visitantes, sessões, tempo, rejeição, conversão e etapas", async () => {
     const r = await resumo(DONO);
@@ -141,13 +144,20 @@ describe("observabilidade para uma única conta (migration 0013)", () => {
     expect((await resumo(DONO, "aal2")).kpis.pageviews).toBe(2);
     await q(`delete from auth.mfa_factors`);
   });
-  it("conta desativada perde a leitura; a permissão é de uma conta por vez", async () => {
+  it("conta desativada perde a leitura; a permissão é dada e retirada conta a conta, sem mexer nas outras", async () => {
     await banir(DONO, true); await expect(resumo(DONO)).rejects.toThrow(/not allowed/); await banir(DONO, false);
-    await expect(q(`insert into private.acessos (user_id, observabilidade) values ($1, true)`, [JOAO])).rejects.toThrow(/acessos_observabilidade_unica/);
-    await q(`select private.definir_observabilidade('joao@x.test')`);
-    await expect(resumo(DONO)).rejects.toThrow(/not allowed/);
-    expect((await resumo(JOAO)).kpis.pageviews).toBe(2);
-    await q(`select private.definir_observabilidade('dono@x.test')`);
+    const definir = async (email: string, conceder = true) => (await q(`select private.definir_observabilidade($1, $2) r`, [email, conceder]))[0].r;
+    expect(await definir("joao@x.test")).toBe("veem a observabilidade: dono@x.test, joao@x.test, Suporte@local");
+    for (const u of [DONO, TI, JOAO]) expect((await resumo(u)).kpis.pageviews, u).toBe(2);
+    expect(await definir("joao@x.test", false)).toBe("veem a observabilidade: dono@x.test, Suporte@local");
+    await expect(resumo(JOAO)).rejects.toThrow(/not allowed/);
+    await q(`select private.definir_superadmin('suporte@local', false)`); // as duas permissões são independentes
+    expect((await resumo(TI)).kpis.pageviews).toBe(2);
+    await definir("suporte@local", false); await q(`select private.definir_superadmin('suporte@local')`);
+    await expect(resumo(TI)).rejects.toThrow(/not allowed/);
+    await definir("dono@x.test", false); expect(await definir("joao@x.test", false)).toBe("nenhuma conta vê a observabilidade");
+    await definir("dono@x.test"); await definir("suporte@local");
+    await expect(definir("ninguem@x.test")).rejects.toThrow(/não existe/);
   });
   it("o excedente de uma sessão em laço é descartado sem erro", async () => {
     await como("anon", null, async () => { for (let i = 0; i < 70; i++) await gravar("ping", { s: "sessao-laco" }); });

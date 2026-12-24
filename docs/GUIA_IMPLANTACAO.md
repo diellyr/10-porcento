@@ -255,7 +255,7 @@ conta vê o TI**, nem os outros administradores. Esse acesso só é dado por SQL
 
 1. Supabase → **SQL Editor** → **New query**. Cole o conteúdo de `supabase/migrations/20261224000012_contas_superadmin.sql`
    e clique em **Run**. Faça o mesmo com `supabase/migrations/20261224000013_observabilidade.sql`. Os dois só acrescentam ao
-   banco e podem ser executados de novo.
+   banco e podem ser executados de novo. Se o Supabase avisar de *destructive operations*, pode confirmar: nenhum dado é apagado.
 2. Crie o usuário do TI como no passo 9.1.
 3. No SQL Editor, execute (trocando pelo e-mail dele):
 ```sql
@@ -275,21 +275,23 @@ o TI.
 ### 9.4 Observabilidade (quem visita o site)
 
 A página `https://SEU-SITE/observabilidade` mostra quantas pessoas visitam o site, de onde vêm, em que aparelhos e horários, e
-até onde chegam no jogo. **Uma única conta tem acesso**; para as outras, inclusive administradores e TI, a página não existe.
+até onde chegam no jogo. **Só as contas que você autorizar têm acesso**; para as outras, inclusive administradores, a página não
+existe. Nem o TI entra sem essa autorização.
 
-1. Com o passo 9.3 (item 1) feito, execute no SQL Editor:
+1. Com o passo 9.3 (item 1) feito, execute no SQL Editor, uma vez para cada conta:
 ```sql
 select private.definir_observabilidade('EMAIL-DA-CONTA');
 ```
-2. Entre com essa conta e abra `https://SEU-SITE/observabilidade`.
+2. Entre com uma dessas contas e abra `https://SEU-SITE/observabilidade`. Para o TI e os administradores autorizados, há também um
+   atalho no menu do Admin.
 
 ✅ *Deu certo quando:* o painel abre e, depois de alguém visitar o site em outro aparelho, a visita aparece em *Atividade
 recente*.
 
-Executar de novo com outro e-mail passa o acesso para essa conta e o retira da anterior.
+O resultado do comando lista todas as contas com acesso. Para retirar o de uma delas:
+`select private.definir_observabilidade('EMAIL-DA-CONTA', false);`
 
-> 🔴 Ligue o MFA também nesta conta: o painel mostra o atalho **Ligar agora**. Sem ele, quem puder trocar a senha dela (o TI)
-> consegue abrir o painel.
+> 🔴 Ligue o MFA em cada conta autorizada: o painel mostra o atalho **Ligar agora**. Sem ele, quem descobrir a senha abre o painel.
 
 A contagem é anônima (sem cookies, sem endereço IP) e respeita o “Não rastrear”. Registros com mais de 13 meses são apagados
 pela tarefa diária do passo 12.

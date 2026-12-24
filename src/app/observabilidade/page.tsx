@@ -11,7 +11,7 @@ import { observabilityAccess } from "@/server/observability";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Observabilidade", robots: { index: false, follow: false } };
 
-/** Acessos ao site, para uma única conta. Quem decide é o banco; para as demais contas esta página não existe. */
+/** Acessos ao site, para as contas autorizadas. Quem decide é o banco; para as demais contas esta página não existe. */
 export default async function Page() {
   const access = await observabilityAccess();
   if (access === "sem-sessao") redirect("/login?next=/observabilidade");
@@ -33,7 +33,7 @@ export default async function Page() {
       <main id="conteudo" className="mx-auto max-w-7xl p-4 sm:p-6">
         {!(await getSessionUser())?.mfa && (
           <div className="mb-5"><Notice>
-            A senha ainda basta para abrir este painel, e o TI pode trocar a senha de qualquer conta. Com a verificação em duas etapas, só entra quem tem o seu celular.{" "}
+            A senha ainda basta para abrir este painel. Com a verificação em duas etapas, só entra quem tem o seu celular.{" "}
             <Link href="/login/mfa?next=/observabilidade" className="font-semibold underline">Ligar agora</Link>
           </Notice></div>
         )}

@@ -15,7 +15,7 @@ const ITEMS = [
   { href: "/admin/configuracoes", label: "Configurações" },
 ];
 
-/** `observability`: só a conta autorizada no banco recebe o atalho (a página confere de novo). */
+/** `observability`: só as contas autorizadas no banco recebem o atalho (a página confere de novo). */
 export function AdminNav({ observability }: { observability: boolean }) {
   const path = usePathname();
   return (

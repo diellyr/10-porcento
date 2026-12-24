@@ -9,7 +9,7 @@ const Query = z.object({
   fuso: z.string().max(60).regex(/^[\w+\-/]+$/).catch("America/Sao_Paulo"),
 });
 
-/** Resumo de acessos do site. Só a conta autorizada no banco recebe dados; para as outras, 404. */
+/** Resumo de acessos do site. Só as contas autorizadas no banco recebem dados; para as outras, 404. */
 export async function GET(req: Request) {
   return handle(req, { rate: { bucket: "observabilidade", limit: 60 } }, async () => {
     const { periodo, fuso } = Query.parse(Object.fromEntries(new URL(req.url).searchParams));

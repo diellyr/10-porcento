@@ -5,12 +5,12 @@ import { devSummary } from "./dev/observability";
 import { devAccount } from "./dev/session";
 import type { ObservabilitySummary } from "@/lib/observability";
 
-/** `mfa`: a conta é a autorizada, mas tem verificação em duas etapas e ainda não a fez nesta sessão. */
+/** `mfa`: a conta é autorizada, mas tem verificação em duas etapas e ainda não a fez nesta sessão. */
 export type ObservabilityAccess = "sim" | "mfa" | "nao" | "sem-sessao";
 
-/** Uma única conta vê a observabilidade, e quem decide é o banco (migração 0013), com a sessão da própria pessoa. Qualquer falha nega. */
+/** Só as contas autorizadas uma a uma veem a observabilidade; quem decide é o banco (migração 0013), com a sessão da própria pessoa. Qualquer falha nega. */
 export async function observabilityAccess(): Promise<ObservabilityAccess> {
-  if (DEV_FIXTURES_ENABLED()) { const a = await devAccount(); return a === null ? "sem-sessao" : a === "dono" ? "sim" : "nao"; }
+  if (DEV_FIXTURES_ENABLED()) { const a = await devAccount(); return a === null ? "sem-sessao" : a === "dono" || a === "ti" ? "sim" : "nao"; }
   try {
     if (!(await getSessionUser())) return "sem-sessao";
     const { data, error } = await (await sessionClient()).rpc("observabilidade_acesso");

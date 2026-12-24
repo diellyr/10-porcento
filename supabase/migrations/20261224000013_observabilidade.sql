@@ -1,11 +1,11 @@
 -- Brasil Fiscal :: 0013 — observabilidade do site (skill "observabilidade"): eventos anônimos + resumo pronto para o painel
 --
 -- • Coleta sem cookies, sem IP e sem dados pessoais. O visitante só INSERE, e só nas colunas permitidas.
--- • Leitura para UMA única conta (`private.acessos.observabilidade`), decidida aqui no banco: administradores e superadmin ficam
---   de fora. O site lê com a sessão da própria pessoa, sem chave de servidor. Se a conta usa verificação em duas etapas, a sessão
---   precisa tê-la feito.
+-- • Leitura só para as contas autorizadas uma a uma (`private.acessos.observabilidade`), decidida aqui no banco: ser administrador
+--   ou superadmin não basta. O site lê com a sessão da própria pessoa, sem chave de servidor. Se a conta usa verificação em duas
+--   etapas, a sessão precisa tê-la feito.
 -- • Dois tetos protegem o banco (plano gratuito: 500 MB) de laços acidentais e de abuso.
--- Só acrescenta: não apaga nada e pode ser executada de novo sem efeito colateral. Depende da 0012.
+-- Não apaga nenhum dado e pode ser executada de novo sem efeito colateral. Depende da 0012.
 
 /* ───────── quem pode ler ───────── */
 create or replace function private.tem_observabilidade()
@@ -40,9 +40,11 @@ grant usage on schema private to authenticated;   -- o esquema não é publicado
 revoke all on function public.observabilidade_acesso() from public, anon;
 grant execute on function public.observabilidade_acesso() to authenticated;
 
--- Concessão só por SQL. A permissão é de UMA conta: conceder a outra retira da anterior.
--- select private.definir_observabilidade('email-da-conta');
-create or replace function private.definir_observabilidade(p_email text)
+-- Concessão só por SQL, conta a conta. A resposta lista todas as contas que têm o acesso.
+-- select private.definir_observabilidade('email-da-conta');          -- concede
+-- select private.definir_observabilidade('email-da-conta', false);   -- retira
+drop function if exists private.definir_observabilidade(text);        -- a da prévia, que passava o acesso de uma conta para outra
+create or replace function private.definir_observabilidade(p_email text, p_conceder boolean default true)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
@@ -50,12 +52,12 @@ begin
   if v_id is null then
     raise exception 'A conta % não existe. Crie-a primeiro em Authentication → Users e execute de novo.', p_email;
   end if;
-  update private.acessos set observabilidade = false, atualizado_em = now() where observabilidade and user_id <> v_id;
-  insert into private.acessos (user_id, observabilidade) values (v_id, true)
-    on conflict (user_id) do update set observabilidade = true, atualizado_em = now();
-  return 'única conta que vê a observabilidade';
+  insert into private.acessos (user_id, observabilidade) values (v_id, p_conceder)
+    on conflict (user_id) do update set observabilidade = excluded.observabilidade, atualizado_em = now();
+  return coalesce((select 'veem a observabilidade: ' || string_agg(u.email, ', ' order by lower(u.email))
+                   from private.acessos a join auth.users u on u.id = a.user_id where a.observabilidade), 'nenhuma conta vê a observabilidade');
 end $$;
-revoke all on function private.definir_observabilidade(text) from public, anon, authenticated, service_role;
+revoke all on function private.definir_observabilidade(text, boolean) from public, anon, authenticated, service_role;
 
 /* ───────── eventos ───────── */
 create table if not exists public.analytics_events (
@@ -94,8 +96,9 @@ begin
     create policy analytics_visitante_registra on public.analytics_events for insert to anon
       with check (char_length(visitor_id) >= 8 and char_length(session_id) >= 8);
   end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'analytics_events' and policyname = 'analytics_uma_conta_le') then
-    create policy analytics_uma_conta_le on public.analytics_events for select to authenticated using ((select private.pode_ver_observabilidade()));
+  drop policy if exists analytics_uma_conta_le on public.analytics_events;   -- nome da prévia
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'analytics_events' and policyname = 'analytics_autorizadas_leem') then
+    create policy analytics_autorizadas_leem on public.analytics_events for select to authenticated using ((select private.pode_ver_observabilidade()));
   end if;
 end $$;
 

@@ -4,7 +4,7 @@
 --   administradores: some das listas, da auditoria e das importações. Nenhuma tela concede esse acesso; só SQL
 --   (`private.definir_superadmin`).
 -- • Conta desativada é a conta banida no Supabase Auth (`auth.users.banned_until`): fonte única, sem cópia do estado.
--- Só acrescenta: não apaga nada e pode ser executada de novo sem efeito colateral.
+-- Não apaga nenhum dado e pode ser executada de novo sem efeito colateral.
 
 create schema if not exists private;   -- fora da API: o PostgREST publica apenas `public`
 
@@ -17,7 +17,7 @@ create table if not exists private.acessos (
 );
 alter table private.acessos enable row level security;    -- sem políticas: só as funções abaixo leem
 revoke all on private.acessos from public, anon, authenticated;
-create unique index if not exists acessos_observabilidade_unica on private.acessos (observabilidade) where observabilidade; -- no máximo UMA conta
+drop index if exists private.acessos_observabilidade_unica;   -- uma prévia desta versão aceitava só uma conta na observabilidade
 
 /* ───────── quem é administrador: conta desativada deixa de ser, na hora ───────── */
 create or replace function public.is_admin()

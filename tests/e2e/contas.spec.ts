@@ -75,8 +75,8 @@ test("administrador comum não vê o TI nem consegue agir sobre contas", async (
   await expect(page.locator("main")).not.toContainText(/suporte@local|conta do TI/);
 });
 
-test("observabilidade: só a conta autorizada entra; administrador, TI e os demais recebem 404", async ({ browser }) => {
-  for (const quem of [null, "ti", "comum"] as const) {
+test("observabilidade: administrador comum e os demais recebem 404; sem sessão, vai para o login", async ({ browser }) => {
+  for (const quem of [null, "comum"] as const) {
     const c = await browser.newContext(); if (quem) await entrarComo(c, quem);
     expect((await c.request.get("/observabilidade")).status(), String(quem)).toBe(404);
     expect((await c.request.get("/api/observabilidade?periodo=7d")).status(), String(quem)).toBe(404);
@@ -87,6 +87,17 @@ test("observabilidade: só a conta autorizada entra; administrador, TI e os dema
   await expect(page).toHaveURL(/\/login\?next=/);
   expect((await c.request.get("/api/observabilidade")).status()).toBe(401);
   await c.close();
+});
+
+test("o TI abre a observabilidade pelo menu da administração e volta", async ({ page, context }) => {
+  await entrarComo(context, "ti");
+  await page.goto("/admin/usuarios");
+  await page.getByRole("link", { name: "Observabilidade" }).click();
+  await expect(page).toHaveURL(/\/observabilidade$/);
+  await expect(page.getByRole("heading", { name: "Visitas ao longo do tempo" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("suporte@local");
+  await page.getByRole("link", { name: "Administração" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 for (const [nome, viewport] of [["computador", { width: 1440, height: 900 }], ["celular", { width: 390, height: 844 }]] as const) {

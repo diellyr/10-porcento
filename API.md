@@ -65,7 +65,7 @@ Contratos públicos com empresas. `cnpj` (14 dígitos, com ou sem máscara) **ou
 
 ## Observabilidade
 
-`GET /api/observabilidade?periodo=24h|7d|30d|90d&fuso=America/Sao_Paulo` → resumo de acessos ao site (`ObservabilitySummary` em `src/lib/observability.ts`). Só a conta autorizada no banco; `401` sem sessão, `403 MFA_REQUIRED` se falta o segundo fator, `404` para qualquer outra conta. A coleta não passa pela API: o navegador grava direto em `analytics_events` (`src/lib/observar.ts`).
+`GET /api/observabilidade?periodo=24h|7d|30d|90d&fuso=America/Sao_Paulo` → resumo de acessos ao site (`ObservabilitySummary` em `src/lib/observability.ts`). Só as contas autorizadas no banco; `401` sem sessão, `403 MFA_REQUIRED` se falta o segundo fator, `404` para qualquer outra conta. A coleta não passa pela API: o navegador grava direto em `analytics_events` (`src/lib/observar.ts`).
 
 ### Importação de CSV (admin)
 - `GET /api/admin/sources/{slug}/imports` → conjuntos de dados aceitos pela fonte + histórico.

@@ -29,8 +29,8 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **Contas administradas pelo TI** (*Admin → Usuários*): uma conta técnica vê todos os usuários, com busca e filtros, cria contas, troca senhas e desativa ou reativa. Ela não aparece para
   as outras contas, nem para outros administradores.
 - **Conta desativada** sai de todos os aparelhos e não entra mais, e a tela de login explica o motivo. Nada é apagado.
-- **Observabilidade** (`/observabilidade`): quantas pessoas visitam o site, de onde vêm, em que aparelhos e horários, e até onde chegam no jogo. Uma única conta tem acesso; para as outras
-  a página não existe. A contagem é anônima, sem cookies nem endereço IP, e respeita o “Não rastrear”.
+- **Observabilidade** (`/observabilidade`): quantas pessoas visitam o site, de onde vêm, em que aparelhos e horários, e até onde chegam no jogo. Só as contas autorizadas uma a uma no banco têm
+  acesso; para as outras, inclusive administradores, a página não existe. A contagem é anônima, sem cookies nem endereço IP, e respeita o “Não rastrear”.
 - Correção: consultar a lista de usuários gastava o limite por minuto das alterações.
 - Correção: no site publicado, erros previstos (como “já existe uma conta com este e-mail”) apareciam como “Algo deu errado”.
 - **Precisa das migrations 0012 e 0013** no Supabase (guia de implantação, 9.3 e 9.4). Sem elas o site funciona como antes, sem esses recursos.
