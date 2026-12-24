@@ -31,8 +31,8 @@ EXPR = {
     "olhos_abertos": {"eyeWide*": 1.0, "browOuterUp*": 0.15},
     "sorriso": {"mouthSmile*": 1.0, "cheekSquint*": 0.55, "mouthUpperUp*": 0.95, "mouthLowerDown*": 0.6, "mouthDimple*": 0.3},
     "boca_aberta": {"jawOpen": 0.78, "mouthFunnel": 0.10, "mouthUpperUp*": 0.35},
-    "boca_triste": {"mouthFrown*": 1.0, "mouthShrugLower": 0.5, "browInnerUp": 0.2},
-    "sobrancelha_raiva": {"browDown*": 1.0, "noseSneer*": 0.6, "eyeSquint*": 0.45},
+    "boca_triste": {"mouthFrown*": 1.5, "mouthShrugLower": 0.6, "browInnerUp": 0.2},
+    "sobrancelha_raiva": {"browDown*": 1.6, "noseSneer*": 1.0, "eyeSquint*": 0.6},
     "sobrancelha_surpresa": {"browInnerUp": 2.0, "browOuterUp*": 0.95},
     "sobrancelha_medo": {"browInnerUp": 1.3, "mouthStretch*": 0.35},
     "iris_grande": {},
@@ -82,7 +82,7 @@ BONECOS = {
         olho="#2f1b10", roupa=SYS / "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", roupa_tex=("female_elegantsuit01_diffuse.png", "female_elegantsuit01_normal.png"),
         roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": "#7f523d", "couro": "#5a2a22"},
         cachos=dict(passo=0.215), cabelo_cor="#a9a59e", sobrancelha="eyebrow003", sobrancelha_cor="#4a423d", sobrancelha_esc=(1.05, 1.25, 1.0),
-        oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
+        sem_anims=("Derrota",), oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
     ),
     "guardiao": dict(                                                    # Guardião do Cofre: arte conceitual do usuário (2,10 m, barba branca, óculos escuros, armadura preta e dourada, capa roxa)
         receita={
@@ -106,10 +106,12 @@ BONECOS = {
 }
 
 
-def material(nome, cor=(0.8, 0.8, 0.8), rug=0.6, metal=0.0, tex=None, normal=None, alfa=False, forca_normal=1.0):
+def material(nome, cor=(0.8, 0.8, 0.8), rug=0.6, metal=0.0, tex=None, normal=None, alfa=False, forca_normal=1.0, espec=None):
     import bpy
     m = bpy.data.materials.new(nome); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*[((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92 for c in cor], 1); b.inputs["Roughness"].default_value = rug; b.inputs["Metallic"].default_value = metal
+    if espec is not None:                                                  # fio não brilha como verniz: sem isto a luz de lado deixa o cabelo marrom no navegador
+        b.inputs["Specular IOR Level"].default_value = 0.5 * espec
     if tex:
         n = nt.nodes.new("ShaderNodeTexImage"); n.image = bpy.data.images.load(tex); nt.links.new(n.outputs["Color"], b.inputs["Base Color"])
         if alfa:
@@ -197,9 +199,13 @@ def construir(nome, tmp, com_anim=True):
     for (rot, arq, tex, lado, rug, alfa, tinta) in (("Dentes", SYS / "teeth/teeth_base/teeth_base.mhclo", SYS / "teeth/teeth_base/teeth.png", 512, 0.18, False, None),
                                                     ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.35, False, (0.62, 0.22, 0.22)),
                                                     ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
-                                                    *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.48, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
+                                                    *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
                                                     *([("Barba", BARBAS / f"{cfg['barba']}/{cfg['barba']}.mhclo", cfg["barba_tex"], 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
         pe = H.Peca(arq); neutra = pe.ajustar(C.v)
+
+        def assentar(v, q):                                                # encosta a peça na pele daquela expressão: a ponta não fica no ar
+            bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto]); r = [bv.find_nearest(Vector(x)) for x in v]
+            return np.array([np.array(lc) + np.array(nn) * 0.035 * k_ * car["cabeca"] for lc, nn, _, _ in r])
 
         def ajuste(q, pe=pe, rot=rot, neutra=neutra):
             v = pe.ajustar(q)
@@ -212,9 +218,7 @@ def construir(nome, tmp, com_anim=True):
                 for s in (1, -1):
                     m = neutra[:, 0] * s > 0; x = neutra[m, 0]; w = np.exp(-((x[:, None] - x[None]) / (0.12 * np.ptp(x))) ** 2)   # na expressão ela se move
                     c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03] + np.array(cfg.get("sobrancelha_mover", (0, 0, 0))) * k_ * car["cabeca"] + (w / w.sum(1, keepdims=True)) @ d[m]   # inteira na altura: não estica
-                bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto])             # assenta na testa: a ponta não fica no ar
-                for i in range(len(v)):
-                    lc, nn, _, _ = bv.find_nearest(Vector(v[i])); v[i] = np.array(lc) + np.array(nn) * 0.035 * k_ * car["cabeca"]
+                v = assentar(v, q)
             return v
         v = ajuste(p)
         if rot == "Barba":
@@ -228,12 +232,20 @@ def construir(nome, tmp, com_anim=True):
             nm = None
             if alfa:
                 t, n = T.fios(t, tinta, cfg.get("contraste_fios", 1.0) if rot != "Sobrancelhas" else 0.35); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
-            m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm)
+            m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm, espec=0.35 if rot in ("Cabelo", "Barba") else None)
             if rot == "Dentes":                                            # um pouco de luz própria: a boca fica na sombra do nariz e dos lábios
                 nt = m.node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.28
         else:
             m = material(rot.lower(), tinta, rug)
         mf = {k: ajuste(q) for k, q in EX.items() if k != "iris_grande"} if rot != "Cabelo" else None
+        if rot == "Sobrancelhas":                                          # raiva: as pontas de dentro descem e as de fora sobem, em V
+            q = EX["sobrancelha_raiva"]; d = pe.ajustar(q) - pe.ajustar(p); bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto]); r = v.copy(); e_ = k_ * car["cabeca"]
+            for s in (1, -1):                                              # a tira guarda a própria forma e avança por colunas até ficar à frente da pele franzida
+                ld = neutra[:, 0] * s > 0; x = np.abs(neutra[ld, 0]); L = np.ptp(x); dx = np.abs(x[:, None] - x[None]); w = np.exp(-(dx / (0.12 * L)) ** 2); w /= w.sum(1, keepdims=True)
+                t = v[ld] + (w @ d[ld]) * [0, 1, 1]; t[:, 1] += (x - x.mean()) / L * 2 * 0.065 * e_
+                h = [bv.ray_cast(Vector((a[0], a[1], a[2] + 3)), Vector((0, 0, -1)))[0] for a in t]; pen = np.array([(k.z + 0.03 * e_ - a[2]) if k is not None else -9.0 for k, a in zip(h, t)])
+                t[:, 2] += w @ np.where(dx < 0.10 * L, pen[None], -9.0).max(1); r[ld] = t
+            mf["sobrancelha_raiva"] = r
         if rot == "Dentes":                                                # a arcada de baixo acompanha o lábio de baixo em toda expressão: nunca sobe na frente da boca
             ilha = np.asarray(T.cartas(pe.f)); baixo = np.zeros(len(v), bool); mordida = lambda q: 6.614 + (1.44 - q[..., 2]) * 0.26   # o plano de mordida sobe para o fundo
             for n in range(ilha.max() + 1):                                # cada dente vai inteiro para uma arcada; a gengiva é uma peça só e se divide no plano
@@ -286,7 +298,7 @@ def construir(nome, tmp, com_anim=True):
     print("faces por material:", {k: len(v[1]) for k, v in ex.d.items()}); partes += ex.malhas(N, mats, B)
     arm = None
     if com_anim:
-        arm, _ = H.esqueleto(N, p, chao, ANIMS, corpo_v, cfg.get("abre_bracos", 0), ajustes={k: {"fecha_mao": f, **cfg.get("ajustes", {}).get(k, {})} for k, f in FECHA.items()})
+        arm, _ = H.esqueleto(N, p, chao, {k: a for k, a in ANIMS.items() if a not in cfg.get("sem_anims", ())}, corpo_v, cfg.get("abre_bracos", 0), ajustes={k: {"fecha_mao": f, **cfg.get("ajustes", {}).get(k, {})} for k, f in FECHA.items()})
         for o in partes:
             o.parent = arm; md = o.modifiers.new("Esqueleto", "ARMATURE"); md.object = arm
     return arm, partes
