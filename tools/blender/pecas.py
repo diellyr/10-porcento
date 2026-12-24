@@ -256,3 +256,68 @@ def lenco(ex, P, cor, volta=0.80, desce=0.75):
     c = pts[0] + np.array([0.12, -0.10, 0.08]) * k; v, f = esfera(c, 0.15 * k, 12, 8, 0.85); ex.por("paleta", v, f, P.pesos(v), cor)
     for s in (1, -1):
         q = [c]; [q.append((lambda h: h if h is not None else q[-1])(P.frente(c[0] + s * t * 0.26 * k, c[1] - t * desce * k, 0.06))) for t in (0.4, 0.75, 1.0)]; v, f = A.tubo(np.array(q), np.array([0.07, 0.11, 0.13, 0.09]) * k, 7, False); ex.por("paleta", v, f, P.pesos(v), cor)
+
+
+def cortar(faces, marca, d, *arr):
+    """Corta as faces onde o campo d (por vértice) troca de sinal. Devolve faces, marcas, lado (True = d < 0), vetores com os vértices novos e as arestas do corte."""
+    arr = [list(a) for a in arr]; novo = {}; F, M, L, borda = [], [], [], []
+
+    def corte(i, j):
+        c = (min(i, j), max(i, j))
+        if c not in novo:
+            t = d[c[0]] / (d[c[0]] - d[c[1]]); novo[c] = len(arr[0])
+            for a in arr:
+                a.append(a[c[0]] * (1 - t) + a[c[1]] * t)
+        return novo[c]
+
+    for f, m in zip(faces, marca):
+        f = [int(i) for i in f]; s = [d[i] < 0 for i in f]
+        if all(s) or not any(s):
+            F.append(f); M.append(m); L.append(s[0]); continue
+        for lado in (True, False):
+            g = []
+            for a, b in zip(f, f[1:] + f[:1]):
+                if (d[a] < 0) == lado:
+                    g.append(a)
+                if (d[a] < 0) != (d[b] < 0):
+                    g.append(corte(a, b))
+            F.append(g); M.append(m); L.append(lado)
+            if lado:
+                n = [i for i in g if i in novo.values()]
+                if len(n) == 2:
+                    borda.append((n[0], n[1]) if g[(g.index(n[0]) + 1) % len(g)] == n[1] else (n[1], n[0]))
+    return F, M, L, [np.array(a) for a in arr], borda
+
+
+def tenis(vs, q, w, faces, mf, k, alto=0.34, salto=0.10):
+    """Tênis a partir do sapato liso: solado reto e saltado, contraforte no calcanhar e cadarço. Marcas: 0 couro, 1 meia, 2 solado, 3 cadarço."""
+    h = q[:, 1] - q[:, 1].min(); z = q[:, 2]; m = h < 1.25; zc, L = (z[m].max() + z[m].min()) / 2, np.ptp(z[m]) / 2
+    couro = [f for f, a in zip(faces, mf) if a == 0]; outras = [(f, a) for f, a in zip(faces, mf) if a != 0]
+    d = h - (alto + 0.12 * np.clip((z - zc) / L, 0, 1) ** 2 + 0.05 * np.clip((zc - z) / L, 0, 1) ** 2)
+    F, _, lado, (vs, q, w), borda = cortar(couro, [0] * len(couro), d, vs, q, w)
+    # contraforte do calcanhar, acima do solado
+    cima = [f for f, l in zip(F, lado) if not l]; baixo = [f for f, l in zip(F, lado) if l]
+    Fc, _, tras, (vs, q, w), _ = cortar(cima, [0] * len(cima), q[:, 2] - (zc - L + 0.62) + 0.30 * np.clip(q[:, 1] - q[:, 1].min() - alto, 0, 1), vs, q, w)
+    # solado: cópia própria dos vértices do corte, empurrada para fora na horizontal
+    nn = A.normais(vs, [f for f in baixo]); r = np.linalg.norm(nn[:, [0, 2]], axis=1); fora = np.stack([nn[:, 0], np.zeros(len(nn)), nn[:, 2]], 1) / np.maximum(r, 1e-6)[:, None] * (np.clip((r - 0.15) / 0.5, 0, 1) * salto * k)[:, None]
+    us = np.unique(np.concatenate([np.asarray(f) for f in baixo])); mapa = {int(i): len(vs) + j for j, i in enumerate(us)}; vs = np.concatenate([vs, vs[us] + fora[us]]); q = np.concatenate([q, q[us]]); w = np.concatenate([w, w[us]])
+    baixo = [[mapa[i] for i in f] for f in baixo]; ar = sorted({i for b in borda for i in b}); m2 = {i: len(vs) + j for j, i in enumerate(ar)}; vs = np.concatenate([vs, vs[ar]]); q = np.concatenate([q, q[ar]]); w = np.concatenate([w, w[ar]])
+    degrau = [[mapa[b], mapa[a], m2[a], m2[b]] for a, b in borda]
+    F = Fc + baixo + degrau; M = [2 if t else 0 for t in tras] + [2] * (len(baixo) + len(degrau))
+    # cadarço: cinco voltas atravessadas no peito do pé, apoiadas na superfície
+    from mathutils import Vector
+    b = bvh(vs, Fc)
+    for lx in (1, -1):
+        p = [i for i in range(len(q)) if q[i, 0] * lx > 0 and q[i, 1] - q[:, 1].min() < 1.0]; pz = q[p, 2]; bico = vs[[i for i, zz in zip(p, pz) if zz > zc + 0.75 * L]].mean(0); calc = vs[[i for i, zz in zip(p, pz) if zz < zc - 0.75 * L]].mean(0)
+        e = bico - calc; e[1] = 0; comp = np.linalg.norm(e); e /= comp; t = np.cross([0, 1.0, 0], e); base = calc + e * comp * 0.5
+        for j in range(5):
+            c = base + e * comp * (0.01 + 0.072 * j); pts = []
+            for x in np.linspace(-1, 1, 9):
+                o = c + t * x * (0.27 - 0.012 * j) * k + e * 0.035 * k * (1 if j % 2 else -1) * x; o[1] = vs[:, 1].min() + 3.0 * k; a = b.ray_cast(Vector(o), Vector((0, -1, 0)))
+                if a[0] is not None:
+                    n = np.array(a[1]); pts.append(np.array(a[0]) + n * (1 if n[1] > 0 else -1) * 0.030 * k)
+            if len(pts) < 6:
+                continue
+            tv, tf = A.tubo(np.array(pts), 0.040 * k * np.array([0.55] + [1.0] * (len(pts) - 2) + [0.55]), 6, False); n0 = len(vs); pert = np.argmin(((tv[:, None] - vs[None, :n0]) ** 2).sum(2), 1)
+            vs = np.concatenate([vs, tv]); q = np.concatenate([q, q[pert]]); w = np.concatenate([w, w[pert]]); F += [[i + n0 for i in f] for f in tf]; M += [3] * len(tf)
+    return vs, q, w, F + [list(f) for f, _ in outras], M + [a for _, a in outras]

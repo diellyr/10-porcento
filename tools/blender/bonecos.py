@@ -141,6 +141,12 @@ def vestir(r, p, C, n, tmp):
         v, w = H.jaleco(pe, v, w, il, *r["jaleco"]); v = envolver(v, pe.f, il, r["jaleco"][0], q[:, 1] < 1.3, 0.10 * np.ptp(p[:13380, 1]) / 14.6); vj = np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == r["jaleco"][0]])); r["sob"] = np.percentile(v[vj, 1], 2) + 0.75 * np.ptp(p[:13380, 1]) / 14.6
     elif n == 0 and r.get("paleto") not in (None, True, False):
         v = envolver(v, pe.f, il, r["paleto"], q[:, 1] < 1.3, 0.035 * np.ptp(p[:13380, 1]) / 14.6)
+    if "toigo_female_suit_2" in str(r["arq"]):                              # esta calça desce até o peito do pé: a barra é alisada e segue a canela
+        m = H.suave(-q[:, 1], 6.0, 6.7); v = H.alisar(v, pe.f, m, 14)
+        for l in ("l", "r"):
+            for o in ("foot", "ball"):
+                a = w[:, C.ossos.index(f"{o}_{l}")] * m * 0.7; w[:, C.ossos.index(f"{o}_{l}")] -= a; w[:, C.ossos.index(f"calf_{l}")] += a
+        w = H.alisar(w, pe.f, m, 6)
     if "saia" in r:
         v, w = H.saia(pe, v, w, il, r["saia"])
     fora = set(pe.apagar)
@@ -238,19 +244,20 @@ def construir(nome, tmp, com_anim=True):
     if roupas:                                                             # superfície única para assentar os adereços
         k = np.cumsum([0] + [len(r["v"]) for r in roupas]); vr, wr = np.concatenate([r["v"] for r in roupas]), np.concatenate([r["w"] for r in roupas]); fr = [[j + int(k[i]) for j in f] for i, r in enumerate(roupas) for f in r["f"]]
     if "sapato_partes" in cfg:                                             # meia da cor da pele (ou de outra cor) e couro separados pela altura
-        q = sap.ajustar(C.v); isl = T.cartas(sap.f); alto = [k for k in range(isl.max() + 1) if q[np.unique(np.concatenate([f for f, i in zip(sap.f, isl) if i == k])), 1].max() > -6.9]
+        q = sap.ajustar(C.v); ws = sap.pesos(); isl = T.cartas(sap.f); alto = [k for k in range(isl.max() + 1) if q[np.unique(np.concatenate([f for f, i in zip(sap.f, isl) if i == k])), 1].max() > -6.9]
         ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=cfg["sapato_partes"].get("rug", 0.3)), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"]), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
         if "sola" in cfg["sapato_partes"]:                                 # tênis: solado claro
-            ms.append(material("sola", T.hexrgb(cfg["sapato_partes"]["sola"]), rug=0.7)); mf = [2 if a == 0 and q[f, 1].max() < q[:, 1].min() + 0.42 else a for a, f in zip(mf, sap.f)]
+            sl = cfg["sapato_partes"]["sola"]; ms += [material("sola", T.hexrgb(sl), rug=0.7), material("cadarco", T.hexrgb(cfg["sapato_partes"].get("cadarco", sl)), rug=0.8)]
+            vs, q, ws, sap.f, mf = Q.tenis(vs, q, ws, sap.f, mf, k_)
     else:
-        ms, mf = [material("sapato", (0.035, 0.03, 0.035), rug=0.22)], None
+        ms, mf, ws = [material("sapato", (0.035, 0.03, 0.035), rug=0.22)], None, sap.pesos()
     if nome not in BONECOS and roupas and mf and 1 in mf:                  # meia: fica só o pedaço que aparece, um pouco mais justa que a barra da calça
         from mathutils import Vector as V3
         br = Q.bvh(vr, fr); nn = A.normais(vs, sap.f); m = np.unique(np.concatenate([f for f, a in zip(sap.f, mf) if a == 1])); cob = np.zeros(len(vs), bool); vs = vs.copy()
         for i in m:
             cob[i] = br.ray_cast(V3(vs[i] - nn[i] * 0.25 * k_), V3(nn[i]), 0.9 * k_)[0] is not None
         fica = [not (a == 1 and cob[f].mean() >= 0.5) for f, a in zip(sap.f, mf)]; vs[m] -= nn[m] * 0.07 * k_ * np.clip((vs[m, 1:2] - vs[m, 1].min()) / (0.3 * k_), 0, 1); sap.f, mf = [f for f, k in zip(sap.f, fica) if k], [a for a, k in zip(mf, fica) if k]
-    partes.append(H.malha(f"Sapatos_{N}", B(vs), sap.f, None, None, ms, mf, pesos=sap.pesos(), ossos=OS)); corpo_v.append((B(vs), sap.pesos()))
+    partes.append(H.malha(f"Sapatos_{N}", B(vs), sap.f, None, None, ms, mf, pesos=ws, ossos=OS)); corpo_v.append((B(vs), ws))
     # ── olhos
     so_cab = np.zeros((1, len(OS))); so_cab[0, OS.index("Head")] = 1
     vo, vg, uo, fo = [], [], [], []
