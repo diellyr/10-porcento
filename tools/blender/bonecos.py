@@ -259,6 +259,7 @@ def construir(nome, tmp, com_anim=True):
                 d = EX[k][LABIO] - p[LABIO]; q[baixo] = v[baixo] + [0, d[1], min(d[2], 0)]
             q = mf["boca_aberta"]; q[baixo, 1] += p[LABIO, 1] - topo + 0.03 * e_                       # boca aberta: aparece só a ponta dos dentes de baixo
             fundo = H.suave(1.44 - neutra[:, 2], 0.0, 0.30); q[:, 0] *= 1 - 0.26 * fundo                 # e os do lado entram: a bochecha fecha por dentro e eles a furavam
+            yb = q[baixo, 1].min(); q[baixo, 1] = yb + (q[baixo, 1] - yb) * (1 - 0.8 * fundo[baixo])      # no fundo a arcada de baixo achata atrás do lábio, com a base parada: não liga uma à outra nem fura o queixo
         mf = {k: B(q) for k, q in mf.items()} if mf else None
         partes.append(H.malha(f"{rot}_{N}", B(v), pe.f, pe.vt, pe.ft, [m], pesos=np.repeat(so_cab, len(v), 0) if rot != "Cabelo" else pe.pesos(), ossos=OS, morfos=so_o_que_mexe(B(v), mf)))
     if cfg.get("oculos"):

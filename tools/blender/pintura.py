@@ -6,7 +6,7 @@ nariz, orelha ou barba por fazer serve para qualquer personagem.
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.interpolate import LinearNDInterpolator
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, label
 
 
 def hexrgb(h):
@@ -161,6 +161,7 @@ def tecido(t, modo):
 
 def fios(t, tinta, contraste=1.0):
     """Cabelo/barba: recolore mantendo as mechas da textura e deriva o relevo dos fios (mapa normal)."""
+    ped, _ = label(t[..., 3] > 0.1); area = np.bincount(ped.ravel()); t = t.copy(); t[..., 3][(area[ped] < 150) & (ped > 0)] = 0   # restos de fio soltos viram pontinhos na testa
     op = t[..., 3] > 0.5; lum = t[..., :3].mean(-1); med = float(np.median(lum[op])) if op.any() else 0
     rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, 0.25, 3.2)
     cor = hexrgb(tinta) * rel[..., None]; h = gaussian_filter(rel.astype(np.float32), 0.7); gy, gx = np.gradient(h); k = 1.35
