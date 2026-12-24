@@ -27,12 +27,12 @@ function G() {
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2333);
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     const vista = sp.get("v") ?? "frente";
-    const P: Record<string, [number, number, number, number]> = { frente: [0, 1.05, 4.6, 0.95], lado: [4.6, 1.05, 0, 0.95], costas: [0, 1.05, -4.6, 0.95], rosto: [0.25, 1.78, 1.25, 1.72], tres: [2.2, 1.4, 3.8, 0.95] };
+    const P: Record<string, [number, number, number, number]> = { frente: [0, 1.05, 4.6, 0.95], lado: [4.6, 1.05, 0, 0.95], costas: [0, 1.05, -4.6, 0.95], rosto: [0.25, 1.78, 1.25, 1.72], busto: [0.25, 1.78, 1.25, 1.72], tres: [2.2, 1.4, 3.8, 0.95] };
     const nomes = (sp.get("m") ?? "gestor").split(","); // ?m=a,b,c põe vários lado a lado
     const [x, y, z, ty] = P[vista] ?? P.frente!;
     // enquadra pela altura real do modelo: o rosto fica centrado (o osso Head está na altura do nariz) e ninguém tem a cabeça cortada
     const enquadrar = (alt: number, cab: number) => {
-      if (vista === "rosto") { const f = (alt - cab) / 0.27, c = cab + (alt - cab) * 0.06; cam.position.set(x * f, c + 0.05 * f, z * f); cam.lookAt(0, c, 0); return; }
+      if (vista === "rosto" || vista === "busto") { const b = vista === "busto" ? 1.75 : 1, f = ((alt - cab) / 0.27) * b, c = cab + (alt - cab) * (b > 1 ? -0.35 : 0.06); cam.position.set(x * f, c + 0.05 * f, z * f); cam.lookAt(0, c, 0); return; }
       const f = Math.max(1, alt / 1.82) * (1 + 0.32 * (nomes.length - 1)); cam.position.set(x * f, ty + (y - ty) * f + (Math.max(1, alt / 1.82) - 1) * 0.9, z * f); cam.lookAt(0, ty * Math.max(1, alt / 1.82), 0);
     };
     enquadrar(1.8, 1.44);

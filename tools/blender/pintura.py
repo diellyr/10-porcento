@@ -170,13 +170,15 @@ def fios(t, tinta, contraste=1.0):
 
 
 def mascara_ilhas(peca, ilhas, quais, lado, folga=3):
-    """Máscara (0..1) da área ocupada por algumas ilhas de UV de uma peça."""
-    from PIL import ImageDraw
-    im = Image.new("L", (lado, lado), 0); d = ImageDraw.Draw(im)
-    for t, i in zip(peca.ft, ilhas):
-        if i in quais:
-            d.polygon([(peca.vt[k][0] * lado, (1 - peca.vt[k][1]) * lado) for k in t], fill=255, outline=255)
-    return np.asarray(im.filter(ImageFilter.MaxFilter(2 * folga + 1)), np.float32) / 255
+    """Máscara (0..1) da área ocupada por algumas ilhas de UV de uma peça; a folga não invade as ilhas vizinhas."""
+    def pintar(vale):
+        im = Image.new("L", (lado, lado), 0); d = ImageDraw.Draw(im)
+        for t, i in zip(peca.ft, ilhas):
+            if vale(i):
+                d.polygon([(peca.vt[k][0] * lado, (1 - peca.vt[k][1]) * lado) for k in t], fill=255, outline=255)
+        return im
+    a = pintar(lambda i: i in quais); outras = np.asarray(pintar(lambda i: i not in quais), np.float32) / 255; larga = np.asarray(a.filter(ImageFilter.MaxFilter(2 * folga + 1)), np.float32) / 255
+    return np.maximum(np.asarray(a, np.float32) / 255, larga * (1 - outras))
 
 
 def recolorir(t, m, cor, listra=None):

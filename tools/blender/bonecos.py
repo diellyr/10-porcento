@@ -14,10 +14,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np  # noqa: E402
 
 import adornos as A  # noqa: E402
+import barba as F  # noqa: E402
 import humano as H  # noqa: E402
 import pintura as T  # noqa: E402
 
-SYS, TERNOS, BARBAS, OCULOS = H.BASE / "sys", H.BASE / "suits01" / "clothes", H.BASE / "barbas" / "clothes", H.BASE / "oculos" / "clothes"
+SYS, TERNOS, OCULOS = H.BASE / "sys", H.BASE / "suits01" / "clothes", H.BASE / "oculos" / "clothes"
 ANIMS = {"Idle_Loop": "Parado", "Idle_Talking_Loop": "Falando", "Dance_Loop": "Comemorar", "Death01": "Derrota", "Walk_Formal_Loop": "Andar",
          "PickUp_Table": "Coletar", "Sitting_Idle_Loop": "Sentado", "Hit_Head": "Susto", "Interact": "Interagir"}
 
@@ -82,7 +83,7 @@ BONECOS = {
         olho="#2f1b10", roupa=SYS / "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", roupa_tex=("female_elegantsuit01_diffuse.png", "female_elegantsuit01_normal.png"),
         roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": "#7f523d", "couro": "#5a2a22"},
         cachos=dict(passo=0.215), cabelo_cor="#a9a59e", sobrancelha="eyebrow003", sobrancelha_cor="#4a423d", sobrancelha_esc=(1.05, 1.25, 1.0),
-        sem_anims=("Derrota",), oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
+        sem_anims=("Derrota",), ajustes={"Sentado": {"joelhos": 0.062, "maos_no_colo": 26}}, oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
     ),
     "guardiao": dict(                                                    # Guardião do Cofre: arte conceitual do usuário (2,10 m, barba branca, óculos escuros, armadura preta e dourada, capa roxa)
         receita={
@@ -99,7 +100,7 @@ BONECOS = {
         pele=dict(arq="old_caucasian_male/old_lightskinned_male_diffuse.png", tom="#cf977a", detalhe=0.6, tintas=[
             ((0.52, 6.98, 1.25), (0.26, 0.20, 0.4), "#a83a2a", 0.26), ((0, 6.95, 1.65), (0.20, 0.17, 0.3), "#ad3627", 0.30), ((0.88, 7.0, 0.2), (0.2, 0.35, 0.4), "#a83a2a", 0.28)]),
         olho="#4a3a2c", sapato="shoes03", cabelo="short04", cabelo_cor="#8f8b86", contraste_fios=0.9, sobrancelha="eyebrow009", sobrancelha_cor="#d9d4cc", sobrancelha_esc=(1.18, 3.0, 1.0), sobrancelha_mover=(0, 0.15, 0.07),
-        barba="grinsegold_beard_sigmund_wip", barba_tex="Material_Diffuse_Color1_d.png", barba_cor="#cfcac2", barba_esc=[("mover", (0, 6.15, 1.2), (0.55, 0.40, 0.6), (0, -0.16, 0.10))],
+        barba=dict(volume=1.0), barba_cor="#cfcac2",
         oculos=dict(arq="spamrakuen_sagerfrogs_glasses_01", lentes=(0, 1), armacao="#17141c", lente="#08070b", alfa=0.96, escala=1.14, rug=0.22, mover=(0, -0.025, 0.17)),
         armadura=dict(metal="#1b1722", couro="#1d1618", malha="#241d30"), capa="#54208a", abre_bracos=14,
     ),
@@ -200,8 +201,8 @@ def construir(nome, tmp, com_anim=True):
                                                     ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.42, False, (0.52, 0.15, 0.17)),
                                                     ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
                                                     *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
-                                                    *([("Barba", BARBAS / f"{cfg['barba']}/{cfg['barba']}.mhclo", cfg["barba_tex"], 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
-        pe = H.Peca(arq); neutra = pe.ajustar(C.v)
+                                                    *([("Barba", None, "propria", 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
+        pe = H.Peca(arq) if arq else F.Barba(escala=k_ * car["cabeca"], **cfg["barba"]); neutra = pe.ajustar(C.v)
 
         def assentar(v, q):                                                # encosta a peça na pele daquela expressão: a ponta não fica no ar
             bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto]); r = [bv.find_nearest(Vector(x)) for x in v]
@@ -211,8 +212,6 @@ def construir(nome, tmp, com_anim=True):
             v = pe.ajustar(q)
             if rot == "Cabelo":
                 v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("cabelo_esc", ())], neutra)
-            if rot == "Barba":
-                v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("barba_esc", ())], neutra)
             if rot == "Sobrancelhas" and "sobrancelha_esc" in cfg:                 # engrossa cada sobrancelha em torno do próprio centro
                 v0 = pe.ajustar(p); d = v - v0; v = v0.copy()
                 for s in (1, -1):
@@ -221,17 +220,15 @@ def construir(nome, tmp, com_anim=True):
                 v = assentar(v, q)
             return v
         v = ajuste(p)
-        if rot == "Barba":
-            tex = Path(arq).parent / tex
         if tex == "auto":
             tex = next(q for q in Path(arq).parent.glob("*.png") if "norm" not in q.name)
         if tex:
-            t = T.abrir(tex, lado, "RGBA" if alfa else "RGB")
+            t = pe.textura(lado) if tex == "propria" else T.abrir(tex, lado, "RGBA" if alfa else "RGB")
             if rot == "Dentes":                                            # dentes claros, gengiva viva
                 b = np.clip((t[..., 1:2] / np.maximum(t[..., :1], 0.05) - 0.62) / 0.2, 0, 1); t = t * (1 - b) + np.clip(t * 1.5, 0, 1) * [1.0, 0.985, 0.93] * b
             nm = None
             if alfa:
-                t, n = T.fios(t, tinta, cfg.get("contraste_fios", 1.0) if rot != "Sobrancelhas" else 0.35); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
+                t, n = T.fios(t, tinta, {"Sobrancelhas": 0.35, "Barba": 0.6}.get(rot, cfg.get("contraste_fios", 1.0))); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
             m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm, espec=0.35 if rot in ("Cabelo", "Barba") else None)
             if rot == "Dentes":                                            # um pouco de luz própria: a boca fica na sombra do nariz e dos lábios
                 nt = m.node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.28
@@ -246,6 +243,10 @@ def construir(nome, tmp, com_anim=True):
                 h = [bv.ray_cast(Vector((a[0], a[1], a[2] + 3)), Vector((0, 0, -1)))[0] for a in t]; pen = np.array([(k.z + 0.03 * e_ - a[2]) if k is not None else -9.0 for k, a in zip(h, t)])
                 t[:, 2] += w @ np.where(dx < 0.10 * L, pen[None], -9.0).max(1); r[ld] = t
             mf["sobrancelha_raiva"] = r
+        if rot == "Barba":                                                 # a ponta da barba apoia no peito: quando o queixo desce, ela avança em vez de entrar na couraça
+            w = np.tile(pe.baixo, len(pe.camadas))
+            for k, q in mf.items():
+                cai = np.minimum(q[:, 1] - v[:, 1], 0) * w; q[:, 1] -= 0.60 * cai; q[:, 2] -= 0.55 * cai
         if rot == "Lingua":                                                # a língua desce com o queixo e fica atrás dos dentes de baixo
             for k in mf:
                 d = EX[k][LABIO] - p[LABIO]; mf[k] = v + [0, d[1] - (0.05 * k_ * car["cabeca"] if k == "boca_aberta" else 0), min(d[2], 0)]

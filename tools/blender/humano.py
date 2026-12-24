@@ -232,6 +232,9 @@ def saia(peca, v, W, ilhas, k):
     for i in np.nonzero(m > 0)[0]:
         b = x[np.abs(x[:, 1] - x[i, 1]) < 0.22][:, [0, 2]] - c; h = ConvexHull(b); d = x[i, [0, 2]] - c; d = d / max(np.linalg.norm(d), 1e-6); a = h.equations[:, :2] @ d; r = np.min(-h.equations[a > 1e-6, 2] / a[a > 1e-6]); e = c + d * r * 1.01; novo[i, [0, 2]] = x[i, [0, 2]] * (1 - m[i]) + e * m[i]
     v[vj] = novo; md = np.zeros(len(v)); md[vj] = m; v = alisar(v, fs, md * 0.8, 4)
+    for vs, y0, y1, d in ((vj, -0.70, -0.95, -0.09), (np.setdiff1d(np.arange(len(v)), vj), 1.7, 1.1, 0.05)):   # sob a barra da blusa a saia entra e a blusa afasta: sentada, uma não fura a outra
+        r = v[vs][:, [0, 2]] - c; w = suave(-n0[vs, 1], -y0, -y1) if d > 0 else suave(n0[vs, 1], -y0, -y1); w = w * suave(-n0[vs, 2], -0.6, -0.1)
+        v[np.ix_(vs, [0, 2])] += r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6) * (d * w)[:, None]
     # pesos: os da pele logo abaixo (a perna nunca fura o pano); no meio, as duas coxas se misturam aos poucos
     from scipy.spatial import cKDTree
     co = np.nonzero((C.v[:13380, 1] < 1.6) & (C.v[:13380, 1] > -3.9))[0]; il, ir, ip = (C.ossos.index(o) for o in ("thigh_l", "thigh_r", "pelvis"))
@@ -294,6 +297,10 @@ def girar_parcial(R, f):
     q = Matrix(R.tolist()).to_quaternion(); q = q if q.w >= 0 else -q; return np.array(Quaternion((1, 0, 0, 0)).slerp(q, f).to_matrix())
 
 
+def girar_z(a):
+    return np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+
+
 def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=None):
     """Cria a armadura nas proporções do corpo e copia as animações da biblioteca (rotações no espaço do mundo).
 
@@ -350,6 +357,11 @@ def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=
                 if abre and lado(n) and (base in ("upperarm", "lowerarm", "hand") or base[:-3] in ("thumb", "index", "middle", "ring", "pinky")):
                     s = -abre if lado(n) == "_l" else abre
                     R = np.array([[math.cos(s), 0, math.sin(s)], [0, 1, 0], [-math.sin(s), 0, math.cos(s)]]) @ R
+                if "joelhos" in aj and base in ("thigh", "calf", "foot", "ball"):                             # sentada de saia: joelhos juntos (meia distância entre eles, em metros)
+                    x = J["thigh" + lado(n)][0]; c = J["calf" + lado(n)][0]; d = Mw["calf" + lado(n)][:3, 3] - Mw["thigh" + lado(n)][:3, 3]
+                    R = girar_z(math.asin(np.clip((aj["joelhos"] - abs(x[0])) / np.linalg.norm(c - x), -0.9, 0.9)) * (1 if x[0] > 0 else -1) - math.atan2(d[0], -d[1])) @ R
+                if "maos_no_colo" in aj and lado(n) and base in ("lowerarm", "hand"):                         # antebraços para dentro (graus) e um pouco para cima
+                    b = math.radians(-9); R = girar_z(math.radians(aj["maos_no_colo"]) * (-1 if lado(n) == "_l" else 1)) @ np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]) @ R
                 if fecha < 1 and lado(n) and base[:-3] in ("thumb", "index", "middle", "ring", "pinky"):     # mão relaxada: só parte do fechamento
                     pp = pai[n]; rep = Rf[pp].T @ Rf[n]; loc = np.array(Mw[pp][:3, :3]).T @ np.array(Mw[n][:3, :3]); R = Rw[pp] @ rep @ girar_parcial(rep.T @ loc, fecha)
                 Rw[n] = R

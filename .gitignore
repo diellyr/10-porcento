@@ -18,3 +18,5 @@ playwright-report
 .venv-blender/
 tools/blender/previas/
 tools/blender/__pycache__/
+# base humana de terceiros: baixar com tools/blender/baixar_base.py
+tools/blender/base/makehuman/

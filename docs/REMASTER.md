@@ -42,6 +42,12 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
   .venv-blender/bin/python tools/blender/construir.py            # todos
   .venv-blender/bin/python tools/blender/construir.py cofre      # um asset
   ```
+- Bonecos de 2ª geração (precisam também de `scipy` e `pillow`; a base humana de terceiros é baixada e conferida por SHA-256, fora do Git):
+  ```
+  .venv-blender/bin/python tools/blender/baixar_base.py
+  .venv-blender/bin/python tools/blender/bonecos.py gestor --saida <pasta>       # gestor, celia ou guardiao
+  .venv-blender/bin/python tools/blender/renderizar.py <arquivo.glb> <pasta> <prefixo> tres rosto3 --amostras 28 --res 620x860
+  ```
 - No jogo: `src/game/ui/three/blender.ts` carrega cada GLB uma vez, clona por uso e dá um mixer de animação a cada clone. Assets do Blender só entram nas qualidades Alta e Média; Baixa e 2D ficam como estão.
 - Capturas de QA: `node tools/capturas/capturar.mjs <pasta> <porta> <prefixo> [vistas]` (Chromium sem GPU).
 
@@ -210,3 +216,34 @@ Qualidade conferida depois da redução: renders do rosto e do corpo e capturas 
 | Legibilidade e jogabilidade | **Aprovado**: pontos clicáveis e circulação livres; pacientes alinhados às longarinas |
 | Textos pequenos | **Parcialmente aprovado**: "RECEPÇÃO", "FILA ÚNICA" e a placa ficam pequenos na câmera do jogo |
 | Consistência com o protagonista | **Parcialmente aprovado**: figurantes e Célia ainda são os modelos procedurais da direção R2, não o padrão do piloto |
+
+### Bonecos refeitos — 2ª geração · 2026-12-24 · **aguardando aprovação**
+Três personagens refeitos do zero em arquivos novos: `gestor-v2.glb`, `celia-v2.glb` e `guardiao-v2.glb`. **Nada foi substituído**: o jogo continua usando os modelos atuais, e o novo Gestor só aparece com `?piloto=gestor-v2` em `/mundo3d` ou na galeria `/cena3d/gestor?m=gestor-v2,celia-v2,guardiao-v2`.
+
+- **O que mudou na técnica**: em vez de primitivas fundidas, o corpo parte de uma malha humana CC0 com topologia de personagem, esculpida em caricatura (`humano.py`). Roupas, cabelo, dentes e óculos são ajustados a ela; as expressões combinam unidades faciais (as mesmas chaves que o jogo já usava); pele, olhos, tecido e fios são texturas (`pintura.py`). Animações da mesma biblioteca UAL, com contato do pé no chão e abertura de mão por situação.
+- **Feito por nós**: escultura, barba do Guardião (`barba.py`), cachos, faixa, medalha, armadura, capa, colar, crachá e cifrões (`adornos.py`). Origem e licença de cada base: `tools/blender/base/LICENCA.md`.
+- **Reprodução conferida**: a partir de uma base limpa, os três arquivos saem idênticos, byte a byte, aos do jogo.
+
+| Medida | Gestor atual | Gestor novo | Célia nova | Guardião novo |
+|---|---|---|---|---|
+| Arquivo | 3.348 KB | 2.609 KB | 2.392 KB | 3.344 KB |
+| Triângulos | 93.879 | 49.438 | 62.980 | 78.682 |
+| Malhas | 18 | 12 | 14 | 17 |
+| Animações | 9 | 9 | 8 (sem "Derrota") | 9 |
+
+Gabinete em qualidade Alta (640×480, mesmo enquadramento): quadro comum 1.380 → 1.369 chamadas e 1.559.444 → 1.439.392 triângulos; quadro que atualiza a sombra 2.113 → 2.096 e 2.437.720 → 2.273.227. **FPS não medido**: o ambiente não tem placa de vídeo.
+
+| Item (Gestor, testado no navegador) | Resultado |
+|---|---|
+| Caricatura e silhueta | **Aprovado**: papada, nariz de batata, sorriso debochado e barriga lidos à distância do jogo |
+| Rosto e 7 expressões | **Aprovado**: Satisfação, Ganância (cifrões), Alegria, Raiva, Surpresa, Medo e Piscar distintas |
+| Pele, cabelo e olhos | **Aprovado**: fios e corado visíveis; mesma leitura no Blender e no navegador |
+| Terno, faixa e medalha | **Parcialmente aprovado**: calça ondula um pouco nos joelhos; a faixa fica ligeiramente afastada das costas no perfil |
+| 9 animações | **Aprovado**: sem peça atravessando nos quadros conferidos |
+| Dentro do gabinete | **Aprovado** no visual; **parcialmente aprovado** no conjunto: os figurantes ainda são do padrão antigo |
+| Desempenho em aparelho real | **Não avaliado** |
+
+Célia (8 animações) e Guardião (9) passaram pela mesma conferência na galeria, mas **ainda não foram postos nas salas**. Ressalvas: cachos da Célia um pouco "de corda", linha da meia visível no tornozelo de perto e a barra da saia forma uma ponta atrás em "Coletar"; com os óculos escuros, a emoção do Guardião depende da boca e das sobrancelhas.
+
+- **Defeitos encontrados e corrigidos nesta etapa**: galeria crescia sem parar em telas de densidade 2×; lateral do cabelo marrom só no navegador; dentes de baixo na frente do lábio ou ligados aos de cima; sobrancelha solta da pele; boca aberta lida como língua para fora; barba atravessada pela couraça em "Surpresa"; Célia sentada de joelhos abertos (agora joelhos juntos e mãos no colo) e saia furando a blusa nessa pose; barba de terceiros com licença contraditória (trocada por uma nossa).
+- **Testes**: `tsc` sem erros; 369 testes unitários; 38 testes de ponta a ponta; `teste-glb.mjs` nos 12 modelos; nenhuma falha de página na galeria e na sala.
