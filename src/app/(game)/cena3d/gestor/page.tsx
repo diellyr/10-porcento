@@ -22,7 +22,8 @@ function G() {
   useEffect(() => {
     const el = host.current!; let vivo = true;
     const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; el.appendChild(r.domElement);
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+    r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; el.appendChild(r.domElement); // fora do fluxo: em telas 2x o canvas não estica o próprio pai
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2333);
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     const vista = sp.get("v") ?? "frente";
@@ -57,7 +58,7 @@ function G() {
   useEffect(() => { pers.current.forEach((q) => q.expressao(EXPR[expr] ?? {})); }, [expr]);
   return (
     <div className="game grid min-h-dvh grid-rows-[1fr_auto] bg-[#1b1622]">
-      <div ref={host} className="min-h-[60dvh] w-full" />
+      <div ref={host} className="relative min-h-[60dvh] w-full" />
       <div className="flex flex-wrap gap-1.5 p-2">
         {ANIMS.map((a) => <button key={a} className={`g-btn sm ${anim === a ? "" : "ghost"}`} onClick={() => setAnim(a)}>{a}</button>)}
         <span className="mx-2 border-l border-white/30" />

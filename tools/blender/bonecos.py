@@ -32,7 +32,7 @@ EXPR = {
     "boca_aberta": {"jawOpen": 0.68, "mouthUpperUp*": 0.45, "mouthLowerDown*": 0.05},
     "boca_triste": {"mouthFrown*": 1.0, "mouthShrugLower": 0.5, "browInnerUp": 0.2},
     "sobrancelha_raiva": {"browDown*": 1.0, "noseSneer*": 0.6, "eyeSquint*": 0.45},
-    "sobrancelha_surpresa": {"browInnerUp": 0.9, "browOuterUp*": 1.0},
+    "sobrancelha_surpresa": {"browInnerUp": 2.0, "browOuterUp*": 0.95},
     "sobrancelha_medo": {"browInnerUp": 1.3, "mouthStretch*": 0.35},
     "iris_grande": {},
 }
@@ -76,7 +76,7 @@ BONECOS = {
             ("mover", (0.60, 6.85, 1.05), (0.32, 0.34, 0.45), (0.08, 0.03, 0.06)),           # maçãs do rosto altas
             ("mover", (0, 6.28, 1.30), (0.34, 0.24, 0.40), (0, -0.02, 0.10)),                # queixo firme
         ]),
-        pele=dict(arq="old_african_female/old_darkskinned_female_diffuse.png", tom="#93614a", detalhe=0.6, tintas=[
+        pele=dict(arq="old_african_female/old_darkskinned_female_diffuse.png", tom="#93614a", detalhe=0.6, teto=1.22, tintas=[
             ((0.52, 6.95, 1.25), (0.25, 0.20, 0.4), "#a2402f", 0.24), ((0, 6.62, 1.55), (0.27, 0.085, 0.3), "#8e2f30", 0.42), ((0, 6.93, 1.65), (0.16, 0.13, 0.3), "#9a4231", 0.15)]),
         olho="#2f1b10", roupa=SYS / "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", roupa_tex=("female_elegantsuit01_diffuse.png", "female_elegantsuit01_normal.png"),
         roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": "#7f523d", "couro": "#5a2a22"},
@@ -97,9 +97,9 @@ BONECOS = {
         ]),
         pele=dict(arq="old_caucasian_male/old_lightskinned_male_diffuse.png", tom="#cf977a", detalhe=0.6, tintas=[
             ((0.52, 6.98, 1.25), (0.26, 0.20, 0.4), "#a83a2a", 0.26), ((0, 6.95, 1.65), (0.20, 0.17, 0.3), "#ad3627", 0.30), ((0.88, 7.0, 0.2), (0.2, 0.35, 0.4), "#a83a2a", 0.28)]),
-        olho="#4a3a2c", sapato="shoes03", cabelo="short04", cabelo_cor="#8f8b86", contraste_fios=0.9, sobrancelha="eyebrow009", sobrancelha_cor="#b9b4ad", sobrancelha_esc=(1.15, 1.9, 1.0), sobrancelha_mover=(0, 0.17, 0.05),
+        olho="#4a3a2c", sapato="shoes03", cabelo="short04", cabelo_cor="#8f8b86", contraste_fios=0.9, sobrancelha="eyebrow009", sobrancelha_cor="#d9d4cc", sobrancelha_esc=(1.18, 3.0, 1.0), sobrancelha_mover=(0, 0.15, 0.07),
         barba="grinsegold_beard_sigmund_wip", barba_tex="Material_Diffuse_Color1_d.png", barba_cor="#cfcac2", barba_esc=[("mover", (0, 6.15, 1.2), (0.55, 0.40, 0.6), (0, -0.16, 0.10))],
-        oculos=dict(arq="spamrakuen_sagerfrogs_glasses_01", lentes=(0, 1), armacao="#17141c", lente="#08070b", alfa=0.96, escala=1.14, rug=0.22, mover=(0, -0.05, 0.17)),
+        oculos=dict(arq="spamrakuen_sagerfrogs_glasses_01", lentes=(0, 1), armacao="#17141c", lente="#08070b", alfa=0.96, escala=1.14, rug=0.22, mover=(0, -0.025, 0.17)),
         armadura=dict(metal="#1b1722", couro="#1d1618", malha="#241d30"), capa="#54208a", abre_bracos=14,
     ),
 }
@@ -133,6 +133,8 @@ def globo(centro, raio, frente, n=28):
 
 def construir(nome, tmp, com_anim=True):
     import bpy
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
     C = H.corpo(); cfg = BONECOS[nome]; rec, car = cfg["receita"], cfg["car"]; N = nome.capitalize()
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
     p = H.forma(rec, car); EX = {k: (H.forma(rec, car, u) if u else p) for k, u in EXPR.items()}
@@ -207,6 +209,9 @@ def construir(nome, tmp, com_anim=True):
             if rot == "Sobrancelhas" and "sobrancelha_esc" in cfg:                 # engrossa cada sobrancelha em torno do próprio centro
                 for s in (1, -1):
                     m = neutra[:, 0] * s > 0; c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03] + np.array(cfg.get("sobrancelha_mover", (0, 0, 0))) * k_ * car["cabeca"]
+                bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto])             # assenta na testa: a ponta não fica no ar
+                for i in range(len(v)):
+                    lc, nn, _, _ = bv.find_nearest(Vector(v[i])); v[i] = np.array(lc) + np.array(nn) * 0.035 * k_ * car["cabeca"]
             return v
         v = ajuste(p)
         if rot == "Barba":
@@ -221,9 +226,14 @@ def construir(nome, tmp, com_anim=True):
             if alfa:
                 t, n = T.fios(t, tinta, cfg.get("contraste_fios", 1.0) if rot != "Sobrancelhas" else 0.35); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
             m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm)
+            if rot == "Dentes":                                            # um pouco de luz própria: a boca fica na sombra do nariz e dos lábios
+                nt = m.node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.28
         else:
             m = material(rot.lower(), tinta, rug)
-        mf = {k: B(ajuste(q)) for k, q in EX.items() if k != "iris_grande"} if rot != "Cabelo" else None
+        mf = {k: ajuste(q) for k, q in EX.items() if k != "iris_grande"} if rot != "Cabelo" else None
+        if rot == "Dentes":                                                # boca aberta: a arcada de baixo desce com o queixo e não tampa a boca
+            baixo = neutra[:, 1] < (neutra[:, 1].min() + neutra[:, 1].max()) / 2; q = mf["boca_aberta"]; y0 = q[baixo, 1].min(); q[baixo, 1] = y0 + (q[baixo, 1] - y0) * 0.60; q[baixo, 2] -= 0.05 * k_ * car["cabeca"]
+        mf = {k: B(q) for k, q in mf.items()} if mf else None
         partes.append(H.malha(f"{rot}_{N}", B(v), pe.f, pe.vt, pe.ft, [m], pesos=np.repeat(so_cab, len(v), 0) if rot != "Cabelo" else pe.pesos(), ossos=OS, morfos=so_o_que_mexe(B(v), mf)))
     if cfg.get("oculos"):
         oc = cfg["oculos"]; pe = H.Peca(OCULOS / oc["arq"] / f"{oc['arq']}.mhclo"); v = pe.ajustar(p); isl = T.cartas(pe.f); q = pe.ajustar(C.v); frente = q[:, 2] > 1.2; c = v[frente].mean(0)

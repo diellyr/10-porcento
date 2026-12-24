@@ -105,6 +105,8 @@ def pele(arq, C, cfg, cabelo=None):
     h, w = P.shape[:2]; ok = ~np.isnan(P[..., 0]); P = np.nan_to_num(P, nan=-99)
     reg = t[y0:y0 + h, x0:x0 + w]; frente = ok[:reg.shape[0], :reg.shape[1]] & (P[:reg.shape[0], :reg.shape[1], 2] > 0.75); P = P[:reg.shape[0], :reg.shape[1]]
     media = np.median(reg[frente], 0); alvo = hexrgb(cfg["tom"]); t = t * (alvo / media) ** cfg.get("forca_tom", 1.0)
+    if "teto" in cfg:                                              # palmas e solas: mais claras que o resto, mas sem estourar
+        lum = t.mean(-1, keepdims=True); lim = alvo.mean() * cfg["teto"]; t = t * np.where(lum > lim, (lim + (lum - lim) * 0.25) / np.maximum(lum, 1e-3), 1)
     reg = t[y0:y0 + h, x0:x0 + w]; S = np.abs(P[..., :1])
     Q = np.concatenate([S, P[..., 1:]], -1)                        # simétrico
     for (c, r, cor, f) in cfg.get("tintas", []):

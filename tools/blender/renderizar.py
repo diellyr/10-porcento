@@ -3,7 +3,7 @@
 Assim o render nunca mostra algo diferente do que vai para o navegador.
 
     python tools/blender/renderizar.py <arquivo.glb> <pasta-saida> <prefixo> [vista ...]
-        [--amostras 48] [--res 720x900] [--anim Parado] [--quadro 1] [--morfo sorriso=0.6 ...]
+        [--amostras 48] [--res 720x900] [--anim Parado] [--quadro 1] [--morfo sorriso=0.6 ...] [--aperto 1.4]
 
 Vistas: frente, tres (3/4), lado, costas, rosto, rosto3, busto, maos. A câmera se ajusta à altura do personagem.
 """
@@ -136,7 +136,7 @@ def main():
     ap.add_argument("glb"); ap.add_argument("saida"); ap.add_argument("prefixo"); ap.add_argument("vistas", nargs="*")
     ap.add_argument("--amostras", type=int, default=48); ap.add_argument("--res", default="720x900")
     ap.add_argument("--anim", default="Parado"); ap.add_argument("--quadro", type=int, default=1)
-    ap.add_argument("--morfo", nargs="*", default=[])
+    ap.add_argument("--morfo", nargs="*", default=[]); ap.add_argument("--aperto", type=float, default=1.0, help="aproxima a câmera (1.4 = 40%% mais perto)")
     ap.add_argument("--livre", help="x,y,z,distancia,giro_graus,elevacao_graus,lente: câmera livre, em metros (vista 'livre')")
     a = ap.parse_args()
     vistas = a.vistas or ["frente", "tres", "lado", "costas", "rosto", "rosto3"]
@@ -160,7 +160,7 @@ def main():
         x, y, z, d, g, e, l = (float(t) for t in a.livre.split(",")); V["livre"] = (Vector((x, y, z)), d, math.radians(g), math.radians(e), l, (H, H))
     for v in vistas:
         alvo, dist, giro, elev, lente, (rw, rh) = V[v]
-        camera(alvo, dist, giro, elev, lente); luzes(alvo, alt if v in ("frente", "tres", "lado", "costas", "maos") else tam * 2.4, giro)
+        camera(alvo, dist / a.aperto, giro, elev, lente); luzes(alvo, alt if v in ("frente", "tres", "lado", "costas", "maos") else tam * 2.4, giro)
         sc.render.resolution_x, sc.render.resolution_y = rw, rh
         sc.render.filepath = str(Path(a.saida) / f"{a.prefixo}-{v}.png")
         bpy.ops.render.render(write_still=True)
