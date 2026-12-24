@@ -19,7 +19,7 @@ const ChuvaDeMoedas = dynamic(() => import("./three/ChuvaDeMoedas"), { ssr: fals
 const known = (s: GameState, k?: string) => !k || !!s.clues[k] || !!s.findings[k];
 
 export function DecisionSheet({ decisionId, onClose, onConfirmed }: { decisionId: string; onClose: () => void; onConfirmed: (optionId: string, antes: GameState) => void }) {
-  const { state: st, dispatch } = useGame();
+  const { state: st, dispatch, settings } = useGame();
   const s = st!;
   const dec = DECISION_BY_ID[decisionId]!;
   const ctx = makeCtx(s.scenario, s, s.player.nome);
@@ -31,6 +31,10 @@ export function DecisionSheet({ decisionId, onClose, onConfirmed }: { decisionId
   const desvio = sel?.desvio;
   const valor = Math.round(base * pct) / 100;
   const nUnknown = (o: OptionDef) => o.previsao.riscos.filter((r) => !known(s, r.precisa)).length;
+
+  // enquanto o jogador revisa a opção, a cena da caneta já vai sendo baixada
+  const revisando = !!sel, avatar = s.player.avatar;
+  useEffect(() => { if (revisando && qualidadeFinal(settings.qualidade3d) !== "2d") Promise.all([import("./three/PenScene"), import("./three/maoCaneta").then((m) => m.carregarMao(avatar))]).catch(() => undefined); }, [revisando, avatar, settings.qualidade3d]);
 
   const confirmar = () => {
     if (!sel) return;

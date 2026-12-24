@@ -47,6 +47,12 @@ export async function pisoMadeira(piso: THREE.Mesh, rep: [number, number] = [3, 
   old.dispose();
 }
 
+/** Tampo de mesa envernizado, com a mesma madeira. */
+export async function tampoMadeira(rep: [number, number]): Promise<THREE.Material> {
+  const t = await madeiraTex(), [map, rough, bump] = [t.map, t.rough, t.bump].map((x) => { const c = x.clone(); c.repeat.set(rep[0], rep[1]); c.needsUpdate = true; return c; });
+  return new THREE.MeshPhysicalMaterial({ map: map!, roughnessMap: rough!, bumpMap: bump!, bumpScale: 0.35, roughness: 0.75, color: "#7d5138", clearcoat: 0.55, clearcoatRoughness: 0.28 });
+}
+
 const keep = (o: THREE.Object3D) => { o.traverse((c) => { c.userData.keep = true; const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
 
 /**

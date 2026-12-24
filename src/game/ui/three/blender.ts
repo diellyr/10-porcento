@@ -1,13 +1,14 @@
 "use client";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 /**
  * Assets produzidos no Blender (tools/blender/*.py → public/jogo/3d/blender/*.glb).
  * Carregados sob demanda, uma vez por sessão; cada uso recebe um clone com o próprio mixer de animação.
  */
 const BASE = "/jogo/3d/blender/";
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<{ cena: THREE.Group; clipes: THREE.AnimationClip[] }>>();
 
 export function carregarAsset(nome: string) {

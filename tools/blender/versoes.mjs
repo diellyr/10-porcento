@@ -5,6 +5,8 @@
  *   busto  – o que aparece nas conversas: do quadril para cima, todas as expressões, dedos inteiros
  *
  *     node tools/blender/versoes.mjs <pasta dos modelos completos> <pasta de saída> nome…
+ *     node tools/blender/versoes.mjs <pasta do cenário> public/jogo/3d/blender cenario-sala-trono                       (sala_trono.py)
+ *     node tools/blender/versoes.mjs <pasta das mãos> public/jogo/3d/maos mao-av1…      (mão da caneta, gerada por mao.py)
  *
  * A malha é simplificada pelo meshoptimizer (os vértices que sobram são os originais: UV, pesos e expressões continuam exatos),
  * as posições viram inteiros de 16 bits e tudo vai comprimido em EXT_meshopt_compression, que o three.js lê com o MeshoptDecoder.
@@ -76,12 +78,22 @@ function abrir(arq) {
   return { partes, ossos, clipes, imagem };
 }
 
+/** Cenário (sem esqueleto): cada malha com a cor dos vértices (luz assada) e o nome do nó que a agrupa. */
+function abrirCenario(arq) {
+  const g = ler(arq), { j } = g, grupo = new Map(), partes = []; j.nodes.forEach((n) => (n.children ?? []).forEach((c) => grupo.set(c, n.name)));
+  j.nodes.forEach((n, i) => { if (n.mesh === undefined) return; for (const p of j.meshes[n.mesh].primitives) {
+    const A = p.attributes, pos = Float32Array.from(acesso(g, A.POSITION)), q = pos.length / 3, c = A.COLOR_0 === undefined ? null : acesso(g, A.COLOR_0), k = c ? c.length / q : 0, e = c && c instanceof Uint16Array ? 65535 : 1, t = n.translation ?? [0, 0, 0]; for (let v = 0; v < pos.length; v++) pos[v] += t[v % 3];
+    partes.push({ nome: n.name, grupo: grupo.get(i) ?? n.name, mat: j.materials[p.material], n: q, pos, nor: Float32Array.from(acesso(g, A.NORMAL)), uv: A.TEXCOORD_0 !== undefined ? Float32Array.from(acesso(g, A.TEXCOORD_0)) : new Float32Array(q * 2), ...(c ? { cor: Float32Array.from({ length: q }, (_, v) => c[v * k] / e) } : {}), idx: Uint32Array.from(acesso(g, p.indices)), alvos: {} });
+  } });
+  const imagem = (ti) => { const im = j.images[j.textures[ti].source], v = j.bufferViews[im.bufferView]; return Buffer.from(g.bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)); }; return { partes, imagem };
+}
+
 // ───────────────────────── malha ─────────────────────────
 /** Tira os vértices que nenhum triângulo usa. */
 function compactar(p) {
   const novo = new Int32Array(p.n).fill(-1); let k = 0; const idx = Uint32Array.from(p.idx, (i) => (novo[i] < 0 ? (novo[i] = k++) : novo[i])); const de = new Uint32Array(k); novo.forEach((a, i) => { if (a >= 0) de[a] = i; });
   const pega = (v, c) => { const r = new v.constructor(k * c); for (let i = 0; i < k; i++) for (let x = 0; x < c; x++) r[i * c + x] = v[de[i] * c + x]; return r; };
-  return { ...p, n: k, idx, pos: pega(p.pos, 3), nor: pega(p.nor, 3), uv: pega(p.uv, 2), jo: pega(p.jo, 4), we: pega(p.we, 4), alvos: Object.fromEntries(Object.entries(p.alvos).map(([n, v]) => [n, pega(v, 3)])) };
+  return { ...p, n: k, idx, pos: pega(p.pos, 3), nor: pega(p.nor, 3), uv: pega(p.uv, 2), ...(p.jo ? { jo: pega(p.jo, 4), we: pega(p.we, 4) } : {}), ...(p.cor ? { cor: pega(p.cor, 1) } : {}), alvos: Object.fromEntries(Object.entries(p.alvos).map(([n, v]) => [n, pega(v, 3)])) };
 }
 const filtrar = (p, fica) => { const r = []; for (let i = 0; i < p.idx.length; i += 3) if (fica(p.idx[i], p.idx[i + 1], p.idx[i + 2])) r.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]); return compactar({ ...p, idx: Uint32Array.from(r) }); };
 /** Simplifica até o erro (em metros). Normal, UV e as expressões que mais deformam contam como atributos: o desenho não escorrega nem a pálpebra quebra. */
@@ -209,13 +221,15 @@ class Glb {
     const idx = Uint32Array.from(p.idx), [mapa, n] = MeshoptEncoder.reorderMesh(idx, true, true), de = new Uint32Array(n); mapa.forEach((a, i) => { if (a < n) de[a] = i; });
     const i16 = (v, desloc) => { const r = new Int16Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) r[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, (v[de[i] * 3 + c] - (desloc ? q.c[c] : 0)) / q.h)) * 32767); return r; };
     const lim = (r) => { const a = [9e9, 9e9, 9e9], b = [-9e9, -9e9, -9e9]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { a[c] = Math.min(a[c], r[i * 4 + c]); b[c] = Math.max(b[c], r[i * 4 + c]); } return { min: a, max: b }; };
-    const P = i16(p.pos, true), N = new Float32Array(n * 4), U = new Uint16Array(n * 2), J = new Uint8Array(n * 4), W = new Uint8Array(n * 4);
+    const P = i16(p.pos, true), N = new Float32Array(n * 4), U = p.uvLivre ? new Float32Array(n * 2) : new Uint16Array(n * 2), J = new Uint8Array(n * 4), W = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
-      const d = de[i]; for (let c = 0; c < 3; c++) N[i * 4 + c] = p.nor[d * 3 + c]; N[i * 4 + 3] = 1; for (let c = 0; c < 2; c++) U[i * 2 + c] = Math.round(Math.max(0, Math.min(1, p.uv[d * 2 + c])) * 65535); const w = [0, 1, 2, 3].map((k) => Math.round(p.we[d * 4 + k] * 255)); w[0] += 255 - (w[0] + w[1] + w[2] + w[3]); for (let k = 0; k < 4; k++) { J[i * 4 + k] = w[k] ? p.jo[d * 4 + k] : 0; W[i * 4 + k] = w[k]; }
+      const d = de[i]; for (let c = 0; c < 3; c++) N[i * 4 + c] = p.nor[d * 3 + c]; N[i * 4 + 3] = 1; for (let c = 0; c < 2; c++) U[i * 2 + c] = p.uvLivre ? p.uv[d * 2 + c] : Math.round(Math.max(0, Math.min(1, p.uv[d * 2 + c])) * 65535); if (!p.jo) { W.fill(255, i * 4, i * 4 + 4); if (p.cor) W.fill(Math.round(Math.max(0, Math.min(1, p.cor[d])) * 255), i * 4, i * 4 + 3); continue; } const w = [0, 1, 2, 3].map((k) => Math.round(p.we[d * 4 + k] * 255)); w[0] += 255 - (w[0] + w[1] + w[2] + w[3]); for (let k = 0; k < 4; k++) { J[i * 4 + k] = w[k] ? p.jo[d * 4 + k] : 0; W[i * 4 + k] = w[k]; }
     }
     const at = { POSITION: this.acesso({ bufferView: this.comprimido(P, n, 8, "ATTRIBUTES", null, 34962), componentType: 5122, normalized: true, count: n, type: "VEC3", ...lim(P) }), NORMAL: this.acesso({ bufferView: this.comprimido(MeshoptEncoder.encodeFilterOct(N, n, 4, 8), n, 4, "ATTRIBUTES", "OCTAHEDRAL", 34962), componentType: 5120, normalized: true, count: n, type: "VEC3" }) };
-    if (!p.semUv) at.TEXCOORD_0 = this.acesso({ bufferView: this.comprimido(U, n, 4, "ATTRIBUTES", null, 34962), componentType: 5123, normalized: true, count: n, type: "VEC2" });
-    at.JOINTS_0 = this.acesso({ bufferView: this.comprimido(J, n, 4, "ATTRIBUTES", null, 34962), componentType: 5121, count: n, type: "VEC4" }); at.WEIGHTS_0 = this.acesso({ bufferView: this.comprimido(W, n, 4, "ATTRIBUTES", null, 34962), componentType: 5121, normalized: true, count: n, type: "VEC4" });
+    if (!p.semUv && p.uvLivre) at.TEXCOORD_0 = this.acesso({ bufferView: this.comprimido(MeshoptEncoder.encodeFilterExp(U, n, 8, 14), n, 8, "ATTRIBUTES", "EXPONENTIAL", 34962), componentType: 5126, count: n, type: "VEC2" });
+    else if (!p.semUv) at.TEXCOORD_0 = this.acesso({ bufferView: this.comprimido(U, n, 4, "ATTRIBUTES", null, 34962), componentType: 5123, normalized: true, count: n, type: "VEC2" });
+    if (!p.jo) { if (p.cor) at.COLOR_0 = this.acesso({ bufferView: this.comprimido(W, n, 4, "ATTRIBUTES", null, 34962), componentType: 5121, normalized: true, count: n, type: "VEC4" }); }
+    else at.JOINTS_0 = this.acesso({ bufferView: this.comprimido(J, n, 4, "ATTRIBUTES", null, 34962), componentType: 5121, count: n, type: "VEC4" }); if (p.jo) at.WEIGHTS_0 = this.acesso({ bufferView: this.comprimido(W, n, 4, "ATTRIBUTES", null, 34962), componentType: 5121, normalized: true, count: n, type: "VEC4" });
     const curto = n <= 65535, ix = curto ? Uint16Array.from(idx) : idx, nomes = Object.keys(p.alvos), prim = { attributes: at, material, indices: this.acesso({ bufferView: this.comprimido(ix, ix.length, curto ? 2 : 4, "TRIANGLES", null, 34963), componentType: curto ? 5123 : 5125, count: ix.length, type: "SCALAR" }) };
     if (nomes.length) prim.targets = nomes.map((k) => { const D = i16(p.alvos[k], false); return { POSITION: this.acesso({ bufferView: this.comprimido(D, n, 8, "ATTRIBUTES", null, 34962), componentType: 5122, normalized: true, count: n, type: "VEC3", ...lim(D) }) }; });
     this.j.meshes.push({ name: p.nome, primitives: [prim], ...(nomes.length ? { weights: nomes.map(() => 0), extras: { targetNames: nomes } } : {}) }); return this.j.meshes.length - 1;
@@ -264,10 +278,11 @@ async function sala(m, nome, saida) {
 }
 
 const QUALIDADE = { pele: [1024, 86], cabelo: [1024, 78], barba: [768, 78], cachos: [512, 80], sobrancelhas: [512, 80], cilios: [256, 80], dentes: [256, 80], olho: [512, 90] };
-async function busto(m, nome, saida) {
+/** Com `inteiro`, não corta no quadril: é o avatar sentado no trono da coroação, visto de perto e de corpo todo. */
+async function busto(m, nome, saida, inteiro = false) {
   const pel = m.ossos.findIndex((o) => o.nome === "pelvis"), yc = mundo(m.ossos)[pel][13] - 0.02, perna = m.ossos.map((o) => PERNA.test(o.nome)), braco = m.ossos.map((o) => /arm_|hand_|clavicle/.test(o.nome) || DEDO.test(o.nome));
-  let v = { ...m, partes: m.partes.map((p) => { const solta = (i) => { let b = 0; for (let k = 0; k < 4; k++) if (braco[p.jo[i * 4 + k]]) b += p.we[i * 4 + k]; return p.pos[i * 3 + 1] < yc && b < 0.5; }; return filtrar(p, (a, b, c) => !(solta(a) && solta(b) && solta(c))); }).filter((p) => p.idx.length && !/^(sapato|meia|sola|cadarco)$/.test(p.mat.name)) };
-  v = fundirOssos(v, (n) => !PERNA.test(n), null, 0);
+  let v = inteiro ? { ...m, partes: m.partes.map((p) => ({ ...p, alvos: Object.fromEntries(Object.entries(p.alvos).filter(([k]) => morfosDaSala(nome).includes(k))) })) } : { ...m, partes: m.partes.map((p) => { const solta = (i) => { let b = 0; for (let k = 0; k < 4; k++) if (braco[p.jo[i * 4 + k]]) b += p.we[i * 4 + k]; return p.pos[i * 3 + 1] < yc && b < 0.5; }; return filtrar(p, (a, b, c) => !(solta(a) && solta(b) && solta(c))); }).filter((p) => p.idx.length && !/^(sapato|meia|sola|cadarco)$/.test(p.mat.name)) };
+  if (!inteiro) v = fundirOssos(v, (n) => !PERNA.test(n), null, 0);
   const erro = { terno: 0.0007, roupa2: 0.0007, dentes: 0.0005, cabelo: 0.0005, barba: 0.0006, lingua: 0.001, ouro: 0.0003, armacao: 0.0003, metal: 0.0008, malha: 0.001, capa: 0.0015, couro: 0.0008, cachos: 0.0006 };
   v.partes = v.partes.map((p) => (p.nome.startsWith("Pele_") ? simplificar(p, 0.0004, { borda: true }) : erro[p.mat.name] ? simplificar(p, erro[p.mat.name], { morfos: Object.keys(p.alvos).slice(0, 5), uv: 0.35, normal: 0.006 }) : p));
   const q = grade(v.partes), g = new Glb(), mats = new Map(), tex = new Map(); g.esqueleto(v.ossos, q, nome);
@@ -280,20 +295,54 @@ async function busto(m, nome, saida) {
     }
     g.no(g.malha({ ...p, semUv: !p.mat.normalTexture && !p.mat.pbrMetallicRoughness.baseColorTexture }, mats.get(p.mat.name), q), p.nome);
   }
-  g.animacoes(v.clipes.filter((c) => ["Parado", "Falando"].includes(c.nome)).map((c) => reamostrar(c, 20)));
+  g.animacoes(v.clipes.filter((c) => (inteiro ? clipesDaSala(nome) : ["Parado", "Falando"]).includes(c.nome)).map((c) => reamostrar(c, 20)));
   return { bytes: g.gravar(saida), tri: tri(v.partes), malhas: v.partes.length };
 }
 
+/** Cenário fixo: cada grupo vira um nó, com uma malha por material. Quanto cada parte pode se afastar do original, em metros, e o lado das texturas. */
+const ERRO_CENARIO = { Trono: 0.0007, Coroa: 0.0003, Escabelo: 0.0006, Chamas: 0.0015 }, LADO_CENARIO = { piso: 1536, marmore: 768, parede: 1024, tapete: 512 };
+async function cenario(m, saida) {
+  const g = new Glb(), grupos = [...new Set(m.partes.map((p) => p.grupo))], cache = new Map(), mats = new Map(); let soma = 0; g.j.scenes[0].nodes = [];
+  const tex = async (i, nome, ql) => { if (!cache.has(i)) cache.set(i, g.textura(await sharp(m.imagem(i)).resize(LADO_CENARIO[nome] ?? 512).webp({ quality: ql }).toBuffer(), nome)); return cache.get(i); };
+  for (const nome of grupos) {
+    const erro = ERRO_CENARIO[nome] ?? 0.0022, ps = m.partes.filter((p) => p.grupo === nome).map((p) => simplificarCenario(p, erro)), q = grade(ps), pai = g.j.nodes.push({ name: nome, children: [] }) - 1; g.j.scenes[0].nodes.push(pai);
+    for (const p of ps) {
+      const t = p.mat.pbrMetallicRoughness.baseColorTexture; if (!mats.has(p.mat.name)) { const M = structuredClone(p.mat), pbr = M.pbrMetallicRoughness; for (const [k, ql] of [["baseColorTexture", 86], ["metallicRoughnessTexture", 80]]) if (pbr[k]) pbr[k].index = await tex(pbr[k].index, M.name, ql); for (const e of Object.keys(M.extensions ?? {})) if (!g.j.extensionsUsed.includes(e)) g.j.extensionsUsed.push(e); mats.set(p.mat.name, g.j.materials.push(M) - 1); }
+      g.j.nodes[pai].children.push(g.j.nodes.push({ name: p.nome, mesh: g.malha({ ...p, semUv: !t && nome !== "Chamas", uvLivre: true }, mats.get(p.mat.name), q), translation: q.c, scale: [q.h, q.h, q.h] }) - 1); soma += p.idx.length / 3; console.log("  ", p.nome.padEnd(22), p.idx.length / 3, "tri");
+    }
+  }
+  return { bytes: g.gravar(saida), tri: soma };
+}
+function simplificarCenario(p, erro) {
+  const at = new Float32Array(p.n * 6), tex = p.mat.pbrMetallicRoughness.baseColorTexture ? 0.02 : 0; for (let i = 0; i < p.n; i++) { at.set(p.nor.subarray(i * 3, i * 3 + 3), i * 6); at.set(p.uv.subarray(i * 2, i * 2 + 2), i * 6 + 3); at[i * 6 + 5] = p.cor ? p.cor[i] : 1; }
+  const nr = Math.min(0.003, erro * 3), [idx] = MeshoptSimplifier.simplifyWithAttributes(p.idx, p.pos, 3, at, 6, [nr, nr, nr, tex, tex, erro * 14], null, 3, erro, ["ErrorAbsolute"]); return compactar({ ...p, idx });
+}
+
+/** Mão da caneta (mao.py): dois ossos (mão e antebraço) e as formas "puxa" e "estica". Medidas em palmos: o erro de 0,001 é um décimo de milímetro. */
+async function mao(m, nome, saida) {
+  const partes = m.partes.map((p) => (/^Caneta_/.test(p.nome) ? p : simplificar(p, 0.0010, { borda: true, morfos: ["puxa"], uv: 0.35, normal: 0.006 }))), q = grade(partes), g = new Glb(); g.esqueleto(m.ossos, q, nome);
+  for (const p of partes) {
+    const M = structuredClone(p.mat), pbr = M.pbrMetallicRoughness, tex = async (i, lado, ql) => { const b = sharp(m.imagem(i)), md = await b.metadata(); return g.textura(await (md.width > lado ? b.resize(lado) : b).webp({ quality: ql }).toBuffer(), M.name); };
+    if (pbr.baseColorTexture) pbr.baseColorTexture.index = await tex(pbr.baseColorTexture.index, 1024, 88); if (M.normalTexture) M.normalTexture.index = await tex(M.normalTexture.index, 768, 80);
+    if (M.extensions) for (const e of Object.keys(M.extensions)) if (!g.j.extensionsUsed.includes(e)) g.j.extensionsUsed.push(e);
+    g.no(g.malha({ ...p, semUv: !p.mat.normalTexture && !p.mat.pbrMetallicRoughness.baseColorTexture }, g.j.materials.push(M) - 1, q), p.nome);
+  }
+  return { bytes: g.gravar(saida), tri: tri(partes) };
+}
+const gravarManifesto = (arq, linhas) => { const j = fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, "utf8")) : {}; Object.assign(j, linhas); fs.writeFileSync(arq, `{\n${Object.keys(j).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(j[k])}`).join(",\n")}\n}\n`); };
+
 async function main() {
   const [de, para, ...nomes] = process.argv.slice(2); if (!nomes.length) { console.log("uso: node tools/blender/versoes.mjs <modelos completos> <saída> nome…"); process.exit(1); }
-  await MeshoptEncoder.ready; await MeshoptSimplifier.ready; const linhas = {};
+  await MeshoptEncoder.ready; await MeshoptSimplifier.ready; const linhas = {}, maos = {};
   for (const nome of nomes) {
+    if (nome.startsWith("cenario-")) { const r = await cenario(abrirCenario(path.join(de, `${nome}.glb`)), path.join(para, `${nome.slice(8)}.glb`)); console.log(nome.padEnd(16), `${(r.bytes / 1024).toFixed(0)} KB ${r.tri} tri`); continue; }
+    if (nome.startsWith("mao-")) { const arq = path.join(para, `${nome.slice(4)}.glb`), r = await mao(abrir(path.join(de, `${nome}.glb`)), nome, arq); maos[nome.slice(4)] = { v: crypto.createHash("sha1").update(fs.readFileSync(arq)).digest("hex").slice(0, 8) }; console.log(nome.padEnd(16), `${(r.bytes / 1024).toFixed(0)} KB ${r.tri} tri`); continue; }
     const m = abrir(path.join(de, `${nome}.glb`)), W = mundo(m.ossos), alt = Math.max(...m.partes.map((p) => { let y = 0; for (let i = 1; i < p.pos.length; i += 3) y = Math.max(y, p.pos[i]); return y; })), cab = m.ossos.findIndex((o) => o.nome === "Head"), r = { alt: +alt.toFixed(3), cabeca: +W[cab][13].toFixed(3) }; const partes = [], ap = apoio(m); if (ap && (nome.startsWith("fig_") || AVATAR.test(nome))) r.sentado = ap;
     const v = {};
-    v.sala = await sala(m, nome, path.join(para, `${nome}-sala.glb`)); partes.push(`sala ${(v.sala.bytes / 1024).toFixed(0)} KB ${v.sala.tri} tri ${v.sala.ossos} ossos (atlas ×${v.sala.fator.toFixed(2)})`);
+    v.sala = AVATAR.test(nome) ? await busto(m, nome, path.join(para, `${nome}-sala.glb`), true) : await sala(m, nome, path.join(para, `${nome}-sala.glb`)); partes.push(`sala ${(v.sala.bytes / 1024).toFixed(0)} KB ${v.sala.tri} tri ${v.sala.malhas ? `${v.sala.malhas} malhas` : `${v.sala.ossos} ossos (atlas ×${v.sala.fator.toFixed(2)})`}`);
     if (!nome.startsWith("fig_")) { v.busto = await busto(m, nome, path.join(para, `${nome}-busto.glb`)); partes.push(`busto ${(v.busto.bytes / 1024).toFixed(0)} KB ${v.busto.tri} tri ${v.busto.malhas} malhas`); }
     r.v = crypto.createHash("sha1").update(Buffer.concat(Object.keys(v).map((k) => fs.readFileSync(path.join(para, `${nome}-${k}.glb`))))).digest("hex").slice(0, 8); linhas[nome] = r; console.log(nome.padEnd(16), partes.join(" · "));
   }
-  if (process.env.MANIFESTO !== "nao") { const j = fs.existsSync(MANIFESTO) ? JSON.parse(fs.readFileSync(MANIFESTO, "utf8")) : {}; Object.assign(j, linhas); fs.writeFileSync(MANIFESTO, `{\n${Object.keys(j).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(j[k])}`).join(",\n")}\n}\n`); }
+  if (process.env.MANIFESTO !== "nao") { if (Object.keys(linhas).length) gravarManifesto(MANIFESTO, linhas); if (Object.keys(maos).length) gravarManifesto(MANIFESTO.replace("elenco.json", "maos.json"), maos); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
