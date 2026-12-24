@@ -324,6 +324,8 @@ um triângulo claro na axila do avatar 4; uma fresta sob a lapela do Teodoro.
 pela interface, conta, acessibilidade, painel administrativo); 100 arquivos `.glb` abertos e conferidos (`tools/blender/teste-glb.mjs`), sem erro; 37 combinações de sala e caso
 abertas na Baixa (as 36 salas) e 34 na Alta, sem erro no console; partida real no computador até a primeira decisão (caneta e consequências) e, no tamanho de celular (390×844), até a conversa de abertura. Na primeira rodada após a troca de versão, 19 testes
 de ponta a ponta falharam porque o servidor de desenvolvimento recompilava tudo e recarregava as páginas; repetidos com ele pronto, passaram todos.
+Compilação de produção (`npm run build`, OpenNext) concluída sem erro; pacote do servidor com 3,77 MB comprimidos (3,63 MB na 0.11.0) e as mesmas dependências. A compilação de
+prévia que a Cloudflare faz desta branch falha desde antes desta etapa, inclusive em versões que publicaram bem na `main`; o motivo só aparece no painel dela.
 
 **Pendente**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (depende da aprovação do piloto, etapa D);
 vozes gravadas (chaves e vozes por personagem); as ressalvas da lista acima.
