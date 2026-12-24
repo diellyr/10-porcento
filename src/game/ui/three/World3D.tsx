@@ -9,21 +9,18 @@ import { audio } from "../../audio/AudioManager";
 import type { CharId, GameState, LocationId } from "../../engine/types";
 import type { ActiveHotspot } from "../GameScene";
 import { addEnvironment, disposeTree, makeRenderer, startLoop } from "./common";
-import { disposeMats } from "./lowpoly";
 import type { Quality } from "./support";
 import { buildWorld, type World, type WorldDyn } from "./world";
 import { ambienteHDRI } from "./realismo";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { Grade } from "./estudo/render";
 import { caixaDe, encaixar, type Caixa } from "./placas";
-import { ROOMS, roomsDoNivel } from "./world-data";
+import { roomsDoNivel } from "./world-data";
 
 export type Modo = "mapa" | "sala";
 export interface RoomPin { novo: number; objetivo: boolean }
@@ -42,7 +39,7 @@ function peopleAll(s: GameState): WorldDyn["people"] {
   for (const room of Object.keys(LOCATIONS) as LocationId[]) for (const h of LOCATIONS[room].hotspots) {
     if (h.kind !== "pessoa") continue;
     const e = h.entradas.find((x) => x.casos.includes(s.caso)); const c = e ? CONV_BY_ID[e.ref] : null;
-    if (c) out.push({ room, hotspotId: h.id, char: c.who as CharId, look: CHARACTERS[c.who as CharId].look, label: CHARACTERS[c.who as CharId].nome });
+    if (c) out.push({ room, hotspotId: h.id, char: c.who as CharId, label: CHARACTERS[c.who as CharId].nome });
   }
   return out;
 }
@@ -53,7 +50,7 @@ export function World3D(p: Props) {
   const live = useRef(p); live.current = p;
   const marks = useRef<Record<string, HTMLElement | null>>({});
   const badges = useRef<Record<string, HTMLElement | null>>({});
-  const canto = useRef<HTMLDivElement>(null), legenda = useRef<HTMLParagraphElement>(null);
+  const canto = useRef<HTMLDivElement>(null), legenda = useRef<HTMLParagraphElement>(null), chegando = useRef<HTMLSpanElement>(null);
   const api = useRef<{ world: World; rot: (d: number) => void; zoom: (f: number) => void } | null>(null);
   const goal = useRef({ tx: 0, ty: 0, tz: 0, dist: 32, pol: 0.95, user: 1 });
 
@@ -69,10 +66,10 @@ export function World3D(p: Props) {
     const canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none;cursor:grab"; canvas.setAttribute("aria-hidden", "true"); el.prepend(canvas);
     let renderer: THREE.WebGLRenderer;
     try { renderer = makeRenderer(canvas, p.q); } catch { p.onFail(); return; }
-    // direção R2 (realista cinematográfico): materiais, HDRI, feixes de sol e efeitos de luz a partir da qualidade média;
-    // na alta entram também oclusão ambiente e profundidade de campo
+    // As salas e o elenco são os mesmos em todas as qualidades. A partir da média entram HDRI, relevo, sombras das pessoas, feixes
+    // de sol e efeitos de luz; na alta, também a profundidade de campo nas conversas.
     const realismo = p.q !== "baixa", pos = realismo, alta = p.q === "alta";
-    const ceu = realismo ? 0x2b2a3a : 0xcfe6ff;
+    const ceu = 0xb9c6d2;   // névoa clara de dia: só aparece quando o jogador inclina a câmera até o horizonte
     renderer.setClearColor(ceu, 1);
     if (realismo) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98; }
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(ceu, 60, 120);
@@ -80,23 +77,30 @@ export function World3D(p: Props) {
     let envOff = addEnvironment(renderer, scene, 0.25);
     if (realismo) void ambienteHDRI(renderer, scene, 0.32).then((off) => { envOff(); envOff = off; }).catch(() => undefined);
     const hemi = realismo ? new THREE.HemisphereLight(0xc9d4f0, 0x6a5040, 0.5) : new THREE.HemisphereLight(0xfff4e0, 0xa7b9d8, 0.95); scene.add(hemi);
-    const key = new THREE.DirectionalLight(realismo ? 0xffd2a0 : 0xfff0d8, realismo ? 2.6 : 2.1); key.position.set(-14, 26, 16); key.castShadow = p.q !== "baixa";
+    const key = new THREE.DirectionalLight(realismo ? 0xffd2a0 : 0xfff0d8, realismo ? 2.6 : 2.1); key.position.set(-14, 15, 10); key.castShadow = p.q !== "baixa";
     const sh = key.shadow; sh.mapSize.set(p.q === "alta" ? 2048 : 1024, p.q === "alta" ? 2048 : 1024); sh.camera.near = 5; sh.camera.far = 80; sh.camera.left = -24; sh.camera.right = 24; sh.camera.top = 18; sh.camera.bottom = -18; sh.bias = -0.0006; sh.normalBias = 0.04; sh.radius = 3;
     scene.add(key); scene.add(key.target);
     const rosto = new THREE.DirectionalLight(0xffe6d2, realismo ? 0.7 : 0); if (realismo) { scene.add(rosto); scene.add(rosto.target); }   // preenchimento do lado da câmera: os rostos não ficam na sombra
-    const world = buildWorld(p.q, nivel, realismo); scene.add(world.root);
+    const world = buildWorld(p.q, nivel); scene.add(world.root);
+    // Sombras: a sala traz a dela calculada; em cena só faltam as de quem se mexe. Um mapa tem só a parte fixa (refeito quando
+    // a sala muda) e o outro, tudo: a diferença entre os dois é a sombra das pessoas (ver salas3d.ts).
+    let fixa: THREE.WebGLRenderTarget | null = null, versaoFixa = -1; const alvo = new THREE.Vector3(NaN), nada = new THREE.WebGLRenderTarget(1, 1), camNada = new THREE.PerspectiveCamera(1, 1, 0.1, 0.2); camNada.position.y = 900; camNada.lookAt(0, 1000, 0);
+    const refazFixa = () => {
+      if (!key.castShadow) return; const tudo = sh.map; sh.map = fixa; for (const o of world.vivos) o.visible = false;
+      renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(nada); renderer.render(scene, camNada); renderer.setRenderTarget(null);
+      for (const o of world.vivos) o.visible = true; fixa = sh.map as THREE.WebGLRenderTarget; sh.map = tudo; world.comum.uSombraFixa.value = fixa.depthTexture; renderer.shadowMap.needsUpdate = true;
+    };
     let comp: EffectComposer | null = null; let bokeh: BokehPass | null = null; let posOff = false, lentas = 0, medidas = 0, quadroCalls = 0, quadroTris = 0, nQuadro = 0;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     if (pos) {
       const half = renderer.extensions.has("EXT_color_buffer_half_float") || renderer.extensions.has("EXT_color_buffer_float");
       comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(800, 450, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType }));
+      comp.renderTarget2.samples = 4;   // a cena é desenhada neste, com antisserrilhado de verdade (as salas têm muita quina fina); os efeitos usam o outro
       comp.addPass(new RenderPass(scene, cam));
-      if (alta) { const ao = new GTAOPass(scene, cam, 800, 450); ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1, thickness: 1, scale: 1 }); ao.blendIntensity = 0.9; comp.addPass(ao); }
-      comp.addPass(new UnrealBloomPass(new THREE.Vector2(800, 450), alta ? 0.18 : 0.22, 0.5, 0.92));
+      comp.addPass(new UnrealBloomPass(new THREE.Vector2(800, 450), alta ? 0.2 : 0.24, 0.45, 1.25));   // só o que é aceso (telas, lâmpadas): parede branca ao sol não brilha
       if (alta) { bokeh = new BokehPass(scene, cam, { focus: 10, aperture: 0.0025, maxblur: 0.007 }); bokeh.enabled = false; comp.addPass(bokeh); }
       comp.addPass(new OutputPass());
       const grade = new ShaderPass(Grade); grade.uniforms.amount!.value = 0.75; grade.uniforms.vignette!.value = 0.32; grade.uniforms.warm!.value = 0.07; comp.addPass(grade);
-      comp.addPass(new SMAAPass());
     }
     world.setSala(live.current.modo === "sala" ? live.current.s.location : null, live.current.reduzir);   // antes das pessoas: quem está na sala vista carrega primeiro
     world.setDynamic(dyn);
@@ -148,7 +152,7 @@ export function World3D(p: Props) {
         b.style.visibility = "visible"; b.style.transform = `translate(${x + d.x}px, ${y + d.y}px) translate(-50%, -50%)`;
       }
     };
-    const keyWarm = new THREE.Color(0xfff0d8), keyCold = new THREE.Color(0xdfe6f2), tmp = new THREE.Color();
+    const keyWarm = new THREE.Color(0xfff0d8), keyCold = new THREE.Color(0xdfe6f2), keyOuro = new THREE.Color(0xffc890), ambQuente = new THREE.Color(1.06, 1.02, 0.96), ambFrio = new THREE.Color(0.74, 0.8, 0.9), tmp = new THREE.Color();
     let vy = 0, clock = 0;
     const stop = startLoop(p.q, (dt, t) => {
       const c = live.current; clock = t; const k = c.reduzir ? 1 : 1 - Math.exp(-dt * 3.6);
@@ -156,37 +160,40 @@ export function World3D(p: Props) {
       const asp = cam.aspect; const fit = asp < 1.6 ? Math.pow(1.6 / Math.max(0.5, asp), 0.85) : 1;
       cur.dist += (g.dist * fit * g.user - cur.dist) * k; if (!ptrs.size) cur.pol += (g.pol - cur.pol) * k * 0.6;
       // clima: gestão degradada deixa a luz fria e baixa; melhoria deixa quente e viva
-      const mood = Math.max(0, Math.min(1, (live.current.s.pub.qualidade - 25) / 60)); tmp.copy(keyCold).lerp(keyWarm, mood); key.color.copy(tmp); if (realismo) { key.color.lerp(new THREE.Color(0xffc890), 0.6); key.intensity = 2.1 + mood * 0.8; hemi.intensity = 0.38 + mood * 0.2; } else { key.intensity = 1.7 + mood * 0.6; hemi.intensity = 0.8 + mood * 0.25; }
+      const mood = Math.max(0, Math.min(1, (live.current.s.pub.qualidade - 25) / 60)); tmp.copy(keyCold).lerp(keyWarm, mood); key.color.copy(tmp); world.comum.uAmbiente.value.copy(ambFrio).lerp(ambQuente, mood); if (realismo) { key.color.lerp(keyOuro, 0.6); key.intensity = 2.1 + mood * 0.8; hemi.intensity = 0.38 + mood * 0.2; } else { key.intensity = 1.7 + mood * 0.6; hemi.intensity = 0.8 + mood * 0.25; }
       // a câmera da conversa sobe a cena para o rosto ficar acima do cartão de diálogo
       const wantVy = c.foco ? el.clientHeight * 0.16 : 0; vy += (wantVy - vy) * k; if (Math.abs(vy) > 0.5 || wantVy) { cam.setViewOffset(el.clientWidth, el.clientHeight, 0, vy, el.clientWidth, el.clientHeight); } else cam.clearViewOffset();
       place(); world.updateWalls(cam.position, c.reduzir ? 1 : dt);
       if (!c.reduzir) world.animate(clock, c.foco, audio.level());
       world.setSala(c.modo === "sala" ? c.s.location : null, c.reduzir); world.tick(dt);
       if (realismo) { rosto.target.position.set(cur.tx, 0.8, cur.tz); rosto.position.set(cam.position.x, Math.min(cam.position.y, 7), cam.position.z); }
-      key.target.position.set(cur.tx, 0, cur.tz); key.position.set(cur.tx - 14, realismo ? 15 : 26, cur.tz + (realismo ? 10 : 16));
       // sombras: câmera de sombra justa na sala atual (descarta as outras salas e dá mais nitidez) e mapa de sombras
       // recalculado a cada 4 quadros — quase tudo é estático; só figurantes andando e personagens balançando
-      const ext = c.modo === "sala" ? 8.5 : 24;
-      if (sh.camera.right !== ext) { sh.camera.left = -ext; sh.camera.right = ext; sh.camera.top = ext * 0.75; sh.camera.bottom = -ext * 0.75; sh.camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; }
+      const ext = c.modo === "sala" ? 8.5 : 24; if (c.modo === "sala") v.copy(world.center(c.s.location)); else v.set(0, 0, 0);
+      if (!alvo.equals(v) || sh.camera.right !== ext || versaoFixa !== world.versao()) {
+        alvo.copy(v); versaoFixa = world.versao(); key.target.position.copy(alvo); key.position.set(alvo.x - 14, 15, alvo.z + 10);
+        sh.camera.left = -ext; sh.camera.right = ext; sh.camera.top = ext * 0.75; sh.camera.bottom = -ext * 0.75; sh.camera.updateProjectionMatrix(); refazFixa();
+      }
       if (++nQuadro % 4 === 0) renderer.shadowMap.needsUpdate = true;
       // contagem do quadro inteiro (todas as passadas): chamadas de desenho e triângulos, para diagnóstico
       renderer.info.autoReset = false; renderer.info.reset();
       if (comp) {
         // profundidade de campo só nas conversas (aproximação), com foco no rosto
         if (bokeh) { bokeh.enabled = !!c.foco; if (bokeh.enabled) { const a = world.anchor(c.s.location, c.foco!); a.y = 1.9; (bokeh.uniforms as unknown as { focus: { value: number } }).focus.value = cam.position.distanceTo(a); } }
-        if (posOff) renderer.render(scene, cam); else comp.render();
+        if (posOff) renderer.render(scene, cam); else { comp.readBuffer = comp.renderTarget2; comp.writeBuffer = comp.renderTarget1; comp.render(); }
       } else renderer.render(scene, cam);
       quadroCalls = renderer.info.render.calls; quadroTris = renderer.info.render.triangles;
+      if (chegando.current) chegando.current.hidden = c.modo !== "sala" || world.pronta(c.s.location);
       const w = el.clientWidth, h = el.clientHeight;
       arrumar(c.hs, c.s.location, c.modo === "sala", w, h, c.reduzir ? 1 : 1 - Math.exp(-dt * 12));
       for (const r of ROOM_LIST) project(badges.current[r.id], world.center(r.id).setY(3.4), c.modo === "mapa", w, h);
     }, (fps) => {
-      el.dataset.fps = String(fps); el.dataset.calls = String(quadroCalls); el.dataset.tris = String(quadroTris);
+      el.dataset.fps = String(fps); el.dataset.calls = String(quadroCalls); el.dataset.tris = String(quadroTris); el.dataset.faltam = String(world.faltam());
       // na média, se o aparelho não aguentar os efeitos de luz (< 24 fps por 3 medições seguidas, ignorando os primeiros segundos de carga), eles são desligados
       if (comp && !alta && !posOff && !p.fixarEfeitos && ++medidas > 5) { lentas = fps < 24 ? lentas + 1 : 0; if (lentas >= 3) { posOff = true; el.dataset.pos = "off"; } }
     });
     el.dataset.pronto = "1";
-    return () => { stop(); ro.disconnect(); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); canvas.removeEventListener("wheel", wheel); canvas.removeEventListener("webglcontextlost", lost); api.current = null; world.dispose(); comp?.dispose(); disposeTree(scene); disposeMats(); envOff(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); };
+    return () => { stop(); ro.disconnect(); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); canvas.removeEventListener("wheel", wheel); canvas.removeEventListener("webglcontextlost", lost); api.current = null; world.dispose(); fixa?.dispose(); nada.dispose(); comp?.dispose(); disposeTree(scene); envOff(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.q, nivel]);
 
@@ -232,8 +239,7 @@ export function World3D(p: Props) {
         <button type="button" className="g-btn sm ghost" onClick={() => p.onModo(p.modo === "mapa" ? "sala" : "mapa")} aria-pressed={p.modo === "mapa"}>{p.modo === "mapa" ? "🔍 Entrar na sala" : (nivel === 1 ? "🗺️ Ver a UPA toda" : nivel === 2 ? "🗺️ Ver a Secretaria toda" : "🗺️ Ver o mapa todo")}</button>
         <div className="flex gap-1.5"><button type="button" className="g-btn sm ghost" onClick={() => rot(-0.4)} aria-label="Girar para a esquerda">↺</button><button type="button" className="g-btn sm ghost" onClick={() => rot(0.4)} aria-label="Girar para a direita">↻</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(0.85)} aria-label="Aproximar">＋</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(1.18)} aria-label="Afastar">－</button></div>
       </div>
-      <p ref={legenda} className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}</p>
+      <p ref={legenda} className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}<span ref={chegando} hidden> · carregando a sala…</span></p>
     </div>
   );
 }
-void ROOMS;

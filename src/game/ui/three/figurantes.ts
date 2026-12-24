@@ -1,6 +1,7 @@
 import type { LocationId } from "../../engine/types";
 import { LOC_INFO } from "../../content/niveis";
 import type { Tema } from "../../content/niveis/tipos";
+import { SALAS3D } from "./fichas";
 
 /**
  * Quem dá vida às salas além dos personagens com nome: pacientes, equipe, servidores e gente passando no corredor.
@@ -18,8 +19,8 @@ const FILA = ["senhora", "rapaz", "moca", "senhor", "paciente", "operario"];
 
 function upa(fila: number): Figurante[] {
   return [
+    f("crianca", "recepcao", -4.25, 0.95, 2.5), f("servidor", "recepcao", -4.2, -1.9, 0.5),   // antes da fila: a ordem dá o lugar de cada um na ficha da sala
     ...FILA.slice(0, Math.min(6, 1 + fila)).map((id, i) => ({ ...f(id, "recepcao", -4.0 + i * 1.25, 2.3, P, "sentado"), assento: 0.48 })),
-    f("crianca", "recepcao", -4.25, 0.95, 2.5), f("servidor", "recepcao", -4.2, -1.9, 0.5),
     f("enfermeiro", "enfermagem", -2.2, 1.7, -1.2), f("enfermeira", "enfermagem", 2.2, -1.5, 0, "sentado"), f("paciente", "enfermagem", -3.6, -1.7, P / 2, "deitado"),
     f("enfermeira", "farmacia", -1.4, -1.6, 2.6), f("servidora", "farmacia", 0.6, 1.9, P, "sentado"),
     f("servidor", "cofre", 0.2, 1.7, P, "sentado"), f("servidora", "cofre", -2.4, -2.2, 0.6),
@@ -49,12 +50,30 @@ const POR_TEMA: Record<Tema, (sala: string, i: number) => Figurante[]> = {
   reuniao: (s, i) => [f("servidor", s, -2.2, -1.3, 0, "sentado"), f(i % 2 ? "moca" : "senhor", s, 2.2, -1.3, 0, "sentado")],
 };
 
-/** `fila`: faixa da espera na UPA (0 a 5); muda quantos pacientes aguardam sentados. */
+/** Salas em que o tema não basta: no depósito nacional e na sala de crise não há pacientes, há gente de plantão. */
+const POR_SALA: Record<string, Figurante[]> = {
+  "almoxarifado-nacional": [f("operario", "almoxarifado-nacional", -1.75, 2.85, P, "sentado"), f("moca", "almoxarifado-nacional", -0.55, 2.85, P, "sentado"), f("servidor", "almoxarifado-nacional", 1.6, -2.2, 0.5), f("senhor", "almoxarifado-nacional", 3.3, 2.72, -P / 2, "deitado")],
+  "sala-crise": [f("servidora", "sala-crise", -3.2, 2.4, P, "sentado"), f("servidor", "sala-crise", 0.7, 2.4, P, "sentado"), f("enfermeira", "sala-crise", -0.6, -2.4), f("rapaz", "sala-crise", 3.4, -1.7, P / 2, "deitado")],
+  "praca-comicio": [f("senhora", "praca-comicio", -2.8, 0.6, P), f("rapaz", "praca-comicio", -1.6, 1.0, P), f("operario", "praca-comicio", 1.6, 0.8, P), f("moca", "praca-comicio", 2.6, 1.6, P)],
+};
+
+/** `fila`: faixa da espera na UPA (0 a 5); muda quantos pacientes aguardam sentados. Nas salas novas, o lugar vem da ficha da sala. */
 export function figurantesDoNivel(nivel: number, salas: readonly string[], fila: number): Figurante[] {
+  const n: Record<string, number> = {};
+  return padrao(nivel, salas, fila).map((x) => {
+    const l = x.sala ? SALAS3D[x.sala]?.figurantes?.[(n[x.sala] = (n[x.sala] ?? -1) + 1)] : undefined; if (!l) return x;
+    return { ...x, x: l[0]!, z: l[1]!, yaw: l[2] ?? x.yaw, assento: l[3] ?? x.assento, pose: x.pose ?? (l[3] ? "sentado" : undefined) };   // com altura de assento: está sentado
+  });
+}
+
+function padrao(nivel: number, salas: readonly string[], fila: number): Figurante[] {
   if (nivel <= 1) return upa(fila);
   if (nivel === 2) return secretaria();
-  return [...salas.flatMap((s, i) => { const l = LOC_INFO[s]; return l ? POR_TEMA[l.spec.tema](s, i) : []; }), anda("moca", -13.0, -8.4), anda("rapaz", 1.4, 6.6), anda("senhor", 8.4, 12.9)];
+  return [...salas.flatMap((s, i) => { const l = LOC_INFO[s]; return POR_SALA[s] ?? (l ? POR_TEMA[l.spec.tema](s, i) : []); }), anda("moca", -13.0, -8.4), anda("rapaz", 1.4, 6.6), anda("senhor", 8.4, 12.9)];
 }
 
 /** Onde o Gestor (o jogador) fica na própria sala: ao lado da mesa. Coordenadas da sala, giro em radianos. */
-export const LUGAR_DO_GESTOR = (nivel: number): [number, number, number] => (nivel <= 1 ? [1.7, 0.6, 0.3] : nivel === 7 ? [3.6, 0.1, 0.1] : [2.9, 0.2, 0.25]);   // nível 7: cabeceira da mesa do comitê
+export const LUGAR_DO_GESTOR = (nivel: number, sala?: string | null): [number, number, number] => {
+  const p: [number, number, number] = nivel <= 1 ? [1.7, 0.6, 0.3] : nivel === 7 ? [3.6, 0.1, 0.1] : [2.9, 0.2, 0.25];   // nível 7: cabeceira da mesa do comitê
+  const l = sala ? SALAS3D[sala]?.gestor : undefined; return l ? [l[0]!, l[1]!, l[2] ?? p[2]] : p;
+};

@@ -1,36 +1,26 @@
 import type { LocationId } from "../../engine/types";
 import { LEVELS } from "../../content/levels";
+import { LOCATIONS } from "../../content/locations";
 import { LOC_INFO } from "../../content/niveis";
-import { SLOTS, TEMAS, buildAnchors } from "../../content/niveis/layout";
+import { SLOTS, buildAnchors } from "../../content/niveis/layout";
+import { SALAS3D } from "./fichas";
 
-/** Planta 3D da UPA (unidade ≈ 1 m). Fileira de cima: farmácia · enfermagem · gabinete. Corredor no meio. Fileira de baixo: recepção · pátio · cofre. */
-export interface RoomDef { id: LocationId; cx: number; cz: number; w: number; d: number; floor: string; floor2: string; wall: string; trim: string; door: "N" | "S"; outdoor?: boolean }
+/** Planta do prédio (unidade ≈ 1 m): três salas ao norte do corredor (porta ao sul) e duas ou três ao sul (porta ao norte). */
+export interface RoomDef { id: LocationId; cx: number; cz: number; door: "N" | "S" }
 export const ROOM_W = 9.6, ROOM_D = 7, WALL_H = 2.9, WALL_T = 0.28;
 
-const ROOMS_BASE = {
-  farmacia: { id: "farmacia", cx: -10, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#cfe8dc", floor2: "#bddccd", wall: "#e8f6ef", trim: "#4fb596", door: "S" },
-  enfermagem: { id: "enfermagem", cx: 0, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#cfdff2", floor2: "#bed2ea", wall: "#e6eefa", trim: "#5b8fd0", door: "S" },
-  administracao: { id: "administracao", cx: 10, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#c98e5a", floor2: "#b87d4a", wall: "#f3dcc0", trim: "#8a5528", door: "S" },
-  recepcao: { id: "recepcao", cx: -10, cz: 4.5, w: ROOM_W, d: ROOM_D, floor: "#ecd5a4", floor2: "#e0c58f", wall: "#fff0d2", trim: "#e7a23a", door: "N" },
-  patio: { id: "patio", cx: 0, cz: 4.5, w: ROOM_W, d: ROOM_D, floor: "#9aa3a8", floor2: "#8c959a", wall: "#d9dfe2", trim: "#f2b134", door: "N", outdoor: true },
-  cofre: { id: "cofre", cx: 10, cz: 4.5, w: ROOM_W, d: ROOM_D, floor: "#b9c8bf", floor2: "#a9baaf", wall: "#dfe9e3", trim: "#4b6d5c", door: "N" },
-  // Nível 2 (Secretaria): as salas ocupam as mesmas posições da grade; cada nível só constrói as suas.
-  planejamento: { id: "planejamento", cx: -10, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#cfdbea", floor2: "#bccbe0", wall: "#e8f0fb", trim: "#2a5be0", door: "S" },
-  secretaria: { id: "secretaria", cx: 0, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#d9cba8", floor2: "#cbbb94", wall: "#f4f0e2", trim: "#17a493", door: "S" },
-  prefeitura: { id: "prefeitura", cx: 10, cz: -4.5, w: ROOM_W, d: ROOM_D, floor: "#b8825a", floor2: "#a8724a", wall: "#f6e6c8", trim: "#8a5528", door: "S" },
-  ubs: { id: "ubs", cx: -10, cz: 4.5, w: ROOM_W, d: ROOM_D, floor: "#dbe8d4", floor2: "#cadcc0", wall: "#e6f6ee", trim: "#4fb596", door: "N" },
-  camara: { id: "camara", cx: 10, cz: 4.5, w: ROOM_W, d: ROOM_D, floor: "#c6b7a2", floor2: "#b6a68f", wall: "#eee4f2", trim: "#6a4fa8", door: "N" },
-} as Record<string, RoomDef>;
-/** Salas dos níveis 3–7: posição pela ordem no nível, cores pelo tema. */
-const ROOMS_NX: Record<string, RoomDef> = Object.fromEntries(Object.values(LOC_INFO).map(({ spec, slot }) => {
-  const s = SLOTS[slot]!, tm = TEMAS[spec.tema];
-  return [spec.id, { id: spec.id, cx: s.cx, cz: s.cz, w: ROOM_W, d: ROOM_D, floor: tm.floor3[0], floor2: tm.floor3[1], wall: tm.wall3, trim: tm.trim, door: s.door } satisfies RoomDef];
-}));
+const sala = (id: string, cx: number, cz: number): RoomDef => ({ id: id as LocationId, cx, cz, door: cz < 0 ? "S" : "N" });
+/** Níveis 1 e 2: as salas ocupam as mesmas posições da grade; cada nível só monta as suas. */
+const ROOMS_BASE = Object.fromEntries([
+  sala("farmacia", -10, -4.5), sala("enfermagem", 0, -4.5), sala("administracao", 10, -4.5), sala("recepcao", -10, 4.5), sala("patio", 0, 4.5), sala("cofre", 10, 4.5),
+  sala("planejamento", -10, -4.5), sala("secretaria", 0, -4.5), sala("prefeitura", 10, -4.5), sala("ubs", -10, 4.5), sala("camara", 10, 4.5),
+].map((r) => [r.id, r]));
+/** Níveis 3 a 7: posição pela ordem do local no nível. */
+const ROOMS_NX = Object.fromEntries(Object.values(LOC_INFO).map(({ spec, slot }) => [spec.id, sala(spec.id, SLOTS[slot]!.cx, SLOTS[slot]!.cz)]));
 export const ROOMS = { ...ROOMS_BASE, ...ROOMS_NX } as Record<LocationId, RoomDef>;
 /** Salas construídas em cada nível da carreira. */
 export const ROOMS_POR_NIVEL: Record<number, LocationId[]> = Object.fromEntries(Object.values(LEVELS).map((l) => [l.nivel, l.locais]));
 export const roomsDoNivel = (nivel: number): RoomDef[] => (ROOMS_POR_NIVEL[nivel] ?? ROOMS_POR_NIVEL[1]!).map((id) => ROOMS[id]);
-export const ROOM_LIST = Object.values(ROOMS);
 
 /** Âncora 3D (coordenadas locais da sala: x, y, z) de cada ponto interativo; a posição de quem está presente vem daqui (y = 0 para pessoas). */
 const ANCHORS_BASE: Record<string, [number, number, number]> = {
@@ -62,3 +52,8 @@ const ANCHORS_BASE: Record<string, [number, number, number]> = {
 };
 
 export const ANCHORS: Record<string, [number, number, number]> = { ...ANCHORS_BASE, ...Object.assign({}, ...Object.values(LOC_INFO).map(({ spec, slot }) => buildAnchors(spec, slot))) };
+// salas novas: os pontos e as pessoas acompanham os móveis de verdade (salas.json, escrito junto com cada sala)
+for (const [sala, f] of Object.entries(SALAS3D)) {
+  for (const [id, p] of Object.entries(f!.pontos ?? {})) ANCHORS[`${sala}:${id}` in ANCHORS ? `${sala}:${id}` : id] = p;
+  if (f!.pessoas) LOCATIONS[sala as LocationId].hotspots.filter((h) => h.kind === "pessoa").forEach((h, i) => { const p = f!.pessoas![i]; if (p) ANCHORS[h.id] = [p[0]!, 0, p[1]!]; });
+}

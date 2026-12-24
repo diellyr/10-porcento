@@ -20,3 +20,6 @@ tools/blender/previas/
 tools/blender/__pycache__/
 # base humana de terceiros: baixar com tools/blender/baixar_base.py
 tools/blender/base/makehuman/
+tools/blender/salas/__pycache__/
+tools/blender/salas/saida/
+tools/blender/salas/ocupacao.trava

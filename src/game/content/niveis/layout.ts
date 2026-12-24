@@ -13,13 +13,13 @@ export const SLOTS = [
 ];
 
 /** Paleta de cada tema: cena 2D e sala 3D usam as mesmas cores. */
-export const TEMAS: Record<Tema, { wall: [string, string]; wain: string; floor: [string, string]; trim: string; mapa: [string, string]; floor3: [string, string]; wall3: string }> = {
-  gabinete: { wall: ["#f4f1e6", "#e6dfc8"], wain: "#9fb7a8", floor: ["#d6c7a4", "#b9a67c"], trim: "#17a493", mapa: ["#e6dfc8", "#b9a67c"], floor3: ["#d9cba8", "#cbbb94"], wall3: "#f4f0e2" },
-  dados: { wall: ["#eaf1fb", "#d6e3f5"], wain: "#8fa9cf", floor: ["#c9d3e0", "#a5b3c7"], trim: "#2a5be0", mapa: ["#d6e3f5", "#8fa9cf"], floor3: ["#cfdbea", "#bccbe0"], wall3: "#e8f0fb" },
-  plenario: { wall: ["#efe6f3", "#ddd0e8"], wain: "#6a4fa8", floor: ["#bfae9a", "#9c8a74"], trim: "#6a4fa8", mapa: ["#ddd0e8", "#8d72bf"], floor3: ["#c6b7a2", "#b6a68f"], wall3: "#eee4f2" },
-  hospital: { wall: ["#e8f7ef", "#cfeedd"], wain: "#6fcfae", floor: ["#e0e8d6", "#c2cdb2"], trim: "#4fb596", mapa: ["#cfeedd", "#6fcfae"], floor3: ["#dbe8d4", "#cadcc0"], wall3: "#e6f6ee" },
-  obra: { wall: ["#f3ead6", "#e6d6b0"], wain: "#d9822b", floor: ["#b8b2a4", "#9a9486"], trim: "#d9822b", mapa: ["#f0dfb8", "#d9822b"], floor3: ["#b9b4a6", "#a8a396"], wall3: "#efe6d2" },
-  reuniao: { wall: ["#f9ecd6", "#eed3a6"], wain: "#8a5a2b", floor: ["#b0764a", "#7d4d2a"], trim: "#8a5528", mapa: ["#eed3a6", "#c98f55"], floor3: ["#b8825a", "#a8724a"], wall3: "#f6e6c8" },
+export const TEMAS: Record<Tema, { wall: [string, string]; wain: string; floor: [string, string]; trim: string; mapa: [string, string] }> = {
+  gabinete: { wall: ["#f4f1e6", "#e6dfc8"], wain: "#9fb7a8", floor: ["#d6c7a4", "#b9a67c"], trim: "#17a493", mapa: ["#e6dfc8", "#b9a67c"] },
+  dados: { wall: ["#eaf1fb", "#d6e3f5"], wain: "#8fa9cf", floor: ["#c9d3e0", "#a5b3c7"], trim: "#2a5be0", mapa: ["#d6e3f5", "#8fa9cf"] },
+  plenario: { wall: ["#efe6f3", "#ddd0e8"], wain: "#6a4fa8", floor: ["#bfae9a", "#9c8a74"], trim: "#6a4fa8", mapa: ["#ddd0e8", "#8d72bf"] },
+  hospital: { wall: ["#e8f7ef", "#cfeedd"], wain: "#6fcfae", floor: ["#e0e8d6", "#c2cdb2"], trim: "#4fb596", mapa: ["#cfeedd", "#6fcfae"] },
+  obra: { wall: ["#f3ead6", "#e6d6b0"], wain: "#d9822b", floor: ["#b8b2a4", "#9a9486"], trim: "#d9822b", mapa: ["#f0dfb8", "#d9822b"] },
+  reuniao: { wall: ["#f9ecd6", "#eed3a6"], wain: "#8a5a2b", floor: ["#b0764a", "#7d4d2a"], trim: "#8a5528", mapa: ["#eed3a6", "#c98f55"] },
 };
 
 const T = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
