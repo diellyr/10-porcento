@@ -4,12 +4,11 @@ import type { Settings } from "../store";
 export type Quality = "alta" | "media" | "baixa";
 let cached: boolean | null = null;
 
-/** O dispositivo consegue desenhar 3D? (WebGL disponível). Sem isso, o jogo usa a alternativa 2D equivalente. */
+/** O dispositivo consegue desenhar 3D? (WebGL 2, exigido pelo three.js atual). Sem isso, o jogo usa a alternativa 2D equivalente. */
 export function webglOk(): boolean {
   if (cached !== null) return cached;
   try {
-    const c = document.createElement("canvas");
-    cached = !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+    cached = !!(window.WebGL2RenderingContext && document.createElement("canvas").getContext("webgl2"));
   } catch { cached = false; }
   return cached;
 }

@@ -11,7 +11,7 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
   - `FaceScene.tsx` — busto do personagem nas conversas (piscar, boca falando, emoção).
   - `PenScene.tsx` — a mão com a caneta que assina as decisões.
   - `estudo/personagem.ts` — personagens procedurais de corpo inteiro (direção R2).
-  - `realismo.ts` — HDRI, piso PBR, gabinete realista; `lowpoly.ts` — móveis simples (qualidade Baixa e figurantes).
+  - `realismo.ts` — HDRI, piso PBR, gabinete realista; `lowpoly.ts` — móveis simples.
 - **2D equivalente**: retratos/cenários SVG (`ui/art/`) para aparelhos sem WebGL ou com 3D desligado.
 - **Motor de regras puro** (`src/game/engine/`): `apply(estado, id, ação)` é a única porta de mudança de estado; o servidor reexecuta o histórico. **A cena nunca calcula dinheiro: só lê o estado.**
 
@@ -251,3 +251,79 @@ Célia (8 animações) e Guardião (9) passaram pela mesma conferência na galer
 
 - **Defeitos encontrados e corrigidos nesta etapa**: galeria crescia sem parar em telas de densidade 2×; lateral do cabelo marrom só no navegador; dentes de baixo na frente do lábio ou ligados aos de cima; sobrancelha solta da pele; boca aberta lida como língua para fora; barba atravessada pela couraça em "Surpresa"; Célia sentada de joelhos abertos (agora joelhos juntos e mãos no colo) e saia furando a blusa nessa pose; barba de terceiros com licença contraditória (trocada por uma nossa).
 - **Testes**: `tsc` sem erros; 369 testes unitários; 38 testes de ponta a ponta; `teste-glb.mjs` nos 12 modelos; nenhuma falha de página na galeria e na sala.
+
+### Elenco novo em todo o jogo (0.12.0)
+Autorizado em 2026-12-24 ("Aprovado, pode colocar no jogo e refazer os outros personagens"). **48 personagens** refeitos no mesmo padrão: 30 com fala, o Gestor,
+6 avatares do jogador e 11 figurantes. Motor, regras, banco, RLS e APIs não mudaram: as cenas só leem o estado da partida.
+
+**O que mudou no jogo**
+- **Salas (36, nos sete níveis)**: elenco novo com a animação de cada um (parado, falando, sentado, andando, deitado); o **Gestor** aparece no gabinete do cargo atual.
+- **Conversas**: o personagem entra em close por cima da cena, do quadril para cima, com 8 emoções, piscadas, olhar e boca que acompanha o volume da voz.
+- **Cartões, elenco e modo 2D**: 317 retratos gerados do próprio modelo (`tools/blender/retratos.mjs`), com fundo transparente.
+- **Caneta**: seis mãos novas (uma por avatar, `mao.py`), mesa, papel, carimbo e café; os quatro gestos (assinar, recusar, pedir esclarecimentos, dar parecer).
+- **Coroação**: sala do trono nova (`sala_trono.py`), avatar de corpo inteiro sentado, coroa presa à cabeça de cada um, moedas, e a auditoria no fim.
+- **Página inicial**: imagens refeitas com capturas do jogo (`tools/capturas/promo.mjs`) e textos corrigidos — diziam que só a campanha da UPA existia.
+- **Qualidade Baixa** (o jogo a escolhe sozinho em aparelhos com pouca memória ou dois núcleos): as salas ainda usavam bonecos de blocos e o Gestor nem aparecia;
+  agora usam o mesmo elenco, sobre os móveis simples dessa qualidade. A conversa mostra o retrato do personagem, sem animação.
+- **Botões da cena** (`placas.ts`): nomes curtos nas portas; nenhum botão fica fora da tela, sobre outro, sobre um rosto ou sob os controles.
+
+**Duas versões por personagem** (`tools/blender/versoes.mjs`, a partir do modelo completo): `-sala` (uma malha, um material, dedos fundidos) e `-busto` (todas as expressões).
+O jogo baixa primeiro quem está na sala vista, quatro arquivos por vez, e depois o resto do nível; os avatares usam na coroação uma versão de corpo inteiro com mais detalhe.
+
+| Arquivos | Quantos | Tamanho médio (mín.–máx.) | Triângulos em média (máx.) |
+|---|---|---|---|
+| Sala | 42 | 158 KB (76–310) | 9.707 (26.381, Guardião) |
+| Conversa | 37 | 685 KB (544–926) | 30.751 (49.284) |
+| Avatar na coroação | 6 | 627 KB (558–803) | 34.912 (48.399) |
+| Mãos da caneta | 6 | 285 KB (235–404) | 13.002 (13.426) |
+| Sala do trono | 1 | 1.937 KB | 128.347 |
+
+A primeira geração saiu do repositório (−12 MB) depois de conferidas as substitutas; está no histórico do Git.
+
+**Custo por quadro, antes (0.11.0) → depois (0.12.0)** — as duas versões rodando lado a lado, mesma câmera, 1280×720, média de 12 quadros contada no WebGL
+(`tools/capturas/medir.mjs`), Chromium sem placa de vídeo. Quadros por segundo **não** foram medidos em aparelho real.
+
+| Vista | Chamadas de desenho | Triângulos |
+|---|---|---|
+| Mapa da UPA, Alta | 2.694 → 947 (−65%) | 3,50 mi → 0,82 mi (−77%) |
+| Cofre, Alta | 1.312 → 709 (−46%) | 1,69 mi → 0,66 mi (−61%) |
+| Gabinete, Alta | 1.669 → 782 (−53%) | 1,77 mi → 0,55 mi (−69%) |
+| Gabinete com luxo 3, Alta | 1.731 → 845 (−51%) | 1,82 mi → 0,60 mi (−67%) |
+| Mapa da UPA, Média (padrão no celular) | 1.224 → 540 (−56%) | 1,94 mi → 0,45 mi (−77%) |
+| Gabinete com luxo 3, Média | 783 → 482 (−38%) | 1,01 mi → 0,33 mi (−67%) |
+| Mapa da UPA, Baixa | 106 → 109 | 40 mil → 166 mil |
+| Gabinete com luxo 3, Baixa | 65 → 71 | 25 mil → 95 mil |
+
+Na Baixa o custo **subiu**, porque antes eram blocos; continua cerca de um terço da Média. Os números não batem com os da tabela da fase 9 porque aquela lia um quadro
+sem o refazer das sombras; aqui entra a média dos quadros. Download do elenco na primeira visita à UPA: 1,3 MB (15 personagens); cada conversa nova, cerca de 0,7 MB.
+
+Imagens de antes e depois, na mesma câmera: `docs/capturas/0.12.0-salas.webp`, `0.12.0-conversas.webp`, `0.12.0-qualidade-baixa.webp`; caneta dentro de uma partida: `0.12.0-caneta.webp`.
+
+**Defeitos encontrados e corrigidos**
+- 25 casos de gente dentro de móveis, no lugar de outra pessoa ou com o rosto tapado: posições novas por sala e teste permanente (`tests/unit/salas.test.ts`), que falha se alguém voltar a um lugar ruim.
+- Placas das portas com nome longo cobrindo personagens, cortadas pela borda ou sob os controles: medido no navegador nas 37 combinações de sala e caso, em 1280×720 e 390×844 — **74 de 74 sem problema**.
+- Os quatro primeiros downloads passavam na frente de quem está na sala vista: a fila agora espera todos os pedidos antes de escolher.
+- Bandeira verde e amarela que era um retângulo solto; quadro da UBS na frente dos pacientes; cone de obra sem forma.
+- Coroa fora da cabeça em cinco avatares; parede da sala do trono terminando dentro do quadro.
+
+| Item | Resultado | Evidência |
+|---|---|---|
+| Gestor, Célia e Guardião no jogo | **Aprovado** | salas, conversa de abertura, cofre e gabinetes capturados |
+| Demais personagens com fala (28) | **Aprovado** no conjunto; ressalvas abaixo | galeria do elenco, salas dos sete níveis |
+| Figurantes (11) | **Aprovado** para a distância das salas | capturas das salas; não têm versão de conversa |
+| Qualidade Baixa | **Aprovado** | as 36 salas capturadas; mobília simples, sem sombras |
+| Avatares, mãos e coroação | **Aprovado** | seis avatares em close, instantes da cena em computador e celular |
+| Cenário das salas | **Parcialmente aprovado** | só Recepção, gabinete, cofre e sala do trono estão no nível novo; as outras têm móveis simples |
+| Desempenho em aparelho real | **Não avaliado** | sem placa de vídeo neste ambiente |
+
+**Ressalvas conhecidas**: calça do Gestor ondula nos joelhos e a faixa fica um pouco solta nas costas; cachos da Célia "de corda" e linha da meia no tornozelo; com
+óculos escuros, a emoção do Guardião depende da boca e das sobrancelhas (é também o modelo mais pesado); pequenas folgas no canto do bigode de Leandro, Edu e Cornélio;
+um triângulo claro na axila do avatar 4; uma fresta sob a lapela do Teodoro.
+
+**Testes** (2026-12-24, versão 0.12.0, Chromium sem placa de vídeo): `tsc` sem erros; **387 testes de unidade** (42 arquivos); **38 testes de ponta a ponta** (campanhas completas
+pela interface, conta, acessibilidade, painel administrativo); 100 arquivos `.glb` abertos e conferidos (`tools/blender/teste-glb.mjs`), sem erro; 37 combinações de sala e caso
+abertas na Baixa (as 36 salas) e 34 na Alta, sem erro no console; partida real no computador até a primeira decisão (caneta e consequências) e, no tamanho de celular (390×844), até a conversa de abertura. Na primeira rodada após a troca de versão, 19 testes
+de ponta a ponta falharam porque o servidor de desenvolvimento recompilava tudo e recarregava as páginas; repetidos com ele pronto, passaram todos.
+
+**Pendente**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (depende da aprovação do piloto, etapa D);
+vozes gravadas (chaves e vozes por personagem); as ressalvas da lista acima.

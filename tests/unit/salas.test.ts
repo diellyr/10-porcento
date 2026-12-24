@@ -21,7 +21,8 @@ interface Movel { nome: string; x: number; z: number; w: number; d: number }
 const fonte = fs.readFileSync(path.join(process.cwd(), "src/game/ui/three/world.ts"), "utf8");
 const montagem = ts.transpile(`${fonte.slice(fonte.indexOf("  function propsTema("), fonte.indexOf("  /** Junta as peças fixas"))}\nreturn { props };`, { target: ts.ScriptTarget.ES2022 });
 
-function moveis(sala: string): Movel[] {
+/** `realismo`: qualidade Média ou Alta; sem ele (Baixa), três salas têm outra mobília. As pessoas são as mesmas. */
+function moveis(sala: string, realismo = true): Movel[] {
   const lista: Movel[] = [];
   const por = (nome: string, x: number, z: number, w: number, d: number, giro = 0) => { const deLado = Math.abs(Math.sin(giro)) > 0.7; lista.push({ nome, x, z, w: deLado ? d : w, d: deLado ? w : d }); };
   const nada = (): never => new Proxy((() => undefined) as unknown as object, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : nada()), apply: () => nada(), set: () => true } as ProxyHandler<object>) as never;
@@ -39,8 +40,9 @@ function moveis(sala: string): Movel[] {
     // gabinete da UPA (realismo.ts) e cofre do Blender: medidas dos próprios modelos
     gabineteRealista: () => { por("mesa", 0.4, -0.6, 3, 1.3); por("sofá", 3.4, 2.35, 2.1, 0.95); por("cadeira", -1.2, 1, 0.6, 0.6); por("cadeira", 0.4, -1.7, 0.7, 0.7); },
     cofreBlender: () => { por("cofre", 3, -2.55, 1.9, 1.6); return nada(); },
-    ...Object.fromEntries(["bandeira", "monitor", "papers", "board", "sign", "ball", "blob", "cone", "safe", "assetEstatico"].map((n) => [n, nada])),
-    THREE: { Group: function () { return nada(); } }, LOC_INFO, ROOMS: {}, ROOM_LIST: [], roomsDoNivel: () => [], realismo: true, nivel: 1, cofre: null, reduzirMov: false,
+    safe: (_g: unknown, x: number, z: number) => por("cofre", x, z, 1.7, 1),
+    ...Object.fromEntries(["bandeira", "monitor", "papers", "board", "sign", "ball", "blob", "cone", "assetEstatico"].map((n) => [n, nada])),
+    THREE: { Group: function () { return nada(); } }, LOC_INFO, ROOMS: {}, ROOM_LIST: [], roomsDoNivel: () => [], realismo, nivel: 1, cofre: null, reduzirMov: false,
   };
   const { props } = (new Function("pecas", `with (pecas) { ${montagem} }`) as (p: unknown) => { props: (id: string, g: unknown) => void })(pecas);
   props(sala, { add() {}, rotation: {}, position: { set() {} } }); return lista;
@@ -59,13 +61,13 @@ const salas = Object.entries(LEVELS).flatMap(([n, l]) => l.locais.map((sala) => 
 
 describe("pessoas nas salas 3D", () => {
   it("a montagem das salas é lida de verdade", () => {
-    for (const { sala } of salas) if (sala !== "recepcao") expect(moveis(sala).length, sala).toBeGreaterThan(3);
+    for (const { sala } of salas) { if (sala !== "recepcao") expect(moveis(sala).length, sala).toBeGreaterThan(3); expect(moveis(sala, false).length, `${sala} (qualidade Baixa)`).toBeGreaterThan(3); }
   });
   it("ninguém fica dentro de um móvel", () => {
     const erros = new Set<string>();
-    for (const { nivel, sala, casos } of salas) { const mobilia = moveis(sala); for (const c of casos) for (const p of pessoas(nivel, sala, c)) {
+    for (const real of [true, false]) for (const { nivel, sala, casos } of salas) { const mobilia = moveis(sala, real); for (const c of casos) for (const p of pessoas(nivel, sala, c)) {
       if (p.papel === "sentado" || p.papel === "deitado" || p.papel === "andando") continue;
-      for (const m of mobilia) { const d = Math.hypot(Math.max(0, Math.abs(p.x - m.x) - m.w / 2), Math.max(0, Math.abs(p.z - m.z) - m.d / 2)); if (d < 0.3) erros.add(`nível ${nivel}, ${sala}: ${p.nome} a ${d.toFixed(2)} m de ${m.nome}`); }
+      for (const m of mobilia) { const d = Math.hypot(Math.max(0, Math.abs(p.x - m.x) - m.w / 2), Math.max(0, Math.abs(p.z - m.z) - m.d / 2)); if (d < 0.3) erros.add(`nível ${nivel}, ${sala}${real ? "" : " (Baixa)"}: ${p.nome} a ${d.toFixed(2)} m de ${m.nome}`); }
     } }
     expect([...erros]).toEqual([]);
   });

@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.11.0**
+**Versão atual: 0.12.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,19 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.12.0 — 2026-12-24
+- **MEUS 10%, elenco novo em todo o jogo**:
+  - **48 personagens refeitos** no Blender — os 30 com fala, o Gestor, os seis avatares e 11 figurantes —, com corpo, rosto, roupa, cabelo e gestos próprios;
+  - **salas dos sete níveis** com gente andando, sentada, esperando e trabalhando; o Gestor aparece no gabinete do cargo atual;
+  - **conversas** com o personagem em close: oito expressões, piscadas, olhar e boca que acompanha a voz;
+  - **retratos** dos cartões, da agenda, do elenco e do modo 2D gerados dos próprios personagens;
+  - **caneta**: mão nova para cada avatar, com assinatura, recusa, pedido de esclarecimentos e parecer; **coroação** com sala do trono nova;
+  - **recepção da UPA** com cenário novo (piloto dos próximos cenários);
+  - **qualidade Baixa** (celulares simples) também com o elenco novo;
+  - **página inicial** com imagens atuais do jogo.
+- **Mais leve** nas qualidades Alta e Média: **−38% a −65% de chamadas de desenho** e **−61% a −77% de triângulos** por quadro.
+- Correções: pessoas dentro de móveis ou tapando o rosto de quem fala; placas das portas sobre personagens ou fora da tela; vitrine e chuva de moedas em aparelhos sem WebGL 2.
 
 ### 0.11.0 — 2026-11-21
 - **MEUS 10%, remasterização 3D — fases 7 a 9**:

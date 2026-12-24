@@ -106,7 +106,7 @@ export function tree(parent: P, x: number, z: number, s = 1) {
 }
 export function chair(parent: P, x: number, z: number, color = "#2a5be0", rotY = 0, office = false) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; parent.add(g);
-  const h = REAL ? 0.32 : 0.42;                                             // altura de cadeira de verdade: o elenco senta com o pé no chão
+  const h = 0.32;                                                           // altura de cadeira de verdade: o elenco senta com o pé no chão
   if (office) { cyl(g, 0.05, h, "#4a5070", 0, 0, 0); box(g, 0.78, 0.06, 0.1, "#4a5070", 0, 0.02, 0); box(g, 0.1, 0.06, 0.78, "#4a5070", 0, 0.02, 0); }
   else { for (const [dx, dz] of [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]]) box(g, 0.06, h, 0.06, "#4a5070", dx!, 0, dz!); }
   box(g, 0.68, 0.12, 0.64, color, 0, h, 0); box(g, 0.68, 0.7, 0.1, darken(color, 0.1), 0, h + 0.12, -0.3);
@@ -229,4 +229,3 @@ export function person(look: Look, o: { sit?: boolean; scale?: number } = {}): T
   bakeGroup(g, g);
   return g;
 }
-export const extraLook = (c: string, skin: string, hair = "#2a1d14"): Look => ({ pele: skin, peleSombra: darken(skin, 0.2), cabelo: hair, cabeloEstilo: "curto", roupa: c, roupa2: lighten(c, 0.4), roupaTipo: "camisa", idade: 35, olhos: "#222", rosto: 1 });
