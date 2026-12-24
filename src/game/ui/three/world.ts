@@ -6,8 +6,10 @@ import { setRealismoLowpoly, bakeGroup, ambulance, ball, blob, board, box, boxPi
 import { ANCHORS, ROOM_D, ROOM_W, ROOMS, WALL_H, WALL_T, roomsDoNivel, type RoomDef } from "./world-data";
 import type { Quality } from "./support";
 import { LOC_INFO, NIVEIS } from "../../content/niveis";
-import { assetEstatico, cofreBlender, personagemPiloto, pilhaDeDinheiro, type AssetAnimado, type PersonagemPiloto } from "./blender";
-import { figuranteRealista, gabineteRealista, personagemRealista, pisoMadeira, raiosDeSol } from "./realismo";
+import { assetEstatico, cofreBlender, pilhaDeDinheiro, type AssetAnimado } from "./blender";
+import { gabineteRealista, personagemRealista, pisoMadeira, raiosDeSol } from "./realismo";
+import { ELENCO, ESCALA_SALA, vivente, type Pose, type Vivente } from "./elenco3d";
+import { LUGAR_DO_GESTOR, figurantesDoNivel } from "./figurantes";
 import type { Tema } from "../../content/niveis/tipos";
 
 /** Cenário 3D da UPA em corte (casa de bonecas): salas com paredes que baixam quando ficam entre a câmera e o interior. */
@@ -17,6 +19,8 @@ export interface World {
   root: THREE.Group;
   center: (id: LocationId) => THREE.Vector3;
   anchor: (room: LocationId, hotspotId: string) => THREE.Vector3;
+  /** altura de quem está no ponto (para o marcador ficar acima da cabeça) */
+  altura: (hotspotId: string) => number;
   setDynamic: (d: WorldDyn) => void;
   updateWalls: (cam: THREE.Vector3, dt: number) => void;
   /** vida: respiração e balanço de todos; quem está falando (hotspot) se mexe conforme o nível da voz */
@@ -43,14 +47,15 @@ export function gabineteDoNivel(nivel: number): LocationId | null {
   return (NIVEIS[nivel]?.locais.find((l) => l.mesa)?.id as LocationId | undefined) ?? null;
 }
 
-/** `realismo`: direção R2 (validação: Gabinete da Administração e personagens com modelo de corpo inteiro). */
-export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { piloto?: boolean | string } = {}): World {
-  let cofre: AssetAnimado | null = null; let reduzirMov = false; let piloto: PersonagemPiloto | null = null;
+/** `realismo`: direção R2, com o elenco produzido no Blender; sem ele (qualidade baixa), bonecos simples. */
+export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
+  let cofre: AssetAnimado | null = null; let reduzirMov = false;
   const ROOM_LIST = roomsDoNivel(nivel);
   setRealismoLowpoly(realismo);
   const root = new THREE.Group();
   const roomG: Record<string, THREE.Group> = {};
   const dynG = new THREE.Group(); root.add(dynG);
+  const genteG = new THREE.Group(); root.add(genteG);
   const walls: Wall[] = [];
 
   // chão do terreno, calçada e rua
@@ -74,7 +79,7 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
     const seg = (a: number, b: number, y0 = 0, y1 = H) => {
       const len = b - a; if (len <= 0.01 || y1 - y0 <= 0.01) return;
       const m = box(wg, alongX ? len : WALL_T, y1 - y0, alongX ? WALL_T : len, col, alongX ? (a + b) / 2 : 0, y0, alongX ? 0 : (a + b) / 2);
-      if (!low) { box(wg, alongX ? len : WALL_T + 0.08, 0.1, alongX ? WALL_T + 0.08 : len, r.trim, alongX ? (a + b) / 2 : 0, y1 - 0.1, alongX ? 0 : (a + b) / 2); }
+      if (!low) { box(wg, alongX ? len : WALL_T + 0.08, 0.1, alongX ? WALL_T + 0.08 : len, r.trim, alongX ? (a + b) / 2 : 0, y1 - 0.08, alongX ? 0 : (a + b) / 2); }   // um pouco acima do topo: na mesma altura, os dois "brigavam" e serrilhavam
       void m;
     };
     if (hasDoor) { const gap = 3.8; seg(-L / 2, -gap / 2); seg(gap / 2, L / 2); if (!low) seg(-gap / 2, gap / 2, 2.35, H); }
@@ -218,16 +223,53 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
   for (const r of ROOM_LIST) decor(r.id, roomG[r.id]!);
 
   /** Junta as peças fixas (cor por vértice): o mundo todo vira poucas chamadas de desenho. Paredes e partes dinâmicas ficam de fora. */
-  bakeGroup(root, root, new Set<THREE.Object3D>([dynG, ...walls.map((w) => w.g)]));
+  bakeGroup(root, root, new Set<THREE.Object3D>([dynG, genteG, ...walls.map((w) => w.g)]));
 
   /* ───────── parte dinâmica: reconstruída quando o estado muda ───────── */
   const clearDyn = () => { for (const c of [...dynG.children]) { dynG.remove(c); if (c.userData.cache) continue; c.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry && (m.userData.own === true)) m.geometry.dispose(); const mm = m.material as THREE.Material | undefined; if (mm && (mm as THREE.MeshBasicMaterial).map) { (mm as THREE.MeshBasicMaterial).map!.dispose(); mm.dispose(); } }); } };
   const local = (room: LocationId, x: number, y: number, z: number) => new THREE.Vector3(ROOMS[room].cx + x, y, ROOMS[room].cz + z);
+
+  /* ───────── pessoas na direção realista: elenco do Blender; continuam as mesmas quando o estado muda ───────── */
+  interface Gente { v: Vivente; sala: LocationId | null; hotspot?: string; de?: number; ate?: number; ido: number; volta: boolean; parado: boolean; fica: boolean }
+  const gente = new Map<string, Gente>(); const alturas = new Map<string, number>(); let salaAtual: LocationId | null = null, quadro = 0, ultimaFala = -9;
+  const chamar = (chave: string, id: string, sala: LocationId | null, pos: THREE.Vector3, yaw: number, o: { pose?: Pose; assento?: number; hotspot?: string; ate?: number; reserva?: () => THREE.Object3D } = {}) => {
+    let g = gente.get(chave);
+    if (!g) {
+      const v = vivente(id, { pose: o.pose, assento: o.assento, reserva: o.reserva, fase: (gente.size * 0.37) % 1, prio: () => (sala === salaAtual ? 0 : 10) + (id.startsWith("fig_") ? 1 : 0) });
+      v.grupo.position.copy(pos); v.grupo.rotation.y = yaw; genteG.add(v.grupo); g = { v, sala, hotspot: o.hotspot, de: o.ate === undefined ? undefined : pos.x, ate: o.ate, ido: 0, volta: false, parado: false, fica: true }; gente.set(chave, g);
+    }
+    g.fica = true;
+  };
+  const povoar = (d: WorldDyn) => {
+    for (const g of gente.values()) g.fica = false;
+    for (const f of figurantesDoNivel(nivel, ROOM_LIST.map((r) => r.id), d.filaNivel)) chamar(`f|${f.id}|${f.sala}|${f.x}|${f.z}`, f.id, f.sala, f.sala ? local(f.sala, f.x, 0, f.z) : new THREE.Vector3(f.x, 0, f.z), f.pose === "andando" ? Math.PI / 2 : f.yaw, { pose: f.pose, assento: f.assento, ate: f.ate });
+    for (const pe of d.people) {
+      const a = ANCHORS[pe.hotspotId]; if (!a) continue; const char = pe.char;
+      alturas.set(pe.hotspotId, (ELENCO[char ?? ""]?.alt ?? 1.75) * ESCALA_SALA);
+      chamar(`p|${pe.hotspotId}|${char}`, char ?? "", pe.room, local(pe.room, a[0], 0, a[2]), 0.45 - a[0] * 0.1, { hotspot: pe.hotspotId, reserva: () => (char ? personagemRealista(char, q !== "alta") : person(pe.look)) });
+    }
+    const meu = gabineteDoNivel(nivel);                                     // o Gestor (o jogador) na própria sala
+    if (meu && ROOMS[meu]) { const [x, z, giro] = LUGAR_DO_GESTOR(nivel); chamar("gestor", "gestor", meu, local(meu, x, 0, z), giro); }
+    for (const [k, g] of gente) if (!g.fica) { g.v.soltar(); genteG.remove(g.v.grupo); gente.delete(k); }
+  };
+  /** Quem está na sala vista anima todo quadro; os outros, a cada três. */
+  const animarGente = (dt: number) => {
+    let i = 0; quadro++;
+    for (const g of gente.values()) {
+      if (g.de !== undefined && g.parado !== reduzirMov) { g.parado = reduzirMov; g.v.tocar(reduzirMov ? "Parado" : "Andar"); if (reduzirMov) g.v.atualizar(1); }
+      const passo = salaAtual === null || g.sala === salaAtual || g.sala === null ? 1 : 3; if (reduzirMov || (quadro + i++) % passo) continue;
+      g.v.atualizar(dt * passo); if (g.de === undefined) continue;
+      const o = g.v.grupo, comp = g.ate! - g.de; g.ido += dt * passo * 0.66 * (g.volta ? -1 : 1); if (g.ido > comp) { g.ido = comp; g.volta = true; } else if (g.ido < 0) { g.ido = 0; g.volta = false; }
+      o.position.x = g.de + g.ido; o.rotation.y += ((g.volta ? -Math.PI / 2 : Math.PI / 2) - o.rotation.y) * (1 - Math.exp(-dt * passo * 7));
+    }
+  };
+
   const setDynamic = (d: WorldDyn) => {
-    clearDyn();
-    // equipe e figurantes das salas (dão vida; não têm fala)
-    const pessoa = (look: Look, o: { sit?: boolean; scale?: number } = {}) => (realismo ? figuranteRealista(look, o) : person(look, o));
-    const at = (room: LocationId, x: number, z: number, look: Look, o: { sit?: boolean; yaw?: number; scale?: number } = {}) => { const p = pessoa(look, { sit: o.sit, scale: o.scale }); p.position.copy(local(room, x, o.sit ? 0.08 : 0, z)); p.rotation.y = o.yaw ?? 0; p.userData.extra = true; dynG.add(p); return p; };
+    clearDyn(); if (realismo) povoar(d);
+    // equipe e figurantes das salas (dão vida; não têm fala): na direção realista quem cuida deles é o `povoar`
+    const pessoa = person;
+    const at = (room: LocationId, x: number, z: number, look: Look, o: { sit?: boolean; yaw?: number; scale?: number } = {}) => { if (realismo) return; const p = pessoa(look, { sit: o.sit, scale: o.scale }); p.position.copy(local(room, x, o.sit ? 0.08 : 0, z)); p.rotation.y = o.yaw ?? 0; p.userData.extra = true; dynG.add(p); };
+    const corredor = (lista: Array<[number, string, string]>) => { if (realismo) return; for (const [x, c, sk] of lista) { const w = pessoa(extraLook(c, sk)); w.position.set(x, 0, 0.1); w.rotation.y = x < 5 ? 1.57 : -1.57; w.userData.extra = true; w.userData.walk = { x0: x, amp: 1.6 }; dynG.add(w); } };
     const nurse = (c: string, skin: string) => ({ ...extraLook(c, skin), roupaTipo: "jaleco" as const, roupa2: "#e9fbf8" });
     if (nivel === 1) {
     // TV de espera na recepção
@@ -238,22 +280,24 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
     const tv = new THREE.Group(); tv.position.copy(local("recepcao", -2.4, 1.55, -3.3)); dynG.add(tv);
     box(tv, 2.5, 1.35, 0.1, "#1b2340", 0, -0.1, 0); const sc = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.15), new THREE.MeshBasicMaterial({ map: tex })); sc.position.set(0, 0.5, 0.07); tv.add(sc);
     // fila: pessoas sentadas na recepção
+    if (!realismo) {
     const n = Math.min(6, 1 + d.filaNivel);
     const cols = [["#c9577a", "#a9724f"], ["#4f8f6f", "#d9ab87"], ["#d9a335", "#7a4a30"], ["#6d6fc4", "#c68d64"], ["#cc5a4a", "#8d5b3d"], ["#4a8fb8", "#e0b48f"]];
     for (let i = 0; i < n; i++) { const p = pessoa(extraLook(cols[i]![0]!, cols[i]![1]!), { sit: true, scale: 0.95 }); p.position.copy(local("recepcao", -4.0 + i * 1.25, 0.08, 2.3)); p.rotation.y = Math.PI; dynG.add(p); }
     const kid = pessoa(extraLook("#e2701c", "#c88a62"), { scale: 0.62 }); kid.position.copy(local("recepcao", -4.3, 0, 0.9)); kid.rotation.y = Math.PI; dynG.add(kid);
+    { const pt = pessoa(extraLook("#f7fbff", "#d9ab87", "#8a8a8a"), { sit: true }); pt.rotation.set(-Math.PI / 2 + 0.25, 0, 0); pt.position.copy(local("enfermagem", -3.6, 0.52, -1.35)); pt.rotation.order = "YXZ"; pt.rotation.y = 0; pt.rotation.x = -1.35; pt.userData.extra = true; dynG.add(pt); }
+    }
     // estoque da farmácia: prateleiras extras conforme o nível; melhoria: plantas viçosas
     const fa = new THREE.Group(); fa.position.set(ROOMS.farmacia.cx, 0, ROOMS.farmacia.cz); dynG.add(fa);
     if (d.estoqueNivel <= 1) { box(fa, 0.9, 0.04, 0.9, "#e5484d", -3.3, 2.3, -2.55); sign(fa, "FALTA", 1.0, 0.36, -3.3, 2.65, -2.9, 0, "#e5484d"); } else boxPile(fa, 3.6, 1.8, Math.min(6, d.estoqueNivel + 2), "#d9a35b");
     if (d.melhoria > 0) { plant(dynG, ROOMS.recepcao.cx + 0.4, ROOMS.recepcao.cz - 2.9, 0.9, true); plant(dynG, ROOMS.enfermagem.cx - 4.3, ROOMS.enfermagem.cz + 3.0, 0.9, true); }
     at("enfermagem", -2.4, 1.6, nurse("#2bb3a3", "#c4895e"), { yaw: -1.4 }); at("enfermagem", 2.2, -1.5, nurse("#5b8fd0", "#8d5b3d"), { sit: true, yaw: 0 });
-    { const pt = pessoa(extraLook("#f7fbff", "#d9ab87", "#8a8a8a"), { sit: true }); pt.rotation.set(-Math.PI / 2 + 0.25, 0, 0); pt.position.copy(local("enfermagem", -3.6, 0.52, -1.35)); pt.rotation.order = "YXZ"; pt.rotation.y = 0; pt.rotation.x = -1.35; pt.userData.extra = true; dynG.add(pt); }
     at("farmacia", -1.4, -1.6, nurse("#6fcfae", "#b57a52"), { yaw: Math.PI }); at("farmacia", 0.6, 1.9, nurse("#4fb596", "#d9ab87"), { sit: true, yaw: Math.PI });
     at("cofre", 0.2, 1.7, extraLook("#6b7a99", "#c68d64"), { sit: true, yaw: Math.PI }); at("cofre", -2.4, -2.2, extraLook("#2e8a7a", "#8d5b3d"), { yaw: 0.6 });
     at("administracao", -1.2, 1.0, extraLook("#a34a2a", "#e0b48f", "#c9b27a"), { sit: true, yaw: Math.PI });
     at("patio", -4.2, 1.4, { ...extraLook("#ffffff", "#c88a62"), roupa2: "#e5484d" }, { yaw: 1.2 }); at("patio", 3.6, 1.6, { ...extraLook("#ffcf44", "#a9724f"), cabeloEstilo: "careca" }, { yaw: -2.3 });
     at("recepcao", -4.2, -1.9, extraLook("#e5e7eb", "#c68d64"), { yaw: 0.4 });
-    for (const [x, c, sk] of [[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"], [11.5, "#6d6fc4", "#c68d64"]] as Array<[number, string, string]>) { const w = pessoa(extraLook(c, sk)); w.position.set(x, 0, 0.1); w.rotation.y = x < 5 ? 1.57 : -1.57; w.userData.extra = true; w.userData.walk = { x0: x, amp: 1.6 }; dynG.add(w); }
+    corredor([[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"], [11.5, "#6d6fc4", "#c68d64"]]);
     // luxo: o gabinete ganha ostentação (sátira); degradação: lixo e luzes frias
     if (!realismo && d.luxo > 0) {
       const ad = new THREE.Group(); ad.position.set(ROOMS.administracao.cx, 0, ROOMS.administracao.cz); dynG.add(ad);
@@ -269,7 +313,7 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
       at("prefeitura", 3.2, 1.8, staff("#8a5528", "#d9ab87"), { sit: true, yaw: Math.PI });
       at("camara", -3.4, 2.2, staff("#6a4fa8", "#c68d64"), { sit: true, yaw: Math.PI }); at("camara", 0.2, 1.2, staff("#8d72bf", "#7a4a30"), { sit: true, yaw: Math.PI }); at("camara", 2.8, -2.6, staff("#6a4fa8", "#e0b48f"), { yaw: 0 });
       at("ubs", -3.2, 2.2, { ...extraLook("#e5484d", "#c88a62"), roupa2: "#fff" }, { sit: true, yaw: Math.PI }); at("ubs", -2.0, 2.2, extraLook("#6d6fc4", "#a9724f"), { sit: true, yaw: Math.PI }); at("ubs", 3.0, 0.4, { ...extraLook("#4fb596", "#d9ab87"), roupaTipo: "jaleco", roupa2: "#e9fbf8" }, { yaw: -1.5 });
-      for (const [x, c, sk] of [[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"]] as Array<[number, string, string]>) { const w = pessoa(extraLook(c, sk)); w.position.set(x, 0, 0.1); w.rotation.y = x < 5 ? 1.57 : -1.57; w.userData.extra = true; w.userData.walk = { x0: x, amp: 1.6 }; dynG.add(w); }
+      corredor([[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"]]);
       if (d.melhoria > 0) { plant(dynG, ROOMS.ubs.cx + 0.4, ROOMS.ubs.cz - 2.9, 0.9, true); plant(dynG, ROOMS.secretaria.cx + 4.3, ROOMS.secretaria.cz - 3.0, 0.9, true); }
     } else {
       const cols: Array<[string, string]> = [["#3a6d9e", "#e0b48f"], ["#8a5528", "#c68d64"], ["#6a4fa8", "#a9724f"], ["#17a493", "#d9ab87"], ["#c4622d", "#8d5b3d"]];
@@ -278,7 +322,7 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
         at(r.id, -3.4, r.door === "S" ? 1.8 : -1.8, { ...extraLook(c, sk), roupaTipo: "blazer" as const }, { sit: i % 2 === 0, yaw: r.door === "S" ? Math.PI : 0 });
         at(r.id, 3.4, r.door === "S" ? -1.4 : 1.4, extraLook(cols[(i + 2) % cols.length]![0], cols[(i + 1) % cols.length]![1]), { yaw: r.door === "S" ? 0.6 : -2.5 });
       });
-      for (const [x, c, sk] of [[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"]] as Array<[number, string, string]>) { const w = pessoa(extraLook(c, sk)); w.position.set(x, 0, 0.1); w.rotation.y = x < 5 ? 1.57 : -1.57; w.userData.extra = true; w.userData.walk = { x0: x, amp: 1.6 }; dynG.add(w); }
+      corredor([[-9.5, "#4a8fb8", "#e0b48f"], [3.0, "#cc5a4a", "#7a4a30"]]);
     }
     // personagens presentes (os que têm conversa neste caso)
     // ostentação (sátira): o gabinete do jogador acumula objetos do Blender conforme o patrimônio fictício cresce
@@ -295,9 +339,9 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
         if (d.luxo > 2) { por(assetEstatico("trono", 1.3), -1.5, 0, -2.55, 0); por(pilhaDeDinheiro(21, 3, 2.4), -3.0, 0, -0.6, 1.2); }
       }
     }
-    for (const pe of d.people) {
-      const a = ANCHORS[pe.hotspotId]; if (!a) continue;
-      const p = realismo && pe.char ? personagemRealista(pe.char, q !== "alta") : person(pe.look); p.position.copy(local(pe.room, a[0], 0, a[2])); p.rotation.y = ROOMS[pe.room].door === "N" ? 0.35 : -0.35; p.userData.hotspot = pe.hotspotId; p.userData.base = p.rotation.y; dynG.add(p);
+    if (!realismo) for (const pe of d.people) {
+      const a = ANCHORS[pe.hotspotId]; if (!a) continue; alturas.set(pe.hotspotId, 1.98);
+      const p = person(pe.look); p.position.copy(local(pe.room, a[0], 0, a[2])); p.rotation.y = ROOMS[pe.room].door === "N" ? 0.35 : -0.35; p.userData.hotspot = pe.hotspotId; p.userData.base = p.rotation.y; dynG.add(p);
     }
   };
 
@@ -312,6 +356,8 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
   };
 
   const animate = (t: number, speaking: string | null, level: number) => {
+    if (level > 0.02) ultimaFala = t;
+    for (const g of gente.values()) if (g.hotspot) g.v.tocar(g.hotspot === speaking && t - ultimaFala < 0.8 ? "Falando" : "Parado");
     for (const o of dynG.children) {
       const u = o.userData as { hotspot?: string; extra?: boolean; walk?: { x0: number; amp: number }; ph?: number; base?: number; y0?: number };
       if (!u.hotspot && !u.extra) continue;
@@ -324,17 +370,14 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false, opcoes: { pi
     }
   };
   const drawCalls = () => walls.length + 1;
-  const setSala = (sala: LocationId | null, reduzir: boolean) => { reduzirMov = reduzir; cofre?.tocar(sala === "cofre"); };
-  // PILOTO em avaliação: protagonista do Blender no gabinete do nível 1 (só com opcoes.piloto; fora da partida normal)
-  if (opcoes.piloto && realismo && ROOMS.administracao) {
-    piloto = personagemPiloto(1.15, typeof opcoes.piloto === "string" ? opcoes.piloto : "gestor"); piloto.grupo.position.copy(local("administracao", 1.7, 0, 0.6)); piloto.grupo.rotation.y = -0.5; root.add(piloto.grupo);
-  }
-  const tick = (dt: number) => { cofre?.atualizar(dt); piloto?.atualizar(dt); };
+  const setSala = (sala: LocationId | null, reduzir: boolean) => { reduzirMov = reduzir; salaAtual = sala; cofre?.tocar(sala === "cofre"); };
+  const tick = (dt: number) => { cofre?.atualizar(dt); animarGente(dt); };
 
   const dispose = () => {
+    for (const g of gente.values()) g.v.soltar();
     root.traverse((o) => { const m = o as THREE.Mesh; const mm = m.material as THREE.Material | undefined; if (mm && (mm as THREE.MeshBasicMaterial).map) (mm as THREE.MeshBasicMaterial).map!.dispose(); });
     // geometrias compartilhadas ficam no módulo; materiais em cache são liberados por disposeMats (chamado pelo componente)
   };
   void blob; void darken; void lighten; void ROOM_W; void ROOM_D; void q;
-  return { root, center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); }, setDynamic, updateWalls, animate, drawCalls, setSala, tick, dispose };
+  return { root, center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); }, altura: (hs) => alturas.get(hs) ?? 1.98, setDynamic, updateWalls, animate, drawCalls, setSala, tick, dispose };
 }

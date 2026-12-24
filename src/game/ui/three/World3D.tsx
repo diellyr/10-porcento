@@ -33,8 +33,6 @@ interface Props {
   onPick: (a: ActiveHotspot) => void; onGoRoom: (l: LocationId) => void; onModo: (m: Modo) => void; reduzir: boolean; onFail: () => void;
   /** só para capturas/diagnóstico: não desliga os efeitos de luz mesmo com fps baixo */
   fixarEfeitos?: boolean;
-  /** galeria: mostra o personagem piloto (em avaliação) no gabinete do nível 1; texto = nome do modelo a comparar */
-  piloto?: boolean | string;
 }
 
 /** Quem está em cada sala neste caso (todas as salas, para aparecerem na visão geral). */
@@ -83,7 +81,8 @@ export function World3D(p: Props) {
     const key = new THREE.DirectionalLight(realismo ? 0xffd2a0 : 0xfff0d8, realismo ? 2.6 : 2.1); key.position.set(-14, 26, 16); key.castShadow = p.q !== "baixa";
     const sh = key.shadow; sh.mapSize.set(p.q === "alta" ? 2048 : 1024, p.q === "alta" ? 2048 : 1024); sh.camera.near = 5; sh.camera.far = 80; sh.camera.left = -24; sh.camera.right = 24; sh.camera.top = 18; sh.camera.bottom = -18; sh.bias = -0.0006; sh.normalBias = 0.04; sh.radius = 3;
     scene.add(key); scene.add(key.target);
-    const world = buildWorld(p.q, nivel, realismo, { piloto: p.piloto }); scene.add(world.root);
+    const rosto = new THREE.DirectionalLight(0xffe6d2, realismo ? 0.7 : 0); if (realismo) { scene.add(rosto); scene.add(rosto.target); }   // preenchimento do lado da câmera: os rostos não ficam na sombra
+    const world = buildWorld(p.q, nivel, realismo); scene.add(world.root);
     let comp: EffectComposer | null = null; let bokeh: BokehPass | null = null; let posOff = false, lentas = 0, medidas = 0, quadroCalls = 0, quadroTris = 0, nQuadro = 0;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     if (pos) {
@@ -97,6 +96,7 @@ export function World3D(p: Props) {
       const grade = new ShaderPass(Grade); grade.uniforms.amount!.value = 0.75; grade.uniforms.vignette!.value = 0.32; grade.uniforms.warm!.value = 0.07; comp.addPass(grade);
       comp.addPass(new SMAAPass());
     }
+    world.setSala(live.current.modo === "sala" ? live.current.s.location : null, live.current.reduzir);   // antes das pessoas: quem está na sala vista carrega primeiro
     world.setDynamic(dyn);
 
     // estado da câmera orbital
@@ -141,6 +141,7 @@ export function World3D(p: Props) {
       place(); world.updateWalls(cam.position, c.reduzir ? 1 : dt);
       if (!c.reduzir) world.animate(clock, c.foco, audio.level());
       world.setSala(c.modo === "sala" ? c.s.location : null, c.reduzir); world.tick(dt);
+      if (realismo) { rosto.target.position.set(cur.tx, 0.8, cur.tz); rosto.position.set(cam.position.x, Math.min(cam.position.y, 7), cam.position.z); }
       key.target.position.set(cur.tx, 0, cur.tz); key.position.set(cur.tx - 14, realismo ? 15 : 26, cur.tz + (realismo ? 10 : 16));
       // sombras: câmera de sombra justa na sala atual (descarta as outras salas e dá mais nitidez) e mapa de sombras
       // recalculado a cada 4 quadros — quase tudo é estático; só figurantes andando e personagens balançando
@@ -156,7 +157,7 @@ export function World3D(p: Props) {
       } else renderer.render(scene, cam);
       quadroCalls = renderer.info.render.calls; quadroTris = renderer.info.render.triangles;
       const w = el.clientWidth, h = el.clientHeight;
-      for (const a of c.hs) { const wp = world.anchor(c.s.location, a.h.id); if (a.h.kind === "pessoa") wp.y = 2.3; project(marks.current[a.h.id], wp, c.modo === "sala", w, h); }
+      for (const a of c.hs) { const wp = world.anchor(c.s.location, a.h.id); if (a.h.kind === "pessoa") wp.y = world.altura(a.h.id) + 0.45; project(marks.current[a.h.id], wp, c.modo === "sala", w, h); }
       for (const r of ROOM_LIST) project(badges.current[r.id], world.center(r.id).setY(3.4), c.modo === "mapa", w, h);
     }, (fps) => {
       el.dataset.fps = String(fps); el.dataset.calls = String(quadroCalls); el.dataset.tris = String(quadroTris);

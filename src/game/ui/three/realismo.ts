@@ -4,7 +4,6 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { CHARACTERS } from "../../content/characters";
 import type { CharId } from "../../engine/types";
-import type { Look } from "../../content/types";
 import { bakeGroup } from "./lowpoly";
 import { buildPersonagem, contato } from "./estudo/personagem";
 import { grain, picture, rug, weave } from "./estudo/tex";
@@ -91,6 +90,10 @@ export function gabineteRealista(g: THREE.Group): { sofa: THREE.Group } {
   for (const s of [-1, 1]) put(rb(0.1, 0.24, 0.58, 0.04), couro, s * 0.42, 0.68, 0.02, cad);
   const cromo = new THREE.MeshStandardMaterial({ color: "#2a2a30", metalness: 0.85, roughness: 0.3 });
   put(new THREE.CylinderGeometry(0.04, 0.04, 0.42, 12), cromo, 0, 0.22, 0, cad); put(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 5), cromo, 0, 0.03, 0, cad);
+  // cadeira de visita, de frente para a mesa
+  const vis = new THREE.Group(); vis.position.set(-1.2, 0, 1.0); vis.rotation.y = Math.PI; root.add(vis);
+  put(rb(0.66, 0.1, 0.6, 0.04), couro, 0, 0.39, 0, vis); put(rb(0.66, 0.62, 0.09, 0.04), couro, 0, 0.80, -0.29, vis);
+  for (const [x, z] of [[-0.27, -0.24], [0.27, -0.24], [-0.27, 0.24], [0.27, 0.24]] as const) put(new THREE.CylinderGeometry(0.025, 0.018, 0.35, 10), madeira, x, 0.175, z, vis);
   // estantes com livros (fundo)
   const livros = ["#6e2a24", "#2c3e5a", "#4a5e3a", "#7a5a2a", "#3a2a3e", "#8a6a3a", "#1f3a3a"];
   for (const [x, w] of [[-3.75, 1.5], [3.1, 1.3]] as const) {
@@ -126,7 +129,10 @@ export function gabineteRealista(g: THREE.Group): { sofa: THREE.Group } {
   put(new THREE.CylinderGeometry(0.08, 0.1, 0.06, 24), ouro, 0, 0.45, 0, mc); put(new THREE.CapsuleGeometry(0.06, 0.1, 6, 16), ouro, 0, 0.55, 0, mc); put(new THREE.SphereGeometry(0.08, 24, 16), ouro, 0, 0.66, 0, mc);
   // sofá: modelo de catálogo carregado depois (o lugar fica reservado)
   const sofa = new THREE.Group(); sofa.position.set(3.4, 0, 2.35); sofa.rotation.y = Math.PI; root.add(sofa);
-  void (sofaPromise ??= gltf.loadAsync(A + "GlamVelvetSofa.glb").then((r) => r.scene)).then((s) => {
+  void (sofaPromise ??= gltf.loadAsync(A + "GlamVelvetSofa.glb").then((r) => {
+    const luzes: THREE.Object3D[] = []; r.scene.traverse((o) => { if ((o as THREE.Light).isLight) luzes.push(o); }); for (const l of luzes) l.removeFromParent();   // o arquivo do catálogo traz uma luz própria, que clareava o mapa inteiro
+    return r.scene;
+  })).then((s) => {
     const c = s.clone(); const b = new THREE.Box3().setFromObject(c); const sz = b.getSize(new THREE.Vector3()); c.scale.setScalar(2.2 / Math.max(sz.x, sz.z)); sofa.add(keep(c));
   }).catch(() => { /* sem o modelo: sala segue sem sofá */ });
   keep(root);
@@ -137,7 +143,7 @@ export function gabineteRealista(g: THREE.Group): { sofa: THREE.Group } {
 const POSE: Partial<Record<CharId, "discurso" | "parado" | "cafezinho" | "prancheta">> = { cornelio: "discurso", toninho: "cafezinho", joana: "prancheta", ana: "prancheta", roberto: "prancheta", nelson: "discurso", ramiro: "discurso", goncalo: "discurso", vivian: "prancheta", cecilia: "prancheta" };
 const cache = new Map<string, THREE.Group>();
 
-/** Personagem nomeado com modelo de corpo inteiro. Na qualidade média as peças são unidas (menos chamadas de desenho). */
+/** Personagem montado por código: hoje é só a reserva, para quando o arquivo do elenco (elenco3d.ts) não carrega. */
 export function personagemRealista(id: CharId, unir = false): THREE.Group {
   const k = `${id}|${unir}`; let g = cache.get(k);
   if (!g) {
@@ -146,18 +152,6 @@ export function personagemRealista(id: CharId, unir = false): THREE.Group {
     g.add(contato(0.9, 0.6)); keep(g); g.userData.cache = true; cache.set(k, g);
   }
   return g;
-}
-
-/** Figurante (equipe, pacientes, cidadãos): versão leve do mesmo modelo, unida em poucas malhas e reaproveitada por cor/pose. */
-const figCache = new Map<string, THREE.Group>();
-export function figuranteRealista(look: Look, o: { sit?: boolean; scale?: number } = {}): THREE.Group {
-  const k = JSON.stringify([look.pele, look.roupa, look.roupa2, look.roupaTipo, look.cabelo, look.cabeloEstilo, !!o.sit]);
-  let base = figCache.get(k);
-  if (!base) {
-    const p = buildPersonagem(look, "b", o.sit ? "sentado" : "parado", { leve: true }); base = new THREE.Group(); p.root.scale.set(1.3, 1.2, 1.3); base.add(p.root);
-    bakeGroup(p.root, p.root); keep(base); figCache.set(k, base);
-  }
-  const g = base.clone(); g.scale.multiplyScalar(o.scale ?? 1); g.userData.cache = true; return g;
 }
 
 /** Feixes de sol entrando pela janela da parede oeste e poeira em suspensão (qualidade alta). */
