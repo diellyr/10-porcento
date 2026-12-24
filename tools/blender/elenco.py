@@ -130,6 +130,7 @@ BOTA = lambda cor="#7a5230": dict(sapato="shoes02", sapato_partes={"couro": cor,
 
 FALA = ("Parado", "Falando")
 FIGURA = ("Parado", "Sentado", "Andar")
+TRONO = FALA + ("Sentado",)                                                # avatares: a coroação final é no trono
 ralo = lambda c: (c[:, 1] < 7.98) & ((c[:, 2] < 0.62) & (np.abs(c[:, 0]) > 0.50) | (c[:, 2] < -0.35)) & (c[:, 1] < 8.05)          # calvície: sobra a coroa dos lados e da nuca
 sob_capacete = lambda c: c[:, 1] < 7.70
 sem_rabo = lambda c: ~(((c[:, 2] < -0.55) & (c[:, 1] < 7.62) & (np.abs(c[:, 0]) < 0.40)) | (c[:, 2] < -0.95) | (c[:, 1] < 6.35))
@@ -185,7 +186,7 @@ ELENCO = {
         receita=corpo("m", 0.70, {"caucasian": 1.0}, -0.15, -0.3, head_scale_vert_incr=0.25, head_oval=0.3, forehead_scale_vert_incr=0.3, nose_hump_incr=0.9, nose_scale_vert_incr=0.5, nose_point_down=0.3, mouth_scale_horiz_decr=0.3, mouth_angles_down=0.2, lr_eye_bag_incr=0.5, lr_cheek_inner_incr=0.5, lr_ear_scale_incr=0.6, neck_scale_vert_incr=0.4),
         car=car(1.80, 1.60, (0.96, 1.10, 1.0), 1.24, 1.14, 0.86, 0.40, olhos=(1.24, 1.24), nariz=(1.16, 1.22, 1.46), extra=[nariz_ponta(-0.06, 0.10), testa(0.05, 0.06), queixo(-0.05, 0.08, 0.28)]),
         pele=pele("m", 0.70, "#e8c7a6", rubor=0.26), olho="#4a3a2c", roupas=[terno("#5c7434", dict(cor="#7a1f2a", bolinha=("#e2c15a", 26, 5)), "#f3f1e6", modelo="borboleta")], **SOCIAL("#3a2418", "#5c7434"),
-        cabelo=dict(estilo="coroa", volume=0.7), cabelo_cor="#a9a49b", contraste_fios=0.7, sobrancelha="eyebrow012", sobrancelha_cor="#9c968c", sobrancelha_esc=(1.05, 1.4, 1.0), barba=dict(estilo="cavanhaque", queda=1.5), barba_cor="#c3beb5", oculos=dict(forma="quadrado", raio=0.30, armacao="#2a1c14", esp=0.034), pose="queixo", abre_bracos=4, anims=FALA),
+        cabelo=dict(estilo="coroa", volume=0.7), cabelo_cor="#a9a49b", contraste_fios=0.7, sobrancelha="eyebrow012", sobrancelha_cor="#9c968c", sobrancelha_esc=(1.05, 1.4, 1.0), barba=dict(estilo="cavanhaque", queda=1.5), barba_cor="#c3beb5", oculos=dict(forma="quadrado", raio=0.30, armacao="#2a1c14", esp=0.034), pose="alisa_barba", abre_bracos=4, anims=FALA),
     "lucia": dict(                                                         # prefeita: preside a sala, sorri com a voz e cobra prazo
         receita=corpo("f", 0.52, {"caucasian": 0.6, "african": 0.4}, 0.25, 0.15, head_square=0.3, lr_cheek_bones_incr=0.8, chin_prominent_incr=0.5, chin_width_incr=0.2, mouth_scale_horiz_incr=0.5, mouth_laugh_lines_out=0.4, nose_hump_incr=0.3, measure_shoulder_dist_incr=0.4),
         car=car(1.67, 1.60, (1.03, 1.0, 1.0), 1.18, 1.04, 0.81, 0.45, olhos=(1.30, 1.34), boca=(1.14, 1.08, 1.05), extra=[queixo(-0.05, 0.07, 0.36), maca(0.06)]),
@@ -286,37 +287,37 @@ ELENCO = {
         car=car(1.66, 1.72, (1.10, 0.96, 1.0), 1.28, 1.14, 0.72, 0.60, olhos=(1.24, 1.18), nariz=(1.34, 1.20, 1.44), boca=(1.28, 1.08, 1.07), extra=[papada(0.17, -0.04, 0.05), maca(0.08, 0.05, 0.07), topo(0.05)]),
         pele=pele("m", 0.88, "#e6b796", rubor=0.46), olho="#3a2a1c", roupas=[smoking("#c4922a")], **SOCIAL("#17131a", "#1b1820"),
         cabelo=dict(estilo="coroa", volume=1.0), cabelo_cor="#c9c5bd", contraste_fios=0.8, sobrancelha="eyebrow009", sobrancelha_cor="#b9b4aa", sobrancelha_esc=(1.05, 1.5, 1.0), barba=dict(estilo="cavanhaque", queda=0.9), barba_cor="#d6d2ca", monoculo=True, anel=True, pose="bengala", pose_fala="bengala", objetos=[dict(tipo="bengala", mao="r")], abre_bracos=11, anims=FALA),
-    # ───────── avatares do jogador (av1 a av6): só aparecem do peito para cima ─────────
+    # ───────── avatares do jogador (av1 a av6): do peito para cima; de corpo inteiro, só no trono da coroação final ─────────
     "av1": dict(                                                           # camisa azul
         receita=corpo("m", 0.12, {"caucasian": 0.6, "african": 0.4}, -0.05, 0.2, head_oval=0.4, chin_prominent_incr=0.3, chin_width_incr=0.3, mouth_scale_horiz_incr=0.5, mouth_angles_up=0.3, lr_ear_wing_incr=0.4),
         car=car(1.76, 1.58, (1.0, 1.01, 1.0), 1.26, 1.14, 0.83, 0.42, olhos=(1.34, 1.40), nariz=(1.12, 1.06, 1.18), boca=(1.14, 1.10, 1.05), extra=[queixo(-0.04, 0.07, 0.36)]),
         pele=pele("m", 0.12, "#c68d64", rubor=0.24, sombra=0.06), olho="#2d1c12", roupas=[camisa("#1a46d4", "#2b3140")], **SOCIAL("#2a1c18", "#2b3140"),
-        cabelo="short04", cabelo_cor="#241a14", cabelo_esc=[("mover", (0, 8.35, 0.95), (0.75, 0.55, 0.60), (0, 0.18, 0.14))], sobrancelha="eyebrow001", sobrancelha_cor="#1f1610", sobrancelha_esc=(1.0, 1.35, 1.0), relogio=True, abre_bracos=5, anims=FALA),
+        cabelo="short04", cabelo_cor="#241a14", cabelo_esc=[("mover", (0, 8.35, 0.95), (0.75, 0.55, 0.60), (0, 0.18, 0.14))], sobrancelha="eyebrow001", sobrancelha_cor="#1f1610", sobrancelha_esc=(1.0, 1.35, 1.0), relogio=True, abre_bracos=5, anims=TRONO),
     "av2": dict(                                                           # coque e jaleco
         receita=corpo("f", 0.15, {"african": 0.85, "caucasian": 0.15}, 0.05, 0.1, head_oval=0.5, lr_cheek_bones_incr=0.6, mouth_scale_horiz_incr=0.4, mouth_lowerlip_volume_incr=0.3, mouth_angles_up=0.3, neck_scale_vert_incr=0.2),
         car=car(1.67, 1.60, (1.0, 1.01, 1.0), 1.18, 1.06, 0.82, 0.40, olhos=(1.36, 1.40), boca=(1.12, 1.10, 1.05), extra=[queixo(-0.03, 0.04, 0.32), maca(0.05)]),
         pele=pele("f", 0.15, "#8d5b3d", escura=True, rubor=0.16, labios=("#8e3a40", 0.55)), olho="#2a1a10", roupas=[tailleur("#eef4f4", "#2bb3a3", calca="#2bb3a3")], **TENIS("#f3f3f0", "#2bb3a3"),
-        cabelo="ponytail01", cabelo_cor="#1b130f", cabelo_fica=sem_rabo, coque=dict(onde=(0, 8.42, -0.38), raio_=0.60), sobrancelha="eyebrow002", sobrancelha_cor="#17110d", cilios="eyelashes02", brincos=True, estetoscopio=True, abre_bracos=4, anims=FALA),
+        cabelo="ponytail01", cabelo_cor="#1b130f", cabelo_fica=sem_rabo, coque=dict(onde=(0, 8.42, -0.38), raio_=0.60), sobrancelha="eyebrow002", sobrancelha_cor="#17110d", cilios="eyelashes02", brincos=True, estetoscopio=True, abre_bracos=4, anims=TRONO),
     "av3": dict(                                                           # cachos
         receita=corpo("f", 0.12, {"african": 1.0}, 0.20, 0.1, head_round=0.4, lr_cheek_volume_incr=0.3, lr_cheek_bones_incr=0.4, mouth_scale_horiz_incr=0.5, mouth_dimples_in=0.5, mouth_angles_up=0.4, nose_point_up=0.2),
         car=car(1.65, 1.62, (1.02, 0.99, 1.0), 1.18, 1.06, 0.80, 0.42, olhos=(1.36, 1.44), boca=(1.14, 1.12, 1.05), extra=[maca(0.06, 0.04, 0.06)]),
         pele=pele("f", 0.12, "#74492f", escura=True, rubor=0.14, labios=("#8a3238", 0.60)), olho="#2a1a10", roupas=blusa("#e2701c", calca="#33284a"), **BAIXO("#33284a", "#33284a"),
-        cachos=dict(passo=0.225, semente=11), cabelo_cor="#1d140f", sobrancelha="eyebrow003", sobrancelha_cor="#17100c", sobrancelha_esc=(1.0, 1.15, 1.0), cilios="eyelashes02", brincos=True, colar=True, abre_bracos=5, anims=FALA),
+        cachos=dict(passo=0.225, semente=11), cabelo_cor="#1d140f", sobrancelha="eyebrow003", sobrancelha_cor="#17100c", sobrancelha_esc=(1.0, 1.15, 1.0), cilios="eyelashes02", brincos=True, colar=True, abre_bracos=5, anims=TRONO),
     "av4": dict(                                                           # bob e blazer
         receita=corpo("f", 0.22, {"caucasian": 1.0}, 0.0, 0.0, head_oval=0.5, lr_cheek_bones_incr=0.5, chin_prominent_incr=0.2, mouth_scale_horiz_incr=0.3, nose_point_up=0.3, mouth_angles_up=0.3),
         car=car(1.68, 1.58, (0.99, 1.02, 1.0), 1.16, 1.04, 0.84, 0.38, olhos=(1.34, 1.40), nariz=(1.02, 1.02, 1.14), boca=(1.08, 1.10, 1.05), extra=[queixo(-0.03, 0.05, 0.30)]),
         pele=pele("f", 0.22, "#dcb18c", rubor=0.28, labios=("#b34550", 0.65)), olho="#4a5d3a", roupas=[tailleur("#6b5bb5", "#f6f4ef", modelo="trespassado")], **BAIXO("#2b2340", "#2b2340"),
-        cabelo="bob02", cabelo_cor="#6b3a1f", contraste_fios=0.65, cortina=dict(), sobrancelha="eyebrow006", sobrancelha_cor="#4a2a18", sobrancelha_esc=(1.0, 1.4, 1.0), cilios="eyelashes02", brincos=True, abre_bracos=4, anims=FALA),
+        cabelo="bob02", cabelo_cor="#6b3a1f", contraste_fios=0.65, cortina=dict(), sobrancelha="eyebrow006", sobrancelha_cor="#4a2a18", sobrancelha_esc=(1.0, 1.4, 1.0), cilios="eyelashes02", brincos=True, abre_bracos=4, anims=TRONO),
     "av5": dict(                                                           # barba e colete
         receita=corpo("m", 0.25, {"caucasian": 1.0}, 0.15, 0.3, head_square=0.4, chin_width_incr=0.4, lr_cheek_volume_incr=0.2, nose_volume_incr=0.3, mouth_scale_horiz_incr=0.4, mouth_angles_up=0.3, neck_scale_horiz_incr=0.3),
         car=car(1.77, 1.58, (1.03, 0.99, 1.0), 1.28, 1.16, 0.81, 0.48, olhos=(1.32, 1.36), nariz=(1.22, 1.10, 1.20), boca=(1.10, 1.08, 1.05), extra=[mandibula(0.05), queixo(-0.03, 0.05)]),
         pele=pele("m", 0.25, "#d8a67f", rubor=0.28), olho="#3a4a3a", roupas=[camisa("#f0ede4", "#3b4038")], colete=dict(cor=24, faixas=()), **SOCIAL("#4a2c1c", "#3b4038"),
-        cabelo="short01", cabelo_cor="#2a1c14", sobrancelha="eyebrow009", sobrancelha_cor="#241811", sobrancelha_esc=(1.0, 1.2, 1.0), barba=dict(estilo="curta"), barba_cor="#35241a", relogio=True, abre_bracos=6, anims=FALA),
+        cabelo="short01", cabelo_cor="#2a1c14", sobrancelha="eyebrow009", sobrancelha_cor="#241811", sobrancelha_esc=(1.0, 1.2, 1.0), barba=dict(estilo="curta"), barba_cor="#35241a", relogio=True, abre_bracos=6, anims=TRONO),
     "av6": dict(                                                           # cabelo liso
         receita=corpo("f", 0.10, {"asian": 0.8, "caucasian": 0.2}, -0.20, 0.0, head_oval=0.6, chin_triangle=0.2, lr_cheek_bones_incr=0.4, mouth_angles_up=0.4, nose_scale_horiz_decr=0.2),
         car=car(1.66, 1.60, (0.98, 1.02, 1.0), 1.14, 1.04, 0.83, 0.36, olhos=(1.34, 1.36), boca=(1.06, 1.10, 1.05), extra=[queixo(-0.02, 0.03, 0.28)]),
         pele=pele("f", 0.10, "#dfb893", asia=True, rubor=0.26, labios=("#c0404a", 0.60)), olho="#2a1c14", roupas=blusa("#d9363e", calca="#2f2a3a"), **BAIXO("#2b2023", "#2f2a3a"),
-        cabelo="long01", cabelo_cor="#1b1411", contraste_fios=0.75, sobrancelha="eyebrow006", sobrancelha_cor="#17110f", sobrancelha_esc=(1.0, 1.4, 1.0), cilios="eyelashes02", brincos=True, abre_bracos=4, anims=FALA),
+        cabelo="long01", cabelo_cor="#1b1411", contraste_fios=0.75, sobrancelha="eyebrow006", sobrancelha_cor="#17110f", sobrancelha_esc=(1.0, 1.4, 1.0), cilios="eyelashes02", brincos=True, abre_bracos=4, anims=TRONO),
     # ───────── figurantes: enchem as salas, não têm fala ─────────
     "fig_enfermeira": dict(
         receita=corpo("f", 0.30, {"caucasian": 0.6, "african": 0.4}, 0.25, 0.1, head_round=0.4, mouth_scale_horiz_incr=0.3, mouth_angles_up=0.3),

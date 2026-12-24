@@ -244,7 +244,7 @@ const CONVERSAS: ConversationDef[] = [
   ], [
     ["Vou decidir com dados e dizer não quando precisar.", ["feliz", "É o que eu precisava ouvir. Só aviso: “não” custa mais caro que “sim” no curto prazo."], { attrs: { competencia: 1 }, rel: { augusto: 4 } }],
     ["O que o senhor espera do Ministério?", ["serio", "Que a saúde não vire moeda de troca nem a primeira vítima da planilha. O resto a gente negocia."], { rel: { augusto: 2 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("n6-bento-regra", 37, "gabinete-ministro", "bento", "Regra fiscal sem cortar o essencial", [
     ["serio", "Ministro(a), a regra fiscal é como o cinto: aperta, mas não deve cortar a circulação. Há metas, limites e pisos, e todos valem ao mesmo tempo."],
     ["irônico", "Quem diz que a única forma de cumprir a meta é cortar a Saúde provavelmente leu só uma das regras."],
@@ -327,7 +327,7 @@ const CONVERSAS: ConversationDef[] = [
   ], [
     ["Trato os atrasados já e começo a primária em fases.", ["feliz", "Isso eu consigo defender na imprensa e no Tribunal. Pode tocar."], { rel: { augusto: 6 }, attrs: { competencia: 1 } }],
     ["Concentro tudo na oncologia, que rende mais imagem.", ["irônico", "Rende mesmo. Mas a fila volta em dois anos, e aí a conta é minha."], { rel: { augusto: -2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
 
   /* ───── Caso 41 ───── */
   talk("n6-cecilia-surto", 41, "sala-crise", "cecilia", "O estoque diante do surto", [
@@ -359,7 +359,7 @@ const CONVERSAS: ConversationDef[] = [
   ], [
     ["Coalizão se faz com regra clara, não com troca de cargo.", ["serio", "Bonito de dizer. Vamos ver se aprova o orçamento com discurso."], { attrs: { competencia: 1, persuasao: 1 }, rel: { goncalo: -4 } }],
     ["Fechado, mas fica entre nós.", ["feliz", "Sempre soube que o senhor era do ramo."], { rel: { goncalo: 8 }, attrs: { caraDePau: 2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n6-ramiro-orcamento", 42, "plenario", "ramiro", "O relatório do orçamento", [
     ["serio", "Senador Ramiro, relator. Posso apoiar o orçamento da Saúde, desde que saiba o que cada real entrega."],
     ["irônico", "Eu votaria com gosto num orçamento com metas de fila, vacina e atenção primária. Não consigo votar com gosto num orçamento sem nome."],

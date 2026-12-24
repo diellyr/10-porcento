@@ -32,7 +32,7 @@ function People({ loc, p, y = 0 }: { loc: LocationId; p: SceneProps; y?: number 
         const h = LOCATIONS[loc].hotspots.find((x) => x.id === hid);
         if (!h) return null;
         const w = Math.min(h.h * 0.82, 230);
-        return <PersonSpot key={hid} x={h.x + h.w / 2 - w / 2} y={h.y + y} w={w} look={CHARACTERS[cid].look} emo={p.emocoes?.[cid] ?? "neutro"} falando={p.falando === cid} label={CHARACTERS[cid].nome} />;
+        return <PersonSpot key={hid} id={cid} x={h.x + h.w / 2 - w / 2} y={h.y + y} w={w} look={CHARACTERS[cid].look} emo={p.emocoes?.[cid] ?? "neutro"} falando={p.falando === cid} label={CHARACTERS[cid].nome} />;
       })}
     </g>
   );

@@ -72,13 +72,13 @@ def oculos(ex, p, C, k, cfg, so_cab):
     v, f = A.tubo(np.stack([t * xi * 1.02, y + (1 - t ** 2) * 0.05 * k, z0 + (zb - z0) * (1 - t ** 2)], 1), esp * 0.9, 6, False); ex.por("armacao", v, f, pesos(len(v)))
 
 
-def monoculo(ex, p, C, k, so_cab, wr, vr):
-    """Monóculo dourado preso entre a sobrancelha e a bochecha do olho esquerdo, com cordão até a lapela (o Barão)."""
+def monoculo(ex, p, C, k, so_cab, wr, vr, sorrindo):
+    """Monóculo dourado preso entre a sobrancelha e a bochecha do olho esquerdo, com cordão até a lapela (o Barão). O cordão passa à frente da bochecha também no sorriso."""
     from scipy.spatial import cKDTree
     rosto = [f for f, g in zip(C.f, C.g) if g == "body" and C.W[f, C.ossos.index("head")].min() > 0.4]; bv = bvh(p[:13380], rosto); e = p[C.grupo["helper-l-eye"]]; o = (e.min(0) + e.max(0)) / 2; R = 0.235 * k; P = lambda m: np.repeat(so_cab, m, 0); ct = contorno("redondo", 44) * R; X, Y = o[0] + ct[:, 0], o[1] - 0.01 * k + ct[:, 1]
     hz = np.array([(lambda h: o[2] if h is None else h[2])(raio(bv, (x, y, 0), (0, 0, 1))) for x, y in zip(X, Y)]); pl = np.linalg.lstsq(np.stack([X, Y, np.ones(44)], 1), hz, rcond=None)[0]; Z = pl[0] * X + pl[1] * Y + pl[2]; Z += max((hz - Z).max(), 0) * 0.75 + 0.02 * k; pts = np.stack([X, Y, np.maximum(Z, hz + 0.012 * k)], 1); v, f = A.tubo(pts, 0.030 * k, 8); ex.por("ouro", v, f, P(len(v))); c = pts.mean(0); v = np.concatenate([pts, [c]]); ex.por("lente", v, [[i, (i + 1) % 44, 44] for i in range(44)], P(45))
     a = pts[np.argmin(np.abs(np.degrees(np.arctan2(ct[:, 1], ct[:, 0])) + 25))]; b = np.array([0.95 * k / 1.5, p[C.grupo["joint-neck"]].mean(0)[1] - 0.95, 0]); i = np.argmin(np.linalg.norm(vr[:, :2] - b[:2], axis=1) - vr[:, 2] * 0.5); b = vr[i] + [0, 0, 0.05]; t = np.linspace(0, 1, 26); h = a + (b - a) * t[:, None]; h[:, 0] += np.sin(t * math.pi) * 0.30 * k; h[:, 1] -= np.sin(t * math.pi) * 0.12 * k
-    fz = np.array([(lambda q: -9 if q is None else q[2])(raio(bv, (x, y, 0), (0, 0, 1))) for x, y in h[:, :2]]); h[:, 2] = np.maximum(gaussian_filter1d(np.maximum(h[:, 2], fz + 0.03 * k), 1.5, mode="nearest"), fz + 0.02 * k); v, f = A.tubo(h, 0.012 * k, 5, False); w = np.repeat(so_cab, len(v), 0); wp = wr[cKDTree(vr).query(b)[1]]; s = np.repeat(H.suave(t, 0.35, 0.95), 5)[:, None]; ex.por("ouro", v, f, w * (1 - s) + wp[None] * s)
+    fz = np.max([[(lambda q: -9 if q is None else q[2])(raio(b_, (x, y, 0), (0, 0, 1))) for x, y in h[:, :2]] for b_ in (bv, bvh(sorrindo[:13380], rosto))], axis=0); h[:, 2] = np.maximum(gaussian_filter1d(np.maximum(h[:, 2], fz + 0.03 * k), 1.5, mode="nearest"), fz + 0.02 * k); v, f = A.tubo(h, 0.012 * k, 5, False); w = np.repeat(so_cab, len(v), 0); wp = wr[cKDTree(vr).query(b)[1]]; s = np.repeat(H.suave(t, 0.35, 0.95), 5)[:, None]; ex.por("ouro", v, f, w * (1 - s) + wp[None] * s)
 
 
 # ───────────────────────── cabelo e cabeça ─────────────────────────

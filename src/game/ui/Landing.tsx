@@ -63,7 +63,7 @@ export function Landing() {
         <h2 id="h-elenco" className="text-center text-3xl font-bold sm:text-5xl">Quem você vai encontrar</h2>
         <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {(["joana", "celia", "guardiao", "toninho", "juninho", "roberto", "ana", "bento", "cornelio"] as const).map((id) => { const c = CHARACTERS[id]; return (
-            <li key={id} className="g-card overflow-hidden text-center"><div className="aspect-square" style={{ background: `linear-gradient(#fff, ${c.cor}33)` }}><Portrait look={c.look} enquadramento="rosto" emocao="feliz" title={c.nome} className="h-full w-full" /></div><p className="px-2 pb-2 pt-1 text-sm font-bold leading-tight">{c.nome}<span className="block text-xs font-normal text-[color:var(--g-ink3)]">{c.papel}</span></p></li>
+            <li key={id} className="g-card overflow-hidden text-center"><div className="aspect-square" style={{ background: `linear-gradient(#fff, ${c.cor}33)` }}><Portrait id={id} look={c.look} enquadramento="rosto" emocao="feliz" title={c.nome} className="h-full w-full" /></div><p className="px-2 pb-2 pt-1 text-sm font-bold leading-tight">{c.nome}<span className="block text-xs font-normal text-[color:var(--g-ink3)]">{c.papel}</span></p></li>
           ); })}
           <li className="g-card grid place-items-center p-3 text-center"><Link href="/elenco" className="g-btn sm">Ver o elenco completo →</Link></li>
         </ul>

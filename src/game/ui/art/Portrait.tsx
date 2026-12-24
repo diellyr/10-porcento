@@ -1,12 +1,15 @@
 "use client";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Look } from "@/game/content/types";
 import type { Emotion } from "@/game/engine/types";
 import { darken, lighten, lipColor, mix } from "./color";
 
 import { EXPR } from "./expr";
+import { retratoDe } from "./retratos";
 
 export interface PortraitProps {
+  /** personagem do elenco (ou avatar): usa o retrato feito a partir do modelo 3D; sem ele, o desenho vetorial */
+  id?: string;
   look: Look;
   emocao?: Emotion;
   falando?: boolean;
@@ -20,7 +23,28 @@ export interface PortraitProps {
   x?: number; y?: number; width?: number | string; height?: number | string;
 }
 
-export function Portrait({ look, emocao = "neutro", falando = false, enquadramento = "busto", className, title, olhar = 0, x, y, width, height }: PortraitProps) {
+/** Retrato de um personagem: a imagem do modelo 3D quando existe; o desenho vetorial quando não existe ou não carregou. */
+export function Portrait(p: PortraitProps) {
+  const [falhou, setFalhou] = useState(false), r = falhou ? null : retratoDe(p.id, p.emocao ?? "neutro");
+  return r ? <Foto {...p} {...r} aoFalhar={() => setFalhou(true)} /> : <Desenho {...p} />;
+}
+
+/** Mesma janela do desenho (200 × 250), para valer em qualquer lugar onde o desenho valia — inclusive dentro de outro SVG. */
+function Foto({ imagem, fala, falando, enquadramento, className, title, x, y, width, height, aoFalhar }: PortraitProps & { imagem: string; fala: string | null; aoFalhar: () => void }) {
+  const ref = useRef<SVGSVGElement>(null), solta = x === undefined && y === undefined, [perto, setPerto] = useState(!solta);
+  useEffect(() => {   // cartões fora da tela só baixam a imagem quando estão para aparecer
+    if (perto || !ref.current) return; if (typeof IntersectionObserver === "undefined") { setPerto(true); return; }
+    const o = new IntersectionObserver((l) => { if (l.some((i) => i.isIntersecting)) { setPerto(true); o.disconnect(); } }, { rootMargin: "300px" }); o.observe(ref.current); return () => o.disconnect();
+  }, [perto]);
+  return (
+    <svg ref={ref} viewBox={enquadramento === "rosto" ? "34 28 132 140" : "0 0 200 250"} className={className} x={x} y={y} width={width} height={height} role={title ? "img" : "presentation"} aria-label={title} aria-hidden={title ? undefined : true} focusable="false" preserveAspectRatio="xMidYMax meet">
+      {perto && <image href={imagem} width={200} height={250} onError={aoFalhar} />}
+      {perto && falando && fala && <image href={fala} width={200} height={250} className="g-foto-fala" />}
+    </svg>
+  );
+}
+
+function Desenho({ look, emocao = "neutro", falando = false, enquadramento = "busto", className, title, olhar = 0, x, y, width, height }: PortraitProps) {
   const uid = useId().replace(/:/g, "");
   const e = EXPR[emocao];
   const skin = look.pele, shade = look.peleSombra;

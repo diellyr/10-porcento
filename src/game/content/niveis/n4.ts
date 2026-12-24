@@ -251,7 +251,7 @@ const conversas: ConversationDef[] = [
   ], [
     ["Pelos dados de cada região. Depois eu escuto os deputados.", ["feliz", "Era o que eu esperava. Rita tem o painel de regiões; o Deputado Cornélio já deixou um ofício na Assembleia."], { attrs: { competencia: 1 }, rel: { teodoro: 4 } }],
     ["Prefiro ouvir os deputados antes de olhar os números.", ["irônico", "Ouvir é bom. Só lembre que o mapa é de todos, não só de quem liga."], { rel: { teodoro: 1 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("n4-rita-regioes", 25, "painel-regioes", "rita", "As cinco regiões de saúde", [
     ["serio", "Rita Campos, agora na regulação estadual. Montei este painel: leitos por 10 mil habitantes e a origem de quem opera longe de casa."],
     ["preocupado", "A Metropolitana tem leitos de sobra. Vale e Sertão têm poucos, e a maior parte de quem precisa de cirurgia viaja mais de 150 km."],
@@ -349,7 +349,7 @@ const conversas: ConversationDef[] = [
   ], [
     ["Dá: chamamento público rápido, metas e fiscalização.", ["feliz", "Então faça. Eu assumo o prazo e você assume as metas."], { attrs: { competencia: 1 }, rel: { teodoro: 4 } }],
     ["O Instituto já resolve, sem chamamento.", ["irônico", "Rápido, sim. Bem feito, a gente vê depois."], { rel: { teodoro: 1 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n4-bento-metas", 29, "tribunal", "bento", "Metas que se pode medir", [
     ["serio", "Uma parceria vale o que valem suas metas e quem as fiscaliza. Meta de volume é fácil de cumprir e não diz se o paciente foi bem atendido."],
     ["triste", "O risco é a captura: a parceria passa a servir a quem a executa, não a quem precisa dela."],
@@ -365,7 +365,7 @@ const conversas: ConversationDef[] = [
   ], [
     ["Vou responder ponto a ponto, com documentos.", ["feliz", "É assim que se trabalha. Se algo falhou, diga o que foi corrigido e quando."], { attrs: { competencia: 1, confianca: 1 }, rel: { iara: 5 } }],
     ["Posso pedir prorrogação do prazo?", ["serio", "Pode, com justificativa. Prorrogar sem motivo é mensagem demais para pouca resposta."]],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n4-celia-assembleia", 30, "assembleia", "celia", "A plateia da Assembleia", [
     ["serio", "Secretário(a), Célia, conselheira de saúde. Vim assistir à sessão. Na galeria tem gente que viajou três horas para ouvir."],
     ["triste", "Quando a gente pergunta, as respostas costumam ser cheias de gráfico e vazias de explicação."],
@@ -379,7 +379,7 @@ const conversas: ConversationDef[] = [
   ], [
     ["Vou apresentar resultados, falhas e plano de correção.", ["feliz", "Então vá. E leve o relatório consigo."], { attrs: { confianca: 1 }, rel: { teodoro: 5 } }],
     ["Prefiro deixar a assessoria responder.", ["irônico", "Assessoria não vota nem assina por você. Pense."], { rel: { teodoro: -1 } }],
-  ], { apresentacao: "3d" }),
+  ]),
 ];
 
 /* ───────────────────────────── Decisões ───────────────────────────── */

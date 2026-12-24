@@ -212,13 +212,14 @@ def globo(centro, raio, frente, n=28):
     grande = th * (1 + 0.42 * np.exp(-(th / 0.75) ** 2)); return pos(th), pos(np.minimum(grande, math.pi)), uv, faces
 
 
-def construir(nome, tmp, com_anim=True):
+def construir(nome, tmp, com_anim=True, base=None):
+    """Monta o personagem na cena do Blender. Com `base` (dicionário), só veste o corpo e devolve nele o que `mao.py` precisa."""
     import bpy
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     C = H.corpo(); cfg = ficha(nome); rec, car = cfg["receita"], cfg["car"]; N = nome.capitalize()
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
-    p = H.forma(rec, car); EX = {k: (H.forma(rec, car, u) if u else p) for k, u in EXPR.items()}
+    p0 = H.forma(rec, car); p = H.arrumar(p0, p0); EX = {k: (H.arrumar(p0, H.forma(rec, car, u)) if u else p) for k, u in EXPR.items()}
     roupas = [vestir(r, p, C, i, tmp) for i, r in enumerate(cfg["roupas"])]; sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
     B = lambda q: H.para_blender(q, chao)
     # ── pele visível (o que a roupa cobre sai da malha)
@@ -226,6 +227,8 @@ def construir(nome, tmp, com_anim=True):
     if nome not in BONECOS and roupas:
         fora |= pele_coberta(p, C, roupas)
     vis = [i for i, g in enumerate(C.g) if g == "body" and not all(k in fora for k in C.f[i])]; k_ = np.ptp(p[:13380, 1]) / 14.6
+    if base is not None:
+        base.update(C=C, p=p, vis=vis, roupas=roupas, cfg=cfg); return None, []
     ih = C.ossos.index("head"); rosto = [i for i in vis if C.W[C.f[i], ih].max() > 0.02 or C.W[C.f[i], C.ossos.index("neck_01")].max() > 0.3]; resto = [i for i in vis if i not in set(rosto)]
     pc = cfg["pele"]; meu = isinstance(cfg.get("cabelo"), dict); cab_arq = None if meu or not cfg.get("cabelo") else SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo"; meu = K.Cabelo(escala=k_ * car["cabeca"], **cfg["cabelo"]) if meu else None; hc = meu or (H.Peca(cab_arq) if cab_arq else None)
     if hc is not None:                                                     # pontos do cabelo na cabeça neutra (vértices e centros das faces)
@@ -277,7 +280,7 @@ def construir(nome, tmp, com_anim=True):
         partes.append(H.malha(f"Cifrao_{N}", B(va), fc, None, None, [mc], pesos=np.repeat(so_cab, len(va), 0), ossos=OS, morfos={"cifrao": B(vb)}))
     # ── dentes, língua, sobrancelhas e cabelo
     for (rot, arq, tex, lado, rug, alfa, tinta) in (("Dentes", SYS / "teeth/teeth_base/teeth_base.mhclo", SYS / "teeth/teeth_base/teeth.png", 512, 0.18, False, None),
-                                                    ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.42, False, (0.52, 0.15, 0.17)),
+                                                    ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.85, False, (0.52, 0.15, 0.17)),
                                                     ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
                                                     *([("Cabelo", cab_arq, "propria" if meu else "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
                                                     *([("Cilios", SYS / f"eyelashes/{cfg['cilios']}/{cfg['cilios']}.mhclo", "auto", 256, 0.6, True, "#0d0908")] if cfg.get("cilios") else []),
@@ -386,18 +389,20 @@ def construir(nome, tmp, com_anim=True):
     if cfg.get("oculos") and "forma" in cfg["oculos"]:
         Q.oculos(ex, p, C, kc, cfg["oculos"], so_cab)
     if cfg.get("monoculo"):
-        Q.monoculo(ex, p, C, kc, so_cab, wr, vr)
+        Q.monoculo(ex, p, C, kc, so_cab, wr, vr, EX["sorriso"])
     if cfg.get("coque") is not None:
         Q.coque(ex, p, C, kc, so_cab, **cfg["coque"])
     if cfg.get("capacete") is not None:
         Q.capacete(ex, p, C, kc, so_cab, cfg["capacete"])
     if cfg.get("fone") is not None:
         Q.fone(ex, p, C, kc, so_cab, cfg["fone"])
+    def volta(osso, ini, fim, onde):                                       # centro e raio do dedo (ou punho) naquele corte: o osso não passa pelo meio da carne
+        a, b = J[ini][0], J[fim][0]; L = np.linalg.norm(b - a); n = (b - a) / L; q = p[(sum(C.peso(o) for o in osso) > 0.6) & (np.arange(len(p)) < 13380)] - a; t = q @ n / L; q = (q - np.outer(q @ n, n))[np.abs(t - onde) < 0.2]
+        m = (q.min(0) + q.max(0)) / 2; return a + n * L * onde + m, n, np.percentile(np.linalg.norm(q - m, axis=1), 85)
     if cfg.get("anel"):
-        a, b = J["ring_01_r"][0], J["ring_02_r"][0]; n = b - a; c = a + n * 0.45; dd = p[(C.peso("ring_01_r") > 0.85) & (np.arange(len(p)) < 13380)]; q = dd - c; q = q - np.outer(q @ (n / np.linalg.norm(n)), n / np.linalg.norm(n)); R = np.percentile(np.linalg.norm(q, axis=1), 80)
-        v, f = A.aro(c, n, R * 1.06, R * 0.24); ex.por("ouro", v, f, ex.rigido("ring_01_r", len(v)))
+        c, n, R = volta(["ring_01_r"], "ring_01_r", "ring_02_r", 0.45); v, f = A.aro(c, n, R * 1.03, R * 0.26); ex.por("ouro", v, f, ex.rigido("ring_01_r", len(v)))
     if cfg.get("relogio"):
-        a, b = J["lowerarm_l"][0], J["hand_l"][0]; n = (b - a) / np.linalg.norm(b - a); c = b - n * 0.10; dd = p[(C.peso("hand_l") > 0.3) & (C.peso("lowerarm_l") > 0.3) & (np.arange(len(p)) < 13380)]; q = dd - c; q = q - np.outer(q @ n, n); R = np.percentile(np.linalg.norm(q, axis=1), 85)
+        a, b = J["lowerarm_l"][0], J["hand_l"][0]; L = np.linalg.norm(b - a); c, n, R = volta(["lowerarm_l", "hand_l"], "lowerarm_l", "hand_l", 1 - 0.10 / L)
         v, f = A.aro(c, n, R * 1.08, R * 0.16, 28); ex.por("ouro", v, f, ex.rigido("hand_l", len(v)))
     if cfg.get("cachos"):
         A.cachos(ex, p, C, k_ * car["cabeca"], so_cab=so_cab, **cfg["cachos"])

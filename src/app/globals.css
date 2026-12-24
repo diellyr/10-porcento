@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* "lado:" = há largura para pôr o personagem ao lado da fala: computador ou celular deitado. */
+@custom-variant lado {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 560px) {
+    @slot;
+  }
+}
+
 /* ───────── Design tokens — Brasil Fiscal ─────────
    Superfícies neutras + uma cor primária marcante (azul "Brasil") + acento amarelo usado só no logotipo.
    Cores semânticas de gráfico: receita (verde-azulado), despesa (azul), dívida (violeta), alerta (âmbar). */

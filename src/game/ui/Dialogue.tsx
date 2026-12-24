@@ -15,18 +15,18 @@ import { useGame } from "./store";
 
 const FaceScene = dynamic(() => import("./three/FaceScene"), { ssr: false });
 
-/** Retrato da fala: busto 3D animado nas conversas importantes (quando o aparelho suporta); retrato 2D expressivo nas demais. */
-export function Speaker({ who, emo, falando, tres, className = "" }: { who: CharId; emo: Emotion; falando: boolean; tres: boolean; className?: string }) {
+/** Retrato da fala: busto 3D animado; enquanto ele carrega (ou em aparelhos sem fôlego para 3D), a imagem do mesmo personagem. */
+export function Speaker({ who, emo, falando, className = "" }: { who: CharId; emo: Emotion; falando: boolean; className?: string }) {
   const { settings } = useGame();
   const [q, setQ] = useState<ReturnType<typeof qualidadeFinal> | null>(null);
   const [falhou, setFalhou] = useState(false);
+  const [pronto, setPronto] = useState<CharId | null>(null);
   useEffect(() => { setQ(qualidadeFinal(settings.qualidade3d)); }, [settings.qualidade3d]);
-  const c = CHARACTERS[who];
-  const use3d = tres && q && q !== "2d" && !falhou;
+  const c = CHARACTERS[who], use3d = (q === "alta" || q === "media") && !falhou, no3d = use3d && pronto === who;
   return (
-    <div className={`relative ${className}`} data-modo={use3d ? "3d" : "2d"}>
-      {use3d ? <FaceScene look={c.look} emocao={emo} falando={falando} qualidade={q as "alta" | "media" | "baixa"} reduzir={settings.reduzirMovimento} nivel={() => audio.level()} onFail={() => setFalhou(true)} nome={c.nome} />
-        : <Portrait look={c.look} emocao={emo} falando={falando} title={`${c.nome}, ${emo}`} className="h-full w-full" />}
+    <div className={`relative ${className}`} data-modo={no3d ? "3d" : "2d"}>
+      <div className="absolute inset-0" aria-hidden={no3d} style={{ visibility: no3d ? "hidden" : "visible", transition: no3d ? "visibility 0s .3s" : undefined }}><Portrait id={who} look={c.look} emocao={emo} falando={falando} title={`${c.nome}, ${emo}`} className="h-full w-full" /></div>
+      {use3d && <div className="absolute inset-0 transition-opacity duration-300" aria-hidden={!no3d} style={{ opacity: no3d ? 1 : 0 }}><FaceScene key={who} id={who} nome={c.nome} emocao={emo} falando={falando} qualidade={q} reduzir={settings.reduzirMovimento} nivel={() => audio.level()} onPronto={() => setPronto(who)} onFail={() => setFalhou(true)} /></div>}
     </div>
   );
 }
@@ -56,6 +56,12 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
   const { shown, done, finish } = useTypewriter(text, settings.reduzirMovimento, `${conv.id}.${key}`);
   const char = CHARACTERS[node.who];
 
+  // os outros rostos da conversa já vêm baixando enquanto o primeiro fala
+  useEffect(() => {
+    const q = qualidadeFinal(settings.qualidade3d); if (q !== "alta" && q !== "media") return;
+    void import("./three/elenco3d").then((m) => { for (const id of new Set(Object.values(conv.nodes).map((n) => n.who))) m.carregarElenco(id, "busto").catch(() => undefined); }).catch(() => undefined);
+  }, [conv, settings.qualidade3d]);
+
   const falar = useCallback(async () => {
     audio.unlock();
     const h = await audio.speak({ id: `${conv.id}.${key}`, texto: text, voz: char.voz, personagem: char.id });
@@ -71,14 +77,14 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
   };
   const choose = (id: string, label: string, next: string) => { audio.sfx("pick"); setPicked((p) => [...p, id]); setEco(label); setKey(next); };
 
-  const tres = conv.apresentacao === "3d" && conv.who === node.who;
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-gradient-to-t from-[#1b2340]/70 via-[#1b2340]/20 to-transparent" role="dialog" aria-modal="true" aria-label={`Conversa: ${conv.titulo}`}>
-      <div className="pointer-events-none absolute inset-x-0 top-[3%] flex justify-center sm:justify-start sm:pl-[8%]">
-        <div className="g-slide h-[min(66dvh,600px)] w-[min(86vw,470px)]" style={{ WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent 98%)", maskImage: "linear-gradient(to bottom, #000 78%, transparent 98%)" }}><Speaker who={node.who} emo={node.emo} falando={falando} tres={tres} className="h-full w-full" /></div>
+    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-gradient-to-t from-[#1b2340]/80 via-[#1b2340]/45 to-[#1b2340]/25" role="dialog" aria-modal="true" aria-label={`Conversa: ${conv.titulo}`}>
+      {/* tela em pé: o personagem fica atrás do cartão da fala e ocupa o que sobra; tela larga ou celular deitado ("lado:"): à esquerda, apoiado na base */}
+      <div className="pointer-events-none -mb-12 flex min-h-0 flex-1 items-end justify-center pt-[3dvh] lado:absolute lado:bottom-0 lado:left-[max(-3rem,calc(50%-41rem))] lado:mb-0 lado:block lado:h-[min(88dvh,820px)] lado:pt-0">
+        <div className="g-slide aspect-[4/5] h-full max-h-[600px] max-w-[96vw] lado:max-h-none lado:max-w-none"><Speaker who={node.who} emo={node.emo} falando={falando} className="h-full w-full" /></div>
       </div>
-      <div className="relative z-10 mx-auto w-full max-w-4xl p-2 sm:p-4">
-        <div className="g-card g-pop relative p-4 sm:ml-[22%] sm:p-5" style={{ borderColor: char.cor }}>
+      <div className="relative z-10 mx-auto max-h-dvh w-full max-w-4xl overflow-y-auto p-2 pt-6 sm:p-4 sm:pt-6">
+        <div className="g-card g-pop relative p-4 sm:p-5 lado:ml-[22%]" style={{ borderColor: char.cor }}>
           <div className="absolute -top-4 left-4 rounded-xl px-3 py-1 text-base font-extrabold shadow" style={{ color: onColor(char.cor), background: char.cor, fontFamily: "var(--g-display)" }}>{char.nome}</div>
           {eco && <p className="mb-2 mt-1 rounded-xl bg-[#eef2fe] px-3 py-1.5 text-sm font-semibold text-[color:var(--g-blue-d)]">Você: “{eco}”</p>}
           <p className="mt-2 min-h-[4.5rem] text-lg leading-relaxed" aria-live="polite" onClick={finish}>{shown}<span className="sr-only">{text.slice(shown.length)}</span></p>
@@ -124,7 +130,7 @@ export function Negotiation({ negId, conv, onClose }: { negId: string; conv: Con
   return (
     <Modal title="Convença o Guardião do Cofre" onClose={onClose} wide footer={feito ? <button className="g-btn orange" onClick={onClose}>Continuar</button> : <><button className="g-btn ghost" onClick={onClose}>Deixar para depois</button><button className="g-btn orange" onClick={enviar} disabled={texto.trim().length < 25}>Argumentar</button></>}>
       <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
-        <div className="h-48 sm:h-60"><Speaker who={conv.who} emo={nivel === "forte" ? "feliz" : nivel === "fraca" ? "irritado" : "irônico"} falando={false} tres={false} className="h-full w-full" /></div>
+        <div className="h-48 sm:h-60"><Speaker who={conv.who} emo={nivel === "forte" ? "feliz" : nivel === "fraca" ? "irritado" : "irônico"} falando={false} className="h-full w-full" /></div>
         <div>
           <p className="text-[color:var(--g-ink2)]">{txt(neg.pedido, ctx)}</p>
           <h3 className="mt-3 text-sm font-extrabold uppercase tracking-wide text-[color:var(--g-ink3)]">Rubrica de avaliação (visível)</h3>

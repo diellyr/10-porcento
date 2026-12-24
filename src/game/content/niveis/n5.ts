@@ -268,7 +268,7 @@ const CONVERSAS: ConversationDef[] = [
   ], [
     ["Antes do nome, quero saber qual problema o programa resolve.", ["feliz", "É a pergunta certa. O painel da sala de programas tem o diagnóstico. E o Professor Bento já está por lá, de caneta na mão."], { attrs: { competencia: 1 }, rel: { cecilia: 4 } }],
     ["Um senador relator merece atenção. Como falo com ele?", ["serio", "Com educação, dados e sem prometer o que o programa ainda não pode medir. Ele está na Comissão de Saúde, de bom humor e de pressa."], { rel: { cecilia: 2 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("n5-bento-linhabase", 31, "sala-programas", "bento", "Linha de base, meta e indicador", [
     ["serio", "Vim ver como a Agência desenha programas. Resumo: todo programa responde a quatro perguntas. Para quem? De onde partimos? Aonde queremos chegar? Como vamos medir?"],
     ["irônico", "Programa sem resposta é só um nome numa portaria."],
@@ -404,7 +404,7 @@ const CONVERSAS: ConversationDef[] = [
   ], [
     ["Vou notificar o responsável e analisar os documentos que ele trouxer.", ["feliz", "É o roteiro certo: notificar, receber a defesa, analisar, decidir com fundamentação."], { rel: { iara: 6 }, attrs: { confianca: 1 } }],
     ["E se ele não responder?", ["serio", "Aí a revelia não elimina o dever de provar o dano, mas o processo segue. O silêncio, porém, pesa contra quem silenciou."], { rel: { iara: 2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n5-celia-encerramento", 36, "comissao-congresso", "celia", "A conta fecha", [
     ["serio", "Diretor(a), Dona Célia. Sigo acompanhando de longe: do posto do bairro até a Agência, e o que eu quero saber é simples. O dinheiro que saiu chegou? E, se não chegou, alguém explicou?"],
     ["feliz", "Vejo que a Agência está fazendo as duas coisas: repassar e cobrar a prestação de contas. Isso dá confiança."],

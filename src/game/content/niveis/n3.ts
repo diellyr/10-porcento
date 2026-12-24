@@ -230,7 +230,7 @@ const conversas = [
   ], [
     ["Vou olhar o contrato e os números antes.", ["feliz", "Música para os meus ouvidos. O painel e a pasta de contratos estão aqui na sala. O Guardião cuida do caixa e o Prefeito Osvaldo está na cidade dele."], { attrs: { competencia: 1 }, rel: { sonia: 4 } }],
     ["Qual a posição de cada município?", ["serio", "Oito municípios, oito prioridades e uma única mesa. Em consórcio, conversar bastante é uma obrigação, não um defeito."], { rel: { sonia: 2 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("n3-guardiao-rateio", 19, "consorcio", "guardiao", "O caixa do Consórcio", [
     ["serio", "Sou o tesoureiro do Consórcio. Com Pedra Alta atrasada, o caixa já está apertado: pago os fornecedores em dia ou pago a folha — os dois, não."],
     ["preocupado", "Se eu cobrir o buraco com o rateio dos outros, estou fazendo um empréstimo que ninguém autorizou."],
@@ -299,7 +299,7 @@ const conversas = [
   ], [
     ["Metas e indicadores protegem o hospital também.", ["serio", "Se vierem metas realistas e apoio, eu aceito. Só não quero meta feita no escuro."], { rel: { heitor: 2 }, attrs: { persuasao: 1 } }],
     ["Prorrogo como está, para não parar o hospital.", ["feliz", "O senhor é prático! O hospital não para e eu agradeço."], { rel: { heitor: 6 }, attrs: { caraDePau: 1 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n3-ana-metas", 22, "hospregional", "ana", "O que o contrato cumpriu", [
     ["serio", "Ana, da Controladoria. Conferi os relatórios trimestrais: dois de quatro chegaram no prazo, e nenhum trouxe o custo por leito."],
     ["preocupado", "Pagar parcela fixa sem medir resultado é pagar pela intenção. Se prorrogar sem metas, eu assino o parecer com ressalva."],
@@ -352,7 +352,7 @@ const conversas = [
   ], [
     ["Vamos publicar tudo no portal do Consórcio.", ["feliz", "Aí o Consórcio deixa de ser a ‘administração do mistério’. Eu preparo as atas."], { rel: { sonia: 5 }, attrs: { confianca: 1 } }],
     ["Basta apresentar na CIR.", ["serio", "A CIR é ótima, mas quem usa o serviço não está na CIR."], { rel: { sonia: 0 } }],
-  ], { apresentacao: "3d" }),
+  ]),
 ];
 
 /* ═════════════════════════ Decisões ═════════════════════════ */

@@ -10,7 +10,7 @@ import { NIVEIS_LISTA } from "./niveis";
 export const CONVERSATIONS_N1: ConversationDef[] = [
   /* ───── Caso 1 ───── */
   {
-    id: "abertura", caso: 1, location: "recepcao", who: "celia", titulo: "A fila e a bombinha", apresentacao: "3d", auto: true, start: "a1",
+    id: "abertura", caso: 1, location: "recepcao", who: "celia", titulo: "A fila e a bombinha", auto: true, start: "a1",
     nodes: {
       a1: n("celia", "serio", "Bom dia, administrador(a). Eu sou a Célia, do conselho de saúde do bairro. Estou aqui desde as cinco da manhã.", "a2"),
       a2: n("celia", "triste", "Esta é a Rosângela e o Davi, de seis anos. A bombinha de asma dele acabou ontem. A farmácia disse que “não tem previsão”.", "a3"),
@@ -27,7 +27,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
     },
   },
   {
-    id: "joana-estoque", caso: 1, location: "enfermagem", who: "joana", titulo: "O que a enfermagem enxerga", apresentacao: "2d", start: "j1",
+    id: "joana-estoque", caso: 1, location: "enfermagem", who: "joana", titulo: "O que a enfermagem enxerga", start: "j1",
     nodes: {
       j1: n("joana", "preocupado", "Vou ser direta: semana passada pegamos salbutamol emprestado da UPA vizinha por mensagem de celular. De novo.", "j2"),
       j2: n("joana", "serio", "A gente trabalha no improviso. Falta uma coisa, sobra outra, e ninguém sabe o que tem antes de acabar.", undefined, {
@@ -42,7 +42,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
     },
   },
   {
-    id: "toninho-estoque", caso: 1, location: "administracao", who: "toninho", titulo: "O atalho do Toninho", apresentacao: "2d", start: "t1",
+    id: "toninho-estoque", caso: 1, location: "administracao", who: "toninho", titulo: "O atalho do Toninho", start: "t1",
     nodes: {
       t1: n("toninho", "feliz", "Chefe! Já ouvi falar de você. Bem-vindo! Aqui tudo se resolve com um telefonema.", "t2"),
       t2: n("toninho", "feliz", "Estoque? Sempre foi assim, relaxa. Falta um, sobra outro, é a vida. Eu conheço uma empresa que entrega em 48 horas: a Aurora. Sem burocracia!", undefined, {
@@ -61,7 +61,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 2 ───── */
   {
-    id: "celia-fila", caso: 2, location: "recepcao", who: "celia", titulo: "A fila da madrugada", apresentacao: "2d", start: "c1",
+    id: "celia-fila", caso: 2, location: "recepcao", who: "celia", titulo: "A fila da madrugada", start: "c1",
     nodes: {
       c1: n("celia", "serio", "Voltei. A fila da madrugada é a pior. Minha vizinha esperou quase quatro horas com o filho com febre.", "c2"),
       c2: n("celia", "irônico", "O povo reclama que falta médico. Eu acho que tem médico; o que falta é alguém arrumando a bagunça.", undefined, {
@@ -76,7 +76,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
     },
   },
   {
-    id: "juninho-consultoria", caso: 2, location: "administracao", who: "juninho", titulo: "“Hospital 4.0”", apresentacao: "2d", start: "j1",
+    id: "juninho-consultoria", caso: 2, location: "administracao", who: "juninho", titulo: "“Hospital 4.0”", start: "j1",
     nodes: {
       j1: n("juninho", "feliz", "Primão! Montei um deck, tem até gráfico em 3D! “Hospital 4.0”: disrupção, sinergia, fila zero!", "j2"),
       j2: n("juninho", "feliz", "É coisa de profissional, tá? Diagnóstico em 60 dias. Pra família, faço preço de amigo.", undefined, {
@@ -95,7 +95,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 3 ───── */
   {
-    id: "roberto-contratos", caso: 3, location: "administracao", who: "roberto", titulo: "Conferir antes de assinar", apresentacao: "2d", start: "r1",
+    id: "roberto-contratos", caso: 3, location: "administracao", who: "roberto", titulo: "Conferir antes de assinar", start: "r1",
     nodes: {
       r1: n("roberto", "neutro", "Bom dia. Roberto, dos Contratos. Trouxe as três propostas e um conselho: vamos conferir antes de assinar.", "r2"),
       r2: n("roberto", "serio", "Preço de aquisição é só o primeiro boleto. Tem manutenção, peça, treinamento, insumo. Eu chamo de “custo de vida” do equipamento.", undefined, {
@@ -112,7 +112,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 4 ───── */
   {
-    id: "guardiao-corte", caso: 4, location: "cofre", who: "guardiao", titulo: "O Guardião e o corte linear", apresentacao: "3d", start: "g1", negociacao: "neg-corte",
+    id: "guardiao-corte", caso: 4, location: "cofre", who: "guardiao", titulo: "O Guardião e o corte linear", start: "g1", negociacao: "neg-corte",
     nodes: {
       g1: n("guardiao", "irônico", "Ah, o novo administrador. Veio buscar dinheiro, imagino. Todo mundo vem. Ninguém vem devolver.", "g2"),
       g2: n("guardiao", "irônico", "A Secretaria mandou um corte linear de dez por cento. Eu chamo de “régua de alfaiate cego”: corta tudo parelho, inclusive o braço.", "g3"),
@@ -130,7 +130,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 5 ───── */
   {
-    id: "cornelio-inauguracao", caso: 5, location: "patio", who: "cornelio", titulo: "A faixa de inauguração", apresentacao: "2d", start: "c1",
+    id: "cornelio-inauguracao", caso: 5, location: "patio", who: "cornelio", titulo: "A faixa de inauguração", start: "c1",
     nodes: {
       c1: n("cornelio", "feliz", "Meu povo! Que prazer! A sala nova ficou LINDA, não é? Sábado a gente inaugura. Vem imprensa, vem rádio, vem todo mundo!", "c2"),
       c2: n("cornelio", "feliz", "Eu sei que falta um detalhezinho ou outro, mas o povo quer ver obra pronta! Faixa pendurada, discurso preparado.", undefined, {
@@ -149,7 +149,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 6 ───── */
   {
-    id: "roberto-entrega", caso: 6, location: "farmacia", who: "roberto", titulo: "A carga chegou", apresentacao: "2d", start: "r1",
+    id: "roberto-entrega", caso: 6, location: "farmacia", who: "roberto", titulo: "A carga chegou", start: "r1",
     nodes: {
       r1: n("roberto", "neutro", "A carga chegou. O motorista quer assinatura e ir embora; o fornecedor já ligou três vezes pedindo o pagamento.", "r2"),
       r2: n("roberto", "serio", "Minha função é conferir. A sua é decidir o que fazer com o que eu conferi.", undefined, {
@@ -166,7 +166,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 7 ───── */
   {
-    id: "ana-auditoria", caso: 7, location: "administracao", who: "ana", titulo: "A Controladoria bate à porta", apresentacao: "3d", start: "a1",
+    id: "ana-auditoria", caso: 7, location: "administracao", who: "ana", titulo: "A Controladoria bate à porta", start: "a1",
     nodes: {
       a1: n("ana", "neutro", "Bom dia. Sou a Ana, da Controladoria. É uma conferência de rotina do trimestre: comparo o que está registrado com os documentos.", "a2"),
       a2: n("ana", "serio", "Não estou aqui para acusar ninguém. Auditoria consulta o que já existe. Se estiver tudo registrado e consistente, ela termina rápido.", "a3"),
@@ -182,7 +182,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 8 ───── */
   {
-    id: "toninho-favor", caso: 8, location: "administracao", who: "toninho", titulo: "O favor do deputado", apresentacao: "2d", start: "t1",
+    id: "toninho-favor", caso: 8, location: "administracao", who: "toninho", titulo: "O favor do deputado", start: "t1",
     nodes: {
       t1: n("toninho", "feliz", "Chefe! Boas notícias. O deputado indicou uma empresa excelente para a manutenção do prédio: a Zelo & Cia. É só assinar.", "t2"),
       t2: n("toninho", "feliz", "A dona é prima do deputado — mas isso não é problema, é família! Em troca, ele garante apoio na sua promoção.", undefined, {
@@ -201,7 +201,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 9 ───── */
   {
-    id: "joana-crise", caso: 9, location: "enfermagem", who: "joana", titulo: "Inverno na porta", apresentacao: "2d", start: "j1",
+    id: "joana-crise", caso: 9, location: "enfermagem", who: "joana", titulo: "Inverno na porta", start: "j1",
     nodes: {
       j1: n("joana", "preocupado", "Estamos no limite. Os atendimentos subiram 65%, a observação está cheia e o salbutamol... depende do que fizemos antes.", "j2"),
       j2: n("joana", "serio", "Preciso de uma decisão hoje: mais plantões e reposição urgente, ou segurar o orçamento e atender só os casos mais graves.", undefined, {
@@ -216,7 +216,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
     },
   },
   {
-    id: "celia-crise", caso: 9, location: "recepcao", who: "celia", titulo: "A comunidade na fila", apresentacao: "2d", start: "c1",
+    id: "celia-crise", caso: 9, location: "recepcao", who: "celia", titulo: "A comunidade na fila", start: "c1",
     nodes: {
       c1: n("celia", "preocupado", "Tem muita criança tosse-tosse lá fora. O Davi está bem, graças ao que se conseguiu. Mas tem mãe sem saber a quem recorrer.", undefined, {
         choices: [ch("precisa", "O que a comunidade precisa agora?", "c2", { rel: { celia: 4 } })],
@@ -227,7 +227,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
 
   /* ───── Caso 10 ───── */
   {
-    id: "guardiao-final", caso: 10, location: "cofre", who: "guardiao", titulo: "Prestação de contas", apresentacao: "3d", start: "g1",
+    id: "guardiao-final", caso: 10, location: "cofre", who: "guardiao", titulo: "Prestação de contas", start: "g1",
     nodes: {
       g1: n("guardiao", "irônico", "Fim do ciclo. Hora de prestar contas: aquele momento em que todo administrador descobre que o papel aceita tudo, menos a verdade mal contada.", "g2"),
       g2: n("guardiao", "serio", (c) => {
@@ -239,7 +239,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
     },
   },
   {
-    id: "bento-final", caso: 10, location: "cofre", who: "bento", titulo: "Uma pergunta do Professor Bento", apresentacao: "2d", start: "b1",
+    id: "bento-final", caso: 10, location: "cofre", who: "bento", titulo: "Uma pergunta do Professor Bento", start: "b1",
     nodes: {
       b1: n("bento", "feliz", "Olá! Sou o Bento, professor de gestão pública. Fiquei acompanhando seu caderno. Posso fazer uma pergunta?", "b2"),
       b2: n("bento", "neutro", "Se a UPA tem 94 minutos de espera média, o que é mais útil saber primeiro: a média ou o horário do pico?", undefined, {

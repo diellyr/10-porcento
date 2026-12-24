@@ -17,7 +17,6 @@ import { ClassChip, FictionBadge, Meter } from "./atoms";
 import { ReportView } from "./ReportView";
 import { ResultCard } from "./ResultCard";
 import { useGame } from "./store";
-import { avatarLook } from "../content/characters";
 
 const n = (who: ConvNode["who"], emo: ConvNode["emo"], text: string, next?: string): ConvNode => ({ who, emo, text, next });
 
@@ -27,7 +26,7 @@ const GUIA_NIVEL: Record<number, ConvNode["who"]> = { 3: "sonia", 4: "iara", 5: 
 function endingConvNx(s: GameState): ConversationDef | null {
   const e = s.ending!; const L = levelOf(s); const who = GUIA_NIVEL[L.nivel] ?? "bento";
   const dev = s.decisions.filter((d) => d.deliberado);
-  const base = { caso: 99, location: L.inicial, titulo: "Encerramento", negociacao: undefined, apresentacao: "3d" as const, start: "e1" };
+  const base = { caso: 99, location: L.inicial, titulo: "Encerramento", negociacao: undefined, start: "e1" };
   if (e.id === "presidencia") return { ...base, id: "fim-presidencia", who: "celia", nodes: {
     e1: n("celia", "feliz", `Quarenta anos de conselho de saúde e nunca tinha visto isto: uma gestão que mostra o que deu certo e o que não deu. ${s.player.nome}, a fila nacional está em ${Math.round(s.pub.filaMin)} dias.`, "e2"),
     e2: n("augusto", "serio", "O mandato foi cumprido com prioridade, fonte de recursos e prestação de contas. Nenhuma decisão boa apagou o que veio antes — e nenhuma falha foi escondida.", "e3"),
@@ -58,20 +57,20 @@ function endingConv(s: GameState): ConversationDef | null {
   if ((nivelDe(s) ?? 1) >= 3) return endingConvNx(s);
   const dev = s.decisions.filter((d) => d.deliberado);
   const base = { caso: 99, location: levelOf(s).inicial, titulo: "Encerramento", negociacao: undefined };
-  if (e.id === "reconhecimento" && (nivelDe(s) ?? 1) >= 2) return { ...base, id: "fim-reconhecimento-2", who: "lucia", apresentacao: "3d", start: "e1", nodes: {
+  if (e.id === "reconhecimento" && (nivelDe(s) ?? 1) >= 2) return { ...base, id: "fim-reconhecimento-2", who: "lucia", start: "e1", nodes: {
     e1: n("lucia", "feliz", `A espera por consulta com especialista caiu para ${Math.round(s.pub.filaMin)} dias. A população viu isso — e a Câmara também.`, "e2"),
     e2: n("lucia", "serio", "Você decidiu com dados, pediu o dinheiro pelo caminho legal e prestou contas sem esconder falhas. É raro e é o que sustenta uma gestão.", "e3"),
     e3: n("celia", "feliz", "Eu estava na primeira fila da audiência. Saí com o caderno cheio — e com menos desconfiança.", "e4"),
     e4: n("lucia", "irônico", `${s.player.nome}, há cargos regionais e estaduais de olho em quem consegue isso com a casa em ordem. Esse convite pertence ao próximo nível da carreira, ainda em desenvolvimento. Providencie água.`),
   } };
-  if (e.id === "reconhecimento") return { ...base, id: "fim-reconhecimento", who: "celia", apresentacao: "3d", start: "e1", nodes: {
+  if (e.id === "reconhecimento") return { ...base, id: "fim-reconhecimento", who: "celia", start: "e1", nodes: {
     e1: n("celia", "feliz", `Voltei à Upa só para ver. A fila que passava de noventa minutos hoje está em ${Math.round(s.pub.filaMin)} minutos.`, "e2"),
     e2: n("celia", "feliz", "A Rosângela e o Davi conseguiram a bombinha no mesmo dia. Ele dormiu a noite inteira, pela primeira vez em meses.", "e3"),
     e3: n("celia", "serio", "A Joana me mostrou a equipe preparada e um estoque que sabe o que falta antes de acabar. Isso não depende de você estar aqui.", "e4"),
     e4: n("celia", "feliz", `${s.player.nome}, sua passagem pela administração terminou. O serviço que você ajudou a melhorar continua.`, e.promocao.elegivel ? "e5" : undefined),
     e5: n("celia", "irônico", "A Secretaria quer conversar com você sobre um cargo maior. Esse convite pertence à carreira completa, que ainda está em desenvolvimento. Providencie água."),
   } };
-  if (e.id === "responsabilizacao") return { ...base, id: "fim-responsabilizacao", who: "ana", apresentacao: "3d", start: "r1", nodes: {
+  if (e.id === "responsabilizacao") return { ...base, id: "fim-responsabilizacao", who: "ana", start: "r1", nodes: {
     r1: n("ana", "neutro", "A auditoria consolidou os registros do ciclo. Cada decisão está no arquivo, com valor, data e identificador.", "r2"),
     r2: n("ana", "serio", `Foram ${dev.length} evento(s) com valores retirados da execução, somando ${brlShort(s.personal.desviado)} (valor simulado). Os serviços pagaram a conta: qualidade em ${Math.round(s.pub.qualidade)} e acesso em ${Math.round(s.pub.acesso)}.`, "r3"),
     r3: n("guardiao", "irônico", "O livro não esquece. E os amigos repentinos, curiosamente, desapareceram junto com o saldo.", "r4"),
@@ -79,7 +78,7 @@ function endingConv(s: GameState): ConversationDef | null {
     r5: n("ana", "neutro", e.reparado ? `A restituição de ${brlShort(s.personal.restituido)} foi registrada como novo evento. Ela não apaga os desvios, mas altera o epílogo: a apuração reconheceu a colaboração.` : "Nenhuma restituição foi registrada. Ela teria alterado o epílogo, sem apagar os desvios.", "r6"),
     r6: n("ana", "serio", "Isto é uma regra da ficção, não uma previsão sobre casos reais. Você pode rever cada decisão e jogar de novo com outro caminho."),
   } };
-  if (e.id === "gestao-insuficiente") return { ...base, id: "fim-insuficiente", who: "bento", apresentacao: "2d", start: "b1", nodes: {
+  if (e.id === "gestao-insuficiente") return { ...base, id: "fim-insuficiente", who: "bento", start: "b1", nodes: {
     b1: n("bento", "neutro", "Você não desviou nada — isso conta. Mas os resultados ficaram abaixo do mínimo da campanha.", "b2"),
     b2: n("bento", "feliz", "Gestão insuficiente não é crime: é um convite para revisar. Abra o Caderno, veja onde o conceito foi aprendido mas não aplicado, e tente de novo.", "b3"),
     b3: n("bento", "neutro", "E lembre: gastar mais pode ser o certo, desde que haja prova da necessidade."),
@@ -95,7 +94,7 @@ function CoroacaoFinal({ avatar }: { avatar: string }) {
   const [q, setQ] = useState<ReturnType<typeof qualidadeFinal> | null>(null);
   useEffect(() => { setQ(qualidadeFinal(settings.qualidade3d)); }, [settings.qualidade3d]);
   if (!q || q === "2d") return null;
-  return <Coroacao look={avatarLook(avatar)} qualidade={q} reduzir={settings.reduzirMovimento} />;
+  return <Coroacao avatar={avatar} qualidade={q} reduzir={settings.reduzirMovimento} />;
 }
 
 export function Ending({ onExit }: { onExit: () => void }) {

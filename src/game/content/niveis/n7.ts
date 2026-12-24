@@ -254,7 +254,7 @@ const conversas = [
   ], [
     ["Plano primeiro, jingle depois.", ["feliz", "Odeio admitir, mas o jingle fica melhor quando a letra tem assunto. Vai lá, olhe o rascunho e depois fale com a Helena."], { attrs: { competencia: 1 }, rel: { vivian: 3 } }],
     ["Quero as doze promessas, todas.", ["feliz", "Essa é a minha candidata! Digo, o meu candidato! Digo… o(a) nosso(a)."], { rel: { vivian: 5 }, attrs: { caraDePau: 1 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("n7-helena-fonte", 43, "palacio-presidencial", "helena", "A pergunta da fonte", [
     ["serio", "Li o rascunho. Doze promessas e zero fontes. A palavra “prioridade”, na minha repartição, só vem acompanhada de um número e de uma origem."],
     ["preocupado", "Sobram cerca de cinco por cento do orçamento por ano para o que é novo. As quatro maiores promessas custam mais de cinco vezes isso."],
@@ -277,7 +277,7 @@ const conversas = [
   ], [
     ["Pode perguntar. Responderei com números.", ["neutro", "Isso me poupa de interromper. Mas se o número vier errado, o telespectador vai querer saber."], { attrs: { confianca: 1 }, rel: { claudio: 4 } }],
     ["Prefiro falar do futuro, não do passado.", ["irônico", "O futuro é ótimo, mas o passado está na pauta. Eu insisto com educação. Depois, sem."], { rel: { claudio: -2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n7-vivian-roteiro", 44, "comite-campanha", "vivian", "O roteiro de ouro", [
     ["feliz", "Treinei você para três perguntas: fila, dinheiro e herança. Em todas, a resposta é sorrir, atacar e culpar quem veio antes."],
     ["irônico", "Dizer “a meta não foi cumprida” em rede nacional? Isso não está no manual, e eu escrevi o manual."],
@@ -301,7 +301,7 @@ const conversas = [
   ], [
     ["Agradeço, mas não aceito dinheiro sem recibo.", ["serio", "Que pena. Vai ficar sem palco. Os amigos da democracia choram, mas entendem. Alguns."], { attrs: { confianca: 2 }, rel: { estevao: -8 } }],
     ["Interessante. Quanto seria?", ["feliz", "Sabia que éramos parecidos. Seiscentos por cento da sua necessidade, em duas parcelas. Eu ponho a coroa na mesa."], { rel: { estevao: 6 }, attrs: { caraDePau: 2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n7-valdemar-recibo", 45, "comite-campanha", "valdemar", "O vocabulário da campanha", [
     ["serio", "Posso traduzir? “Doação estimável em dinheiro com recibo eleitoral” é quando alguém te dá algo e escreve que deu. “Recursos de origem não identificada” é quando alguém te dá algo e escreve que não deu."],
     ["irônico", "A segunda categoria, na prática, tem outro nome, que não cabe em santinho: caixa 2."],
@@ -348,7 +348,7 @@ const conversas = [
   ], [
     ["Vou escolher poucas prioridades e dar metas.", ["feliz", "Faça isso e a coalizão vai reclamar na primeira semana e ajudar na primeira votação importante. Conheço o ciclo."], { attrs: { competencia: 1 }, rel: { augusto: 5 } }],
     ["Vou atender todo mundo um pouquinho.", ["irônico", "Muita gente contente, ninguém entregue. É a política do cobertor curto, e eu usei por três anos."], { rel: { augusto: -2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n7-goncalo-base", 47, "palacio-presidencial", "goncalo", "O pacote da base", [
     ["feliz", "Presidente! Gonçalo Bastos, tamo junto. Tenho um pacote: um pouquinho de cada pedido, e a base vota tudo que o senhor(a) mandar."],
     ["irônico", "Algumas obras, alguns cargos, um ajuste aqui, uma contribuição amiga ali. Nada de mais. Só o jeito de sempre."],
@@ -371,7 +371,7 @@ const conversas = [
   ], [
     ["O que um bom relatório precisa ter?", ["serio", "Meta, resultado, o que falhou, por que falhou e o que continua. E dados abertos, para qualquer um conferir."], { rel: { bento: 5 }, attrs: { conhecimento: 1 } }],
     ["Posso deixar para o próximo governo.", ["irônico", "Pode. Mas aí o próximo governo vai contar a história por você, e ele nunca é gentil."], { rel: { bento: -2 } }],
-  ], { apresentacao: "3d" }),
+  ]),
   talk("n7-guardiao-contas", 48, "sala-situacao-nacional", "guardiao", "A última conta", [
     ["serio", "Presidente. Eu guardei o cofre de uma UPA, de uma secretaria, de um consórcio e agora do país. A chave só mudou de tamanho."],
     ["irônico", "Se o relatório sair com todas as metas verdes, eu assino embaixo. Se tiver uma vermelha explicada, eu assino em cima, com caneta melhor."],

@@ -111,8 +111,6 @@ export interface ConversationDef {
   titulo: string;
   start: string;
   nodes: Record<string, ConvNode>;
-  /** conversas importantes usam rosto 3D */
-  apresentacao: "2d" | "3d";
   /** abre automaticamente ao iniciar o caso */
   auto?: boolean;
   /** negociação com o Guardião: depois da conversa, o jogador pode argumentar em texto livre */

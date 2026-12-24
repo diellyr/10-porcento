@@ -32,11 +32,12 @@ def partes(P, so_boca=False, estilo="cheia"):
         d = np.minimum(d, 0.385 - S - 0.45 * np.clip(6.40 - y, 0, 1))
     if estilo == "bigode":                                                 # só acima da boca, com as pontas descendo um pouco no canto
         d = np.minimum(d, np.minimum(y - (6.632 - 0.085 * suave(S, 0.22, 0.38)), (0.425 - S) * 0.60))
-    if estilo == "curta":                                                  # contorno aparado, mais baixo na bochecha
-        d = d - 0.045
+    bi, co = suave(y, 6.63, 6.69) * suave(-ang, -32, -22) * (z > 1.2), suave(ang, 60, 74)
+    if estilo == "curta":                                                  # contorno aparado, mais baixo na bochecha; bigode, canto da boca e costeleta ficam inteiros, numa peça só
+        d = d - 0.045 * (1 - bi) * (1 - co) * (1 - suave(-np.hypot((S - 0.38) / 0.17, (y - 6.60) / 0.17), -1.4, -0.8))
     if so_boca:
         return boca
-    return d, suave(y, 6.63, 6.69) * suave(-ang, -32, -22) * (z > 1.2), suave(-y, -6.56, -6.36) * suave(-S, -0.50, -0.22) * suave(z, 0.80, 1.15), suave(ang, 60, 74)
+    return d, bi, suave(-y, -6.56, -6.36) * suave(-S, -0.50, -0.22) * suave(z, 0.80, 1.15), co
 
 
 def pelo(P, estilo="cheia"):
@@ -72,6 +73,7 @@ class Barba:
         n = len(P); L = len(camadas); self.f = self.ft = [[k + n * c for k in f] for c in range(L) for f in self.f0]                 # metade de cima da imagem: densa; de baixo: ralos (a 3ª camada usa os mesmos, espelhados)
         self.vt = np.concatenate([np.stack([1 - self.uv[:, 0] if c == 2 else self.uv[:, 0], self.uv[:, 1] / 2 + (0.5 if c == 0 else 0)], 1) for c in range(L)])
         d, bi, qx, co = partes(P, estilo=estilo); cheio = suave(d, -0.01, 0.17 if estilo == "cheia" else 0.10) * (0.35 + 0.65 * suave(partes(P, True), 0.0, 0.26)); self.baixo = suave(-P[:, 1], -6.50, -6.25); self.esp = volume * cheio * (0.070 + 0.015 * bi + 0.10 * qx - 0.045 * co); self.cai = volume * cheio * (0.13 * queda * qx * suave(-P[:, 1], -6.42, -6.18))
+        self.solto = cheio * (1 - 0.85 * co) * (0.55 if estilo == "curta" else 1.0)                  # as camadas de fios soltos encostam na pele na borda e na costeleta
 
     def ajustar(self, q):
         """Posição das camadas para um corpo (qualquer personagem ou expressão)."""
@@ -81,7 +83,7 @@ class Barba:
         for _ in range(2):
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); n = H.alisar(n, self.f0, np.ones(len(v)), 5)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        return np.concatenate([v + (n * (self.esp * k + 0.012 + extra)[:, None] + np.outer(self.cai * k, [0, -1, 0.35])) * self.escala for k, extra in self.camadas])
+        return np.concatenate([v + (n * (self.esp * k + 0.012 + extra * self.solto)[:, None] + np.outer(self.cai * k, [0, -1, 0.35])) * self.escala for k, extra in self.camadas])
 
     def textura(self, lado=None, fios=None, semente=3):
         """RGBA com os fios (cinza neutro, para `pintura.fios` colorir): denso na metade de cima, soltos na de baixo."""

@@ -31,7 +31,9 @@ const JEITO = {
 export const jeito = (nome) => JEITO[nome] ?? { sorriso: 0.3 };
 /** Animações que cada um leva para a sala. */
 const CLIPES = { gestor: ["Parado", "Falando", "Comemorar", "Derrota"] };
-const clipesDaSala = (nome) => CLIPES[nome] ?? (nome.startsWith("fig_") ? ["Parado", "Sentado", "Andar"] : ["Parado", "Falando"]);
+const AVATAR = /^av\d$/;   // o avatar só aparece de corpo inteiro no trono da coroação final
+const clipesDaSala = (nome) => CLIPES[nome] ?? (nome.startsWith("fig_") ? ["Parado", "Sentado", "Andar"] : AVATAR.test(nome) ? ["Sentado"] : ["Parado", "Falando"]);
+const morfosDaSala = (nome) => (nome.startsWith("fig_") ? [] : AVATAR.test(nome) ? ["piscar", "sorriso", "sobrancelha_medo", "boca_triste", "olhos_abertos"] : ["piscar"]);
 
 // ───────────────────────── matrizes (coluna a coluna, como no glTF) ─────────────────────────
 const I4 = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -254,8 +256,8 @@ async function sala(m, nome, saida) {
   const figura = nome.startsWith("fig_"), fe = figura ? 1.7 : 1, parado = m.clipes.find((c) => c.nome === "Parado"), sx = jeito(nome);
   let v = { ...m, partes: m.partes.filter((p) => !/^(lingua|cilios|cifrao)$/.test(p.mat.name) && !(p.mat.name === "lente" && p.mat.pbrMetallicRoughness.baseColorFactor[3] < 0.5)) };
   v = fundirOssos(v, (n) => !DEDO.test(n), parado, 0);
-  v.partes = v.partes.map((p) => simplificar(assar(p, sx), ERRO.find(([r]) => r.test(p.mat.name))[1] * fe, { morfos: ["piscar"], uv: /^(pele|cabelo|barba)$/.test(p.mat.name) ? 0.25 : /^(cachos|ouro|metal|capa|malha)$/.test(p.mat.name) ? 0.0005 : 0.10, normal: /^(cachos|ouro|metal)$/.test(p.mat.name) ? 0.0007 : 0.004 }));
-  const at = await atlas(v, figura ? 512 : 1024, 1, figura ? DENSIDADE_FIGURA : DENSIDADE), corpo = juntar(at.partes, figura ? [] : ["piscar"]), q = grade([corpo]), g = new Glb();
+  v.partes = v.partes.map((p) => simplificar(assar(p, sx), ERRO.find(([r]) => r.test(p.mat.name))[1] * fe, { morfos: AVATAR.test(nome) ? morfosDaSala(nome) : ["piscar"], uv: /^(pele|cabelo|barba)$/.test(p.mat.name) ? 0.25 : /^(cachos|ouro|metal|capa|malha)$/.test(p.mat.name) ? 0.0005 : 0.10, normal: /^(cachos|ouro|metal)$/.test(p.mat.name) ? 0.0007 : 0.004 }));
+  const at = await atlas(v, figura ? 512 : 1024, 1, figura ? DENSIDADE_FIGURA : DENSIDADE), corpo = juntar(at.partes, morfosDaSala(nome)), q = grade([corpo]), g = new Glb();
   g.esqueleto(v.ossos, q, nome); g.j.materials.push({ name: "elenco", alphaMode: "MASK", alphaCutoff: 0.42, doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: g.textura(at.cor, "cor") }, metallicRoughnessTexture: { index: g.textura(at.rm, "aspereza", true) } } });
   g.no(g.malha(corpo, 0, q), "Corpo"); const usa = clipesDaSala(nome); g.animacoes(v.clipes.filter((c) => usa.includes(c.nome)).map((c) => reamostrar(c, c.nome === "Andar" ? 20 : 12)));
   return { bytes: g.gravar(saida), tri: tri([corpo]), ossos: v.ossos.length, fator: at.fator };
@@ -272,7 +274,8 @@ async function busto(m, nome, saida) {
   const textura = async (i, chave, normal) => { const k = `${i}`; if (!tex.has(k)) { const [lado, ql] = QUALIDADE[chave] ?? [1024, 82]; const b = m.imagem(i), md = await sharp(b).metadata(), alfa = md.hasAlpha, L = normal ? Math.min(lado, 768) : lado; let s = sharp(b); if (md.width > L) s = s.resize(L, Math.round((md.height * L) / md.width)); const w = await s.webp({ quality: normal ? 78 : ql, alphaQuality: alfa ? 62 : 100, effort: 6, exact: true }).toBuffer(); tex.set(k, g.textura(w.length < b.length ? w : b, `${chave}${normal ? "_n" : ""}`)); } return tex.get(k); };
   for (const p of v.partes) {
     if (!mats.has(p.mat.name)) {
-      const M = structuredClone(p.mat), pbr = M.pbrMetallicRoughness; if (pbr.baseColorTexture) pbr.baseColorTexture.index = await textura(pbr.baseColorTexture.index, M.name); if (M.normalTexture) M.normalTexture.index = await textura(M.normalTexture.index, M.name, true); if (M.emissiveTexture) M.emissiveTexture.index = pbr.baseColorTexture?.index ?? (await textura(M.emissiveTexture.index, M.name));
+      const M = structuredClone(p.mat), pbr = M.pbrMetallicRoughness; if (M.name === "pele") M.doubleSided = false;   // o forro da boca e das órbitas só se vê por dentro: nunca aparece através da bochecha
+      if (pbr.baseColorTexture) pbr.baseColorTexture.index = await textura(pbr.baseColorTexture.index, M.name); if (M.normalTexture) M.normalTexture.index = await textura(M.normalTexture.index, M.name, true); if (M.emissiveTexture) M.emissiveTexture.index = pbr.baseColorTexture?.index ?? (await textura(M.emissiveTexture.index, M.name));
       if (M.extensions) for (const e of Object.keys(M.extensions)) if (!g.j.extensionsUsed.includes(e)) g.j.extensionsUsed.push(e); mats.set(M.name, g.j.materials.push(M) - 1);
     }
     g.no(g.malha({ ...p, semUv: !p.mat.normalTexture && !p.mat.pbrMetallicRoughness.baseColorTexture }, mats.get(p.mat.name), q), p.nome);
@@ -285,9 +288,9 @@ async function main() {
   const [de, para, ...nomes] = process.argv.slice(2); if (!nomes.length) { console.log("uso: node tools/blender/versoes.mjs <modelos completos> <saída> nome…"); process.exit(1); }
   await MeshoptEncoder.ready; await MeshoptSimplifier.ready; const linhas = {};
   for (const nome of nomes) {
-    const m = abrir(path.join(de, `${nome}.glb`)), W = mundo(m.ossos), alt = Math.max(...m.partes.map((p) => { let y = 0; for (let i = 1; i < p.pos.length; i += 3) y = Math.max(y, p.pos[i]); return y; })), cab = m.ossos.findIndex((o) => o.nome === "Head"), r = { alt: +alt.toFixed(3), cabeca: +W[cab][13].toFixed(3) }; const partes = [], ap = apoio(m); if (ap && nome.startsWith("fig_")) r.sentado = ap;
-    const soAvatar = /^av\d$/.test(nome), v = {};
-    if (!soAvatar) { v.sala = await sala(m, nome, path.join(para, `${nome}-sala.glb`)); partes.push(`sala ${(v.sala.bytes / 1024).toFixed(0)} KB ${v.sala.tri} tri ${v.sala.ossos} ossos (atlas ×${v.sala.fator.toFixed(2)})`); }
+    const m = abrir(path.join(de, `${nome}.glb`)), W = mundo(m.ossos), alt = Math.max(...m.partes.map((p) => { let y = 0; for (let i = 1; i < p.pos.length; i += 3) y = Math.max(y, p.pos[i]); return y; })), cab = m.ossos.findIndex((o) => o.nome === "Head"), r = { alt: +alt.toFixed(3), cabeca: +W[cab][13].toFixed(3) }; const partes = [], ap = apoio(m); if (ap && (nome.startsWith("fig_") || AVATAR.test(nome))) r.sentado = ap;
+    const v = {};
+    v.sala = await sala(m, nome, path.join(para, `${nome}-sala.glb`)); partes.push(`sala ${(v.sala.bytes / 1024).toFixed(0)} KB ${v.sala.tri} tri ${v.sala.ossos} ossos (atlas ×${v.sala.fator.toFixed(2)})`);
     if (!nome.startsWith("fig_")) { v.busto = await busto(m, nome, path.join(para, `${nome}-busto.glb`)); partes.push(`busto ${(v.busto.bytes / 1024).toFixed(0)} KB ${v.busto.tri} tri ${v.busto.malhas} malhas`); }
     r.v = crypto.createHash("sha1").update(Buffer.concat(Object.keys(v).map((k) => fs.readFileSync(path.join(para, `${nome}-${k}.glb`))))).digest("hex").slice(0, 8); linhas[nome] = r; console.log(nome.padEnd(16), partes.join(" · "));
   }

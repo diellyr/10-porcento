@@ -132,6 +132,36 @@ def _forma(receita, car, unidades=None):
     return p
 
 
+@lru_cache(maxsize=None)
+def pele_do_rosto():
+    """Vértices da cabeça que se veem por fora, na malha base: ficam de lado o forro da boca e o das órbitas (de onde nenhum raio escapa)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    C = corpo(); v = C.v; ih = C.ossos.index("head"); fora = set()
+    b = BVHTree.FromPolygons([Vector(x) for x in v], [f for f, g in zip(C.f, C.g) if g in ("body", "helper-l-eye", "helper-r-eye")])
+    d = np.random.default_rng(1).normal(size=(160, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
+    for f, g in zip(C.f, C.g):
+        if g != "body" or C.W[f, ih].min() <= 0.4:
+            continue
+        q = v[f]; n = np.cross(q[1] - q[0], q[2] - q[0]); n /= max(np.linalg.norm(n), 1e-9); c = q.mean(0) + n * 0.004; x, y, z = abs(c[0]), c[1], c[2]
+        if np.mean([b.ray_cast(Vector(c), Vector(k), 30)[0] is None for k in d[d @ n > 0.15]]) >= 0.02 or not ((x < 0.6 and 6.1 < y < 7.0 and z > 0.3) or (0.1 < x < 0.6 and 7.05 < y < 7.6 and z > 0.6)):
+            fora.update(f)
+    return np.array(sorted(fora))
+
+
+def arrumar(p, q):
+    """Mantém o olho atrás da pálpebra e cada lado da testa no seu lado: a caricatura estica muito essas regiões, e o sorriso descobria o globo ocular.
+
+    `p` = rosto neutro, `q` = a expressão (ou o próprio neutro).
+    """
+    C = corpo(); q = q.copy(); borda = pele_do_rosto()
+    x = C.v[borda]; m = borda[(np.abs(x[:, 0]) < 0.3) & (np.abs(x[:, 0]) > 1e-4) & (x[:, 1] > 7.0) & (x[:, 2] > 0.8)]; s = np.sign(C.v[m, 0]); q[m, 0] = s * np.maximum(s * q[m, 0], 0.4 * s * p[m, 0])
+    for g in ("helper-l-eye", "helper-r-eye"):
+        e = p[C.grupo[g]]; c = (e.min(0) + e.max(0)) / 2; r = np.linalg.norm(e - c, axis=1).max(); d0 = np.linalg.norm(p[borda] - c, axis=1); m = borda[(d0 < 2.2 * r) & (p[borda, 2] > c[2] - 0.3 * r)]
+        d0 = np.minimum(np.linalg.norm(p[m] - c, axis=1), 1.06 * r); d = np.linalg.norm(q[m] - c, axis=1); q[m] = c + (q[m] - c) * np.maximum(1, d0 / np.maximum(d, 1e-6))[:, None]
+    return q
+
+
 def juntas(p):
     """Cabeça e ponta de cada osso, em coordenadas da MakeHuman."""
     C = corpo(); r = {}

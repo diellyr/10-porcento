@@ -18,7 +18,11 @@ export function ResultCard({ s }: { s: GameState }) {
     return [`Legado ${e.legado.toFixed(0)} · Poder ${e.poder.toFixed(0)}`, "Revisão e nova tentativa"];
   }, [s, e]);
   const baixar = async () => {
-    const el = ref.current!.querySelector("svg")!;
+    const el = ref.current!.querySelector("svg")!.cloneNode(true) as SVGSVGElement;
+    // dentro de uma imagem, o navegador não busca arquivos de fora: o retrato vai embutido
+    for (const i of el.querySelectorAll("image")) try {
+      const b = await (await fetch(i.getAttribute("href")!)).blob(); i.setAttribute("href", await new Promise<string>((ok, erro) => { const l = new FileReader(); l.onload = () => ok(l.result as string); l.onerror = erro; l.readAsDataURL(b); }));
+    } catch { i.remove(); }
     const svg = new XMLSerializer().serializeToString(el);
     const img = new Image();
     img.onload = () => { const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; c.getContext("2d")!.drawImage(img, 0, 0, 1080, 1350); const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "meus10-resultado.png"; a.click(); };
@@ -32,7 +36,7 @@ export function ResultCard({ s }: { s: GameState }) {
         <rect x="30" y="30" width="1020" height="1290" rx="40" fill="#fffdf8" stroke={bom ? "#2fa66a" : e.id === "responsabilizacao" ? "#e5484d" : "#ffc933"} strokeWidth="10" />
         <text x="540" y="140" textAnchor="middle" fontFamily="Fredoka Variable, sans-serif" fontWeight="700" fontSize="96" fill="#1b2340">MEUS 10%</text>
         <text x="540" y="200" textAnchor="middle" fontFamily="Nunito Variable, sans-serif" fontSize="34" fill="#46507a">{s.scenario.unidade.split(" (")[0]}</text>
-        <svg x="340" y="240" width="400" height="400" viewBox="34 28 132 140"><Portrait look={avatarLook(s.player.avatar)} enquadramento="rosto" emocao={bom ? "feliz" : e.id === "responsabilizacao" ? "triste" : "neutro"} x={34} y={28} width={132} height={140} /></svg>
+        <svg x="340" y="240" width="400" height="400" viewBox="34 28 132 140"><Portrait id={s.player.avatar} look={avatarLook(s.player.avatar)} enquadramento="rosto" emocao={bom ? "feliz" : e.id === "responsabilizacao" ? "triste" : "neutro"} x={34} y={28} width={132} height={140} /></svg>
         <text x="540" y="720" textAnchor="middle" fontFamily="Fredoka Variable, sans-serif" fontWeight="700" fontSize="62" fill="#1b2340">{s.player.nome}</text>
         <text x="540" y="800" textAnchor="middle" fontFamily="Fredoka Variable, sans-serif" fontWeight="700" fontSize="52" fill={bom ? "#1d7447" : e.id === "responsabilizacao" ? "#a52a2f" : "#8a5a00"}>{e.titulo}</text>
         {linhas.map((l, i) => <text key={i} x="540" y={900 + i * 70} textAnchor="middle" fontFamily="Nunito Variable, sans-serif" fontWeight="800" fontSize="42" fill="#1b2340">{l}</text>)}

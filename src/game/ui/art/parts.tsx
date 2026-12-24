@@ -181,12 +181,12 @@ export function Box({ x, y, w = 56, h = 40, c = "#d9a35b", tag }: { x: number; y
 }
 
 /** Pessoa em cena: busto do retrato 2D (mesma identidade do 3D) atrás de um móvel. */
-export function PersonSpot({ x, y, w, look, emo = "neutro", falando = false, label }: { x: number; y: number; w: number; look: Look; emo?: Emotion; falando?: boolean; label?: string }) {
+export function PersonSpot({ id, x, y, w, look, emo = "neutro", falando = false, label }: { id?: string; x: number; y: number; w: number; look: Look; emo?: Emotion; falando?: boolean; label?: string }) {
   const h = w * 1.25;
   return (
     <g>
       <ellipse cx={x + w / 2} cy={y + h - 2} rx={w * 0.5} ry="12" fill="#1b2340" opacity="0.26" style={{ filter: "blur(4px)" }} />
-      <Portrait look={look} emocao={emo} falando={falando} x={x} y={y} width={w} height={h} title={label} />
+      <Portrait id={id} look={look} emocao={emo} falando={falando} x={x} y={y} width={w} height={h} title={label} />
     </g>
   );
 }

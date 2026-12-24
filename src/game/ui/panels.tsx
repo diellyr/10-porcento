@@ -102,7 +102,7 @@ export function AgendaPanel({ onClose }: { onClose: () => void }) {
           const conhecido = !!r?.conhecido && c.naUpa;
           return (
             <li key={c.id} className="g-card flex gap-3 p-3" >
-              <div className="size-20 shrink-0 overflow-hidden rounded-2xl" style={{ background: `linear-gradient(#fff, ${c.cor}33)` }}>{conhecido ? <Portrait look={c.look} enquadramento="rosto" title={c.nome} className="h-full w-full" /> : <div className="grid h-full place-items-center text-3xl" aria-hidden>❔</div>}</div>
+              <div className="size-20 shrink-0 overflow-hidden rounded-2xl" style={{ background: `linear-gradient(#fff, ${c.cor}33)` }}>{conhecido ? <Portrait id={c.id} look={c.look} enquadramento="rosto" title={c.nome} className="h-full w-full" /> : <div className="grid h-full place-items-center text-3xl" aria-hidden>❔</div>}</div>
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold leading-tight">{conhecido ? c.nome : c.naUpa ? "Contato ainda não conhecido" : c.nome}</h3>
                 <p className="text-xs text-[color:var(--g-ink3)]">{c.naUpa ? (conhecido ? c.papel : "Converse nos locais para conhecer") : "Disponível na carreira completa"}</p>

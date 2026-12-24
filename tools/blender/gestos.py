@@ -61,6 +61,9 @@ def poses(nome, P, B):
     def queixo():
         h = y(3.05); return {"r": um((qx[0] - 0.34 * k, qx[1] - 0.72 * k, qx[2] + 0.12 * k), (0.32, 0.92, 0.05), (0.60, 0.15, -0.78), (-0.55, -1, 0.35), 0.62, dedo={"index": 0.12, "thumb": 0.10}), "l": um((-0.42 * k, h, fz(-0.2 * k, h, 0.50)), (-0.95, 0.12, 0.10), (0.05, 0.25, -0.96), (1, -0.8, 0.1), 0.40)}
 
+    def alisa_barba():                                                     # barba comprida: a mão vai na frente dela (por trás, os dedos a atravessavam)
+        r = queixo(); r["r"] = um((qx[0] - 0.40 * k, qx[1] - 1.30 * k, qx[2] + 0.80 * k), (0.46, 0.86, 0.02), (0.30, 0.10, -0.95), (-0.55, -1, 0.35), 0.50, dedo={"thumb": 0.12}); return r
+
     def bengala():
         h = y(1.70); x = -1.55 * k; return {"r": um((x, h, P.eixo[2] + 1.75 * k), (0.12, -0.28, 0.95), (0.05, -0.96, -0.25), (-1, -0.2, -0.65), 0.55)}
 
@@ -71,7 +74,7 @@ def poses(nome, P, B):
 
     def frente():
         h = y(1.75); return {l: um((s * 0.40 * k, h - (0.10 if s < 0 else 0) * k, fz(s * 0.2 * k, h, 0.30 if s < 0 else 0.46)), (-0.90 * s, -0.36, 0.10), (0, 0.10, -1), (s, -0.45, -0.30), 0.38) for l, s in (("l", 1), ("r", -1))}
-    tab = dict(bolso=bolso, frente=frente, prancheta=prancheta, livro=livro, pasta=livro, cafe=cafe, celular=celular, microfone=microfone, cintura=cintura, atras=atras, lapela=lapela, discurso=discurso, palma=palma, queixo=queixo, bengala=bengala, moeda=moeda); r = {}
+    tab = dict(bolso=bolso, frente=frente, prancheta=prancheta, livro=livro, pasta=livro, cafe=cafe, celular=celular, microfone=microfone, cintura=cintura, atras=atras, lapela=lapela, discurso=discurso, palma=palma, queixo=queixo, alisa_barba=alisa_barba, bengala=bengala, moeda=moeda); r = {}
     for n in nome.split("+"):                                              # "prancheta+discurso": uma mão de cada
         n, _, q = n.partition(":"); r |= tab[n](q) if q else tab[n]()
     return r

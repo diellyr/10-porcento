@@ -12,7 +12,7 @@ export function talk(id: string, caso: number, location: LocationId, who: CharId
     nodes[`i${i}`] = { who, emo, text, next: last ? undefined : `i${i + 1}`, choices: last && picks.length ? picks.map((p, k) => ({ id: `p${k}`, label: p[0], next: `r${k}`, fx: p[2] })) : undefined };
   });
   picks.forEach((p, k) => { nodes[`r${k}`] = { who, emo: p[1][0], text: p[1][1] }; });
-  return { id, caso, location, who, titulo, apresentacao: "2d", start: "i0", nodes, ...extra };
+  return { id, caso, location, who, titulo, start: "i0", nodes, ...extra };
 }
 
 export const CONVERSATIONS_N2: ConversationDef[] = [
@@ -24,7 +24,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
   ], [
     ["Os dados primeiro. Depois escuto todo mundo.", ["feliz", "Boa resposta. Rita e Edu têm os mapas. O Vereador Nelson já ligou duas vezes — a segunda foi mais insistente."], { attrs: { competencia: 1 }, rel: { marlene: 4 } }],
     ["Me conte o que os políticos querem.", ["irônico", "Querem fotografia, fita e placa. Não é pecado — só que não é critério."], { rel: { marlene: 2 } }],
-  ], { apresentacao: "3d", auto: true }),
+  ], { auto: true }),
   talk("rita-cobertura", 11, "planejamento", "rita", "O mapa de cobertura", [
     ["serio", "Sou a Rita, da Regulação. Montei este mapa: cobertura de atenção básica por bairro e origem dos atendimentos leves na UPA."],
     ["preocupado", "Vila Nova e Morro do Sol quase não têm cobertura e lotam a UPA com o que a UBS resolveria. O resto da cidade está bem coberto."],
@@ -131,7 +131,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
     ["serio", "Convença-me: por que isso não é pedalada?"],
   ], [
     ["Vou apresentar fonte, valor e necessidade.", ["feliz", "Vamos ao argumento, então."], { rel: { lucia: 4 } }],
-  ], { negociacao: "neg-credito", apresentacao: "3d" }),
+  ], { negociacao: "neg-credito" }),
 
   /* ───── Caso 17 ───── */
   talk("rita-surto", 17, "planejamento", "rita", "O boletim da dengue", [
