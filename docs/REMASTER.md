@@ -218,7 +218,7 @@ Qualidade conferida depois da redução: renders do rosto e do corpo e capturas 
 | Consistência com o protagonista | **Parcialmente aprovado**: figurantes e Célia ainda são os modelos procedurais da direção R2, não o padrão do piloto |
 
 ### Bonecos refeitos — 2ª geração · 2026-12-24 · **aguardando aprovação**
-Três personagens refeitos do zero em arquivos novos: `gestor-v2.glb`, `celia-v2.glb` e `guardiao-v2.glb`. **Nada foi substituído**: o jogo continua usando os modelos atuais, e o novo Gestor só aparece com `?piloto=gestor-v2` em `/mundo3d` ou na galeria `/cena3d/gestor?m=gestor-v2,celia-v2,guardiao-v2`.
+Três personagens refeitos do zero em arquivos novos: `gestor-v2.glb`, `celia-v2.glb` e `guardiao-v2.glb`. **Nada foi substituído.** Na partida normal o protagonista do Blender ainda não aparece (nem o antigo nem o novo); os testes "dentro do gabinete" usam o cenário e o motor reais do jogo, pela página de desenvolvimento `/mundo3d` com `piloto=gestor-v2`. Os três também estão na galeria `/cena3d/gestor?m=gestor-v2,celia-v2,guardiao-v2`.
 
 - **O que mudou na técnica**: em vez de primitivas fundidas, o corpo parte de uma malha humana CC0 com topologia de personagem, esculpida em caricatura (`humano.py`). Roupas, cabelo, dentes e óculos são ajustados a ela; as expressões combinam unidades faciais (as mesmas chaves que o jogo já usava); pele, olhos, tecido e fios são texturas (`pintura.py`). Animações da mesma biblioteca UAL, com contato do pé no chão e abertura de mão por situação.
 - **Feito por nós**: escultura, barba do Guardião (`barba.py`), cachos, faixa, medalha, armadura, capa, colar, crachá e cifrões (`adornos.py`). Origem e licença de cada base: `tools/blender/base/LICENCA.md`.
