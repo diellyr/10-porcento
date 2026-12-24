@@ -46,13 +46,13 @@ Pontos-chave:
 
 | Módulo | Papel |
 |---|---|
-| `core/interfaces.ts` | `IGovernmentSource`, `IDataRepository`, `ICacheRepository`, `ISourceRegistry`, `IAnalyticsRepository`, `IQueryEngine` |
+| `core/interfaces.ts` | `IGovernmentSource`, `IDataRepository`, `ICacheRepository`, `ISourceRegistry`, `IAnalyticsRepository`, `IAccountRepository`, `IQueryEngine` |
 | `core/query-spec.ts` | contrato de consulta (zod) + normalização + hash |
 | `core/datasets.ts` | catálogo de datasets (unidade de busca e de cobertura) |
 | `router/` | `QueryRouter`, `CatalogService` (cadastro de entes com fallback), `validate`, `SourceRuntime` (credencial + HTTP com log/rate limit) |
 | `sources/` | adaptadores: `siconfi`, `transparencia`, `dataset-download` (Receita/Tesouro), `dadosgov`, `ibge` + `http.ts` (timeout, retry controlado, redação de segredos) |
 | `repositories/supabase/` | implementações Supabase das interfaces |
-| `services/` | `source-admin`, `overview`, `views` (agregação/“R$100”), `ask`, `search` |
+| `services/` | `source-admin`, `accounts` (contas e superadmin), `overview`, `views` (agregação/“R$100”), `ask`, `search` |
 | `intent/` | parser de linguagem natural → Intent JSON → validador → QuerySpec |
 | `container.ts` | **único** lugar que conhece implementações concretas |
 | `dev/` | repositórios em memória + fixtures (**apenas** testes e modo dev) |
@@ -82,3 +82,5 @@ Mobile-first, tokens em `globals.css` (`@theme`), gráficos Recharts em *code sp
 ## Observabilidade
 
 `api_request_logs` registra cada chamada externa (endpoint sem segredos, status, duração, registros recebidos/salvos, erro) e cada consulta do router (`query_type='router'`, hit/miss). O dashboard calcula consultas, hits/misses, chamadas externas, erros, latência média, top fontes/municípios/indicadores e uso do banco (níveis: <60% normal, 60–75% atenção, 75–85% alerta, >85% crítico).
+
+**Acessos ao site** (`/observabilidade`): `components/observador.tsx` e `lib/observar.ts` contam páginas, seções da página inicial, cliques em elementos com `data-track` e marcos da campanha (`game/ui/marcos.ts`), gravando direto em `analytics_events`. O painel (`components/observability/`) lê `analytics_summary` com a sessão da única conta autorizada (`server/observability.ts`), sem `service_role`. Os nomes curtos gravados e os rótulos da tela ficam em `lib/observability.ts`; um teste falha se um elemento marcado não tiver rótulo.

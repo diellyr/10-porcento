@@ -59,7 +59,7 @@ describe("ImportService — CSV tem prioridade sobre a API", () => {
     body: (url: string) => ({ items: dcaDespesasRows.map((r) => ({ ...r, exercicio: Number(new URL(url).searchParams.get("an_exercicio")) })), hasMore: false }),
   };
   const spec = (year: number) => ({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: year, year_to: year });
-  const actor = { id: "u1", email: "ti@local" };
+  const actor = { id: "u1", email: "admin@bf.test" };
 
   async function setup() {
     resetRateWindows();

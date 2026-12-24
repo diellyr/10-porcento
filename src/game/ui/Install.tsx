@@ -38,7 +38,7 @@ export function InstallShortcut({ className = "g-btn sm ghost", label = "📲 At
   };
   return (
     <>
-      <button type="button" className={className} onClick={() => void go()} aria-haspopup={s.evt ? undefined : "dialog"} title="Instalar o jogo como aplicativo, com atalho na tela inicial">{label}</button>
+      <button type="button" data-track="instalar" className={className} onClick={() => void go()} aria-haspopup={s.evt ? undefined : "dialog"} title="Instalar o jogo como aplicativo, com atalho na tela inicial">{label}</button>
       {help && (
         <Modal title="Criar atalho do jogo" onClose={() => setHelp(false)} footer={<button className="g-btn orange" onClick={() => setHelp(false)}>Entendi</button>}>
           <p className="font-semibold">Instale o MEUS 10% como aplicativo: ele abre em tela cheia, com ícone próprio, direto da tela inicial.</p>

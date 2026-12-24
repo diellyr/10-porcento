@@ -45,8 +45,14 @@ erDiagram
 | `api_request_logs` | Chamadas externas e consultas do router (ver ARCHITECTURE). |
 | `admin_audit_log` | API habilitada/desabilitada, token alterado/removido, configuração alterada, cache limpo, atualização forçada, papel alterado, cadastro de entes. Nunca contém segredos. |
 | `profiles` | Papel (`user`/`admin`); criado por trigger em `auth.users` sempre como `user`. |
+| `private.acessos` | Permissões individuais além do papel: `superadmin` e `observabilidade` (no máximo uma conta). Fora da API e sem grants; só as funções de `private` leem e escrevem. |
+| `analytics_events` | Acessos ao site, anônimos (0013). `anon` só insere, e só nas colunas permitidas; `id` e `created_at` são do banco. Registros com mais de 13 meses são apagados pela tarefa diária. |
 
 Funções: `upsert_fiscal_facts(jsonb)` (set-based; cria órgãos/fornecedores relacionados; versiona; não reescreve iguais; lote ≤ 5000), `search_entities`, `touch_cached_query`, `admin_db_usage`, `admin_dashboard_stats`, `admin_data_overview`, `is_admin`, **`rank_entities`** (rankings por valor/variação/per capita sobre dados salvos, com cobertura `covered/total`; pública, `security invoker`) e `purgeable_counts` (somente leitura). A poda de logs/cache é feita pelo app (`/api/cron/health`). Migrations 0007 (hardening), 0008 (índices de FK + policy de `profiles`) e 0009 (rankings).
+
+Contas (0012): `admin_conta`, `admin_listar_contas` e `admin_contas_ocultas` (só `service_role`). Conta **desativada** é a conta banida no Supabase Auth (`auth.users.banned_until`), sem cópia do estado; `is_admin()` a recusa. Observabilidade (0013): `observabilidade_acesso` e `analytics_summary` (`authenticated`, `security invoker`: quem decide é a política de leitura). Com 500 mil registros, o resumo de 90 dias levou 2,1 s num Postgres 17 local.
+
+Concessões, só no SQL Editor: `select private.definir_superadmin('e-mail' [, false]);` e `select private.definir_observabilidade('e-mail');`.
 
 ## Índices (derivados dos padrões de consulta reais)
 
@@ -63,7 +69,7 @@ Reavalie com `EXPLAIN` quando houver volume real; não adicione índices sem pad
 
 ## RLS
 
-RLS habilitado em **todas** as tabelas. Leitura pública apenas de `entities` e `fiscal_facts` (dados públicos) e da view `public_sources` (sem URL de API/config). Fontes, logs, auditoria, versões, cobertura e cache: só administradores (`is_admin()`). `source_credentials`: ninguém além de `service_role`. Escritas: apenas `service_role` (servidor); `INSERT/UPDATE/DELETE` revogados de `anon`/`authenticated`. RPCs sensíveis: `EXECUTE` só para `service_role`. Testado em `tests/db/schema.test.ts`.
+RLS habilitado em **todas** as tabelas. Leitura pública apenas de `entities` e `fiscal_facts` (dados públicos) e da view `public_sources` (sem URL de API/config). Fontes, logs, auditoria, versões, cobertura e cache: só administradores (`is_admin()`). `source_credentials`: ninguém além de `service_role`. Escritas: apenas `service_role` (servidor); `INSERT/UPDATE/DELETE` revogados de `anon`/`authenticated`. RPCs sensíveis: `EXECUTE` só para `service_role`. O superadmin é escondido por políticas **restritivas** (`*_conta_oculta`), que valem por cima de qualquer outra. Exceção à escrita: `analytics_events`, onde `anon` insere. Testado em `tests/db/`, com os mesmos privilégios padrão do Supabase.
 
 > Ao criar tabelas novas, habilite RLS e revogue privilégios padrão de `anon/authenticated` na própria migration.
 

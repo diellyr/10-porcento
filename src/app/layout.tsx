@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Observador } from "@/components/observador";
 import { PwaRegister, UpdateNotice } from "@/components/pwa";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#fafaf9", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" data-scroll-behavior="smooth">
-      <body className="min-h-dvh">{children}<PwaRegister /><UpdateNotice /></body>
+      <body className="min-h-dvh"><Observador />{children}<PwaRegister /><UpdateNotice /></body>
     </html>
   );
 }

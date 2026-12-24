@@ -42,8 +42,8 @@ trocar depois em *Workers & Pages → Plans*.
 
 - O código está na branch `main` do GitHub, já preparado para a Cloudflare (`wrangler.jsonc`, `open-next.config.ts`,
   `cloudflare/worker.ts`).
-- O banco do Supabase **já tem todas as tabelas criadas**. Ele está vazio de dados — normal: os dados entram conforme as
-  pessoas consultam o site.
+- O banco do Supabase **já tem as tabelas criadas**, menos as da versão 0.13.0 (contas do TI e observabilidade), que entram
+  no passo 9.3. Ele está vazio de dados — normal: os dados entram conforme as pessoas consultam o site.
 - A verificação diária das fontes (06:00 UTC = 03:00 em Brasília) já está configurada no código; ela começa a funcionar
   sozinha depois do deploy.
 
@@ -60,8 +60,8 @@ valor na sua ferramenta/gerenciador de senhas — você vai colar na Cloudflare 
 
 | Variável | Valor |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://tyhhowdudxwzowqhheng.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `sb_publishable_YlrayFVxs1tZGyAojLUfaw_FpxZehHe` (chave **pública**, pode aparecer no navegador) |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://ypqjrsgagicxmtlmxcll.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `sb_publishable_lSDBdFGS8-kzmxxMxNWgvw_tYY7VGmZ` (chave **pública**, pode aparecer no navegador) |
 
 **Você precisa obter:**
 
@@ -74,7 +74,7 @@ valor na sua ferramenta/gerenciador de senhas — você vai colar na Cloudflare 
 
 **3.1 `SUPABASE_SERVICE_ROLE_KEY`** ⚠️ secreta
 1. Supabase → abra o projeto → **Project Settings** (engrenagem, canto inferior esquerdo) → **API Keys**.
-   Atalho: https://supabase.com/dashboard/project/tyhhowdudxwzowqhheng/settings/api-keys
+   Atalho: https://supabase.com/dashboard/project/ypqjrsgagicxmtlmxcll/settings/api-keys
 2. Procure a chave **`service_role`** (em telas novas: **Secret keys** → `default`). Clique em **Reveal** e copie.
 
 Esta chave ignora todas as proteções do banco. Nunca no GitHub, em prints ou chats.
@@ -160,8 +160,8 @@ Adicione estas 6 (Name = nome, Value = valor). Use o tipo **Secret** para as sec
 
 | Name | Tipo | Value |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Text | `https://tyhhowdudxwzowqhheng.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Text | `sb_publishable_YlrayFVxs1tZGyAojLUfaw_FpxZehHe` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Text | `https://ypqjrsgagicxmtlmxcll.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Text | `sb_publishable_lSDBdFGS8-kzmxxMxNWgvw_tYY7VGmZ` |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | do passo 3.1 |
 | `CREDENTIALS_ENCRYPTION_KEY` | **Secret** | do passo 3.2 |
 | `CRON_SECRET` | **Secret** | do passo 3.3 |
@@ -248,27 +248,59 @@ criado — confira em *Authentication → Users*.
 
 ---
 
-### 9.3 Conta provisória de administrador e acesso sem MFA
+### 9.3 Conta do TI (superadmin)
 
-O banco foi preparado com uma conta de administrador provisória: **e-mail `ti@local`**. A senha inicial foi combinada por
-conversa e **não é registrada neste guia nem no repositório** (nunca guarde senhas no GitHub). O menu **Admin** no cabeçalho
-do site leva a `/admin` (que pede login). Para entrar **sem MFA** por enquanto:
+O TI administra as contas do site: vê todos os usuários, cria contas, troca senhas e desativa ou reativa. **Nenhuma outra
+conta vê o TI**, nem os outros administradores. Esse acesso só é dado por SQL; nenhuma tela o concede.
 
-1. Na Cloudflare, em **Configurações → Compilação → Variáveis e segredos de compilação**, adicione `ADMIN_REQUIRE_MFA` com o
-   valor `0` e faça **Tentar novamente** no build. (Para exigir MFA de novo, apague a variável e refaça o build.)
-2. Entre em `https://SEU-SITE/login` com `ti@local` e a senha inicial, e clique em **Admin**.
+1. Supabase → **SQL Editor** → **New query**. Cole o conteúdo de `supabase/migrations/20261224000012_contas_superadmin.sql`
+   e clique em **Run**. Faça o mesmo com `supabase/migrations/20261224000013_observabilidade.sql`. Os dois só acrescentam ao
+   banco e podem ser executados de novo.
+2. Crie o usuário do TI como no passo 9.1.
+3. No SQL Editor, execute (trocando pelo e-mail dele):
+```sql
+select private.definir_superadmin('EMAIL-DO-TI');
+```
+4. Entre em `https://SEU-SITE/login` com essa conta e abra **Admin → Usuários**.
 
-> 🔴 **Troque a senha imediatamente e ligue o MFA assim que possível.** Uma conta administradora com senha simples e sem
-> MFA, num site público, dá controle total do painel (fontes, credenciais, logs) a quem adivinhar a senha. Para trocar a
-> senha, no **SQL Editor** do Supabase (use uma senha longa e única no lugar de `NOVA_SENHA_FORTE`):
-> ``update auth.users set encrypted_password = extensions.crypt('NOVA_SENHA_FORTE', extensions.gen_salt('bf')) where email = 'ti@local';``
+✅ *Deu certo quando:* a tela mostra o botão **Criar usuário**, e a conta do TI não está na lista.
+
+> 🔴 O TI pode trocar a senha de qualquer conta. Use uma senha longa e única e ligue o MFA (passo 10). Para trocar a senha
+> depois: **Admin → Usuários → Trocar a minha senha**. Para retirar o acesso:
+> `select private.definir_superadmin('EMAIL-DO-TI', false);`
+
+Contas novas podem ter e-mail interno, no formato `nome@local`. Nesse caso não há recuperação de senha por e-mail: quem troca é
+o TI.
+
+### 9.4 Observabilidade (quem visita o site)
+
+A página `https://SEU-SITE/observabilidade` mostra quantas pessoas visitam o site, de onde vêm, em que aparelhos e horários, e
+até onde chegam no jogo. **Uma única conta tem acesso**; para as outras, inclusive administradores e TI, a página não existe.
+
+1. Com o passo 9.3 (item 1) feito, execute no SQL Editor:
+```sql
+select private.definir_observabilidade('EMAIL-DA-CONTA');
+```
+2. Entre com essa conta e abra `https://SEU-SITE/observabilidade`.
+
+✅ *Deu certo quando:* o painel abre e, depois de alguém visitar o site em outro aparelho, a visita aparece em *Atividade
+recente*.
+
+Executar de novo com outro e-mail passa o acesso para essa conta e o retira da anterior.
+
+> 🔴 Ligue o MFA também nesta conta: o painel mostra o atalho **Ligar agora**. Sem ele, quem puder trocar a senha dela (o TI)
+> consegue abrir o painel.
+
+A contagem é anônima (sem cookies, sem endereço IP) e respeita o “Não rastrear”. Registros com mais de 13 meses são apagados
+pela tarefa diária do passo 12.
 
 ## 10. Ligar a verificação em duas etapas (MFA)
 
-Em produção, o painel `/admin` **exige** MFA.
+Em produção, o painel `/admin` **exige** MFA. (Para adiar essa exigência, crie a variável de compilação `ADMIN_REQUIRE_MFA` com
+o valor `0` e refaça o build; apague-a assim que puder. Sem MFA, quem descobrir a senha controla o painel.)
 
 1. Supabase → **Authentication** → **Sign In / Providers** (ou **Multi-Factor**) → ative **TOTP** → salve.
-2. Abra `https://SEU-SITE/login` e entre com o e-mail e a senha do passo 9.
+2. Abra `https://SEU-SITE/login` e entre com o e-mail e a senha do passo 9. Repita daqui em diante para cada conta.
 3. Abra `https://SEU-SITE/login/mfa`. Aparecerá um **QR code**.
 4. No celular: autenticador → **+** → **Escanear QR code**.
 5. Digite o código de 6 dígitos e confirme.

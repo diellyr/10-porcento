@@ -5,11 +5,12 @@
 import type { StoredContract } from "../core/contracts";
 import type { RankingData, RankingQuery } from "../core/ranking";
 import type {
-  CatalogEntityInput, IAnalyticsRepository, UserProfile,
+  Account, AccountFilter, AccountList, AccountRow, CatalogEntityInput, IAccountRepository, IAnalyticsRepository, Role,
   CachedQuery, CoverageEntry, EntityCandidate, ICacheRepository, IDataRepository, IImportRepository, ImportFactsOptions, ImportFactsResult, ImportRecord,
   ISourceRegistry, RequestLog, SourceHealthPatch, UpsertSummary,
 } from "@/server/core/interfaces";
 import { unitKey } from "@/server/core/csv-import";
+import { AppError } from "@/server/core/errors";
 import { hashOf } from "@/server/core/normalize";
 import type { QuerySpec } from "@/server/core/query-spec";
 import type { Entity, EntityRef, EntityType, Fact, FactInput, SourceDefinition, SourceRecord } from "@/server/core/types";
@@ -29,7 +30,7 @@ export class MemoryStore {
   sources = new Map<string, SourceRecord>();
   credentials = new Map<string, string>();
   logs: Array<RequestLog & { id: number }> = [];
-  audits: Array<{ action: string; actorEmail: string | null; details?: Record<string, unknown> }> = [];
+  audits: Array<{ action: string; actorId?: string | null; actorEmail: string | null; targetType?: string; targetId?: string; details?: Record<string, unknown>; at?: string }> = [];
 }
 
 export class MemoryData implements IDataRepository {
@@ -252,17 +253,21 @@ export class MemoryRegistry implements ISourceRegistry {
   async countExternalCalls(sourceId: string, since: Date) {
     return this.s.logs.filter((l) => l.sourceId === sourceId && !l.cacheHit && !l.isTest && l.queryType == null && l.startedAt >= since).length;
   }
-  async audit(e: { action: string; actorEmail: string | null; details?: Record<string, unknown> }) { this.s.audits.push(e); }
-  async listAudit() { return this.s.audits.map((a, i) => ({ id: i, actorEmail: a.actorEmail, action: a.action, targetType: null, targetId: null, details: a.details ?? {}, createdAt: new Date().toISOString() })); }
+  async audit(e: Parameters<ISourceRegistry["audit"]>[0]) { this.s.audits.push({ ...e, at: new Date().toISOString() }); }
+  async listAudit(limit: number, mask: { hidden: string[]; reveal: boolean } = { hidden: [], reveal: false }) {
+    return this.s.audits.map((a, i) => ({ a, id: i })).filter(({ a }) => mask.reveal || !a.targetId || !mask.hidden.includes(a.targetId)).reverse().slice(0, limit).map(({ a, id }) => {
+      const byHidden = !!a.actorId && mask.hidden.includes(a.actorId);
+      return { id, actorEmail: byHidden ? null : a.actorEmail, byHidden: byHidden && mask.reveal, action: a.action, targetType: a.targetType ?? null, targetId: a.targetId ?? null, details: a.details ?? {}, createdAt: a.at ?? new Date().toISOString() };
+    });
+  }
 }
 
 export function memoryStack() {
   const store = new MemoryStore();
-  return { store, data: new MemoryData(store), cache: new MemoryCache(store), registry: new MemoryRegistry(store), analytics: new MemoryAnalytics(store) };
+  return { store, data: new MemoryData(store), cache: new MemoryCache(store), registry: new MemoryRegistry(store), analytics: new MemoryAnalytics(store), accounts: new MemoryAccounts() };
 }
 
 export class MemoryAnalytics implements IAnalyticsRepository {
-  users: UserProfile[] = [{ id: "dev-admin", email: "dev@local", role: "admin", createdAt: new Date().toISOString() }];
   constructor(private s: MemoryStore) {}
   async dataOverview() {
     const by = new Map<string, { source: string; metric: string; facts: number; year_min: number; year_max: number; last_fetched: string }>();
@@ -286,10 +291,6 @@ export class MemoryAnalytics implements IAnalyticsRepository {
     };
   }
   async dbUsage(limitBytes: number) { const b = this.s.facts.size * 300; return { databaseBytes: b, limitBytes, percent: Math.round((100 * b) / limitBytes * 10) / 10, facts: this.s.facts.size, entities: this.s.entities.size, logs: this.s.logs.length }; }
-  async listUsers() { return this.users; }
-  async getRole(id: string) { return this.users.find((u) => u.id === id)?.role ?? null; }
-  async setRole(id: string, role: "user" | "admin") { const u = this.users.find((x) => x.id === id); if (u) u.role = role; }
-  async countAdmins() { return this.users.filter((u) => u.role === "admin").length; }
   async purgeOld(days: number) {
     const cut = Date.now() - days * 86_400_000;
     const before = this.s.logs.length;
@@ -298,6 +299,50 @@ export class MemoryAnalytics implements IAnalyticsRepository {
     qs.forEach(([k]) => this.s.queries.delete(k));
     const cov = this.s.coverage.filter((c) => c.status === "EMPTY" && new Date(c.expiresAt).getTime() < Date.now() - 30 * 86_400_000).length;
     this.s.coverage = this.s.coverage.filter((c) => !(c.status === "EMPTY" && new Date(c.expiresAt).getTime() < Date.now() - 30 * 86_400_000));
-    return { logs: before - this.s.logs.length, cachedQueries: qs.length, emptyCoverage: cov };
+    return { logs: before - this.s.logs.length, cachedQueries: qs.length, emptyCoverage: cov, siteEvents: 0 };
   }
+}
+
+/** Contas do modo de desenvolvimento (e dos testes). Fictícias, como todo o resto daqui. */
+export const DEV_IDS = {
+  admin: "00000000-0000-4000-8000-000000000001", ti: "00000000-0000-4000-8000-000000000002",
+  dono: "00000000-0000-4000-8000-000000000003", comum: "00000000-0000-4000-8000-000000000004",
+} as const;
+
+export class MemoryAccounts implements IAccountRepository {
+  rows: Array<AccountRow & { superadmin?: boolean; password?: string }> = [
+    { id: DEV_IDS.admin, email: "dev@local", role: "admin", createdAt: "2026-10-09T12:00:00.000Z", lastSignInAt: "2026-12-24T11:40:00.000Z", confirmed: true, disabled: false, playerName: null },
+    { id: DEV_IDS.ti, email: "suporte@local", role: "admin", createdAt: "2026-10-09T12:05:00.000Z", lastSignInAt: "2026-12-24T12:00:00.000Z", confirmed: true, disabled: false, playerName: null, superadmin: true },
+    { id: DEV_IDS.dono, email: "dono@exemplo.com", role: "user", createdAt: "2026-10-10T09:30:00.000Z", lastSignInAt: "2026-12-23T21:15:00.000Z", confirmed: true, disabled: false, playerName: "Dono" },
+    { id: DEV_IDS.comum, email: "marina@exemplo.com", role: "user", createdAt: "2026-11-02T18:20:00.000Z", lastSignInAt: "2026-12-20T14:05:00.000Z", confirmed: true, disabled: false, playerName: "Marina" },
+    { id: "00000000-0000-4000-8000-000000000005", email: "paulo.henrique.dos.santos@prefeitura.exemplo.com", role: "user", createdAt: "2026-11-18T08:00:00.000Z", lastSignInAt: null, confirmed: false, disabled: false, playerName: null },
+    { id: "00000000-0000-4000-8000-000000000006", email: "antigo@exemplo.com", role: "user", createdAt: "2026-10-20T08:00:00.000Z", lastSignInAt: "2026-10-28T10:00:00.000Z", confirmed: true, disabled: true, playerName: "Ex-jogador" },
+  ];
+  private visible() { return this.rows.filter((r) => !r.superadmin); }
+  private find(id: string) { const r = this.rows.find((x) => x.id === id); if (!r) throw new AppError("NOT_FOUND", "Esta conta não existe mais."); return r; }
+  async get(id: string): Promise<Account | null> {
+    const r = this.rows.find((x) => x.id === id);
+    return r ? { id: r.id, email: r.email, role: r.role, superadmin: !!r.superadmin, disabled: r.disabled } : null;
+  }
+  async list(o: { search?: string; filter?: AccountFilter; limit: number; offset?: number }): Promise<AccountList> {
+    const all = this.visible(), q = (o.search ?? "").trim().toLowerCase();
+    const hit = all.filter((r) => (!q || `${r.email} ${r.playerName ?? ""}`.toLowerCase().includes(q))
+      && (o.filter === "ativas" ? !r.disabled : o.filter === "desativadas" ? r.disabled : o.filter === "administradores" ? r.role === "admin" : true))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return {
+      total: hit.length,
+      summary: { all: all.length, admins: all.filter((r) => r.role === "admin").length, activeAdmins: all.filter((r) => r.role === "admin" && !r.disabled).length, disabled: all.filter((r) => r.disabled).length },
+      accounts: hit.slice(o.offset ?? 0, (o.offset ?? 0) + o.limit).map(({ password: _p, superadmin: _s, ...r }) => r),
+    };
+  }
+  async hiddenIds() { return this.rows.filter((r) => r.superadmin).map((r) => r.id); }
+  async setRole(id: string, role: Role) { this.find(id).role = role; }
+  async create(o: { email: string; password: string }) {
+    if (this.rows.some((r) => r.email === o.email)) throw new AppError("VALIDATION", "Já existe uma conta com este e-mail.");
+    const id = `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`;
+    this.rows.push({ id, email: o.email, role: "user", createdAt: new Date().toISOString(), lastSignInAt: null, confirmed: true, disabled: false, playerName: null, password: o.password });
+    return { id };
+  }
+  async setPassword(id: string, password: string) { this.find(id).password = password; }
+  async setDisabled(id: string, disabled: boolean) { this.find(id).disabled = disabled; }
 }

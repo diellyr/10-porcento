@@ -19,17 +19,17 @@ describe("política de MFA", () => {
 });
 
 describe("requireAdmin com MFA", () => {
-  const state = { user: { id: "u1", email: "a@x.com" } as { id: string; email: string } | null, role: "admin" as "admin" | "user", aal: { currentLevel: "aal1", nextLevel: "aal1" } };
+  const state = { user: { id: "u1", email: "a@x.com" } as { id: string; email: string } | null, role: "admin" as "admin" | "user", aal: { currentLevel: "aal1", nextLevel: "aal1" }, account: { superadmin: false, disabled: false } };
   beforeEach(() => {
     vi.resetModules();
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://x.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
     process.env.ADMIN_REQUIRE_MFA = "1";
     delete process.env.BRASIL_FISCAL_DEV_FIXTURES;
-    state.user = { id: "u1", email: "a@x.com" }; state.role = "admin"; state.aal = { currentLevel: "aal1", nextLevel: "aal1" };
+    state.user = { id: "u1", email: "a@x.com" }; state.role = "admin"; state.aal = { currentLevel: "aal1", nextLevel: "aal1" }; state.account = { superadmin: false, disabled: false };
     vi.doMock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }));
     vi.doMock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: state.user } }), mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: state.aal }) } } }) }));
-    vi.doMock("@/server/container", () => ({ container: () => ({ analytics: { getRole: async () => state.role } }) }));
+    vi.doMock("@/server/container", () => ({ container: () => ({ accounts: { get: async (id: string) => ({ id, email: "a@x.com", role: state.role, ...state.account }) } }) }));
   });
   const run = async () => (await import("@/server/auth")).requireAdmin();
 
@@ -51,5 +51,25 @@ describe("requireAdmin com MFA", () => {
   it("com MFA desligado, admin AAL1 passa", async () => {
     process.env.ADMIN_REQUIRE_MFA = "0";
     await expect(run()).resolves.toMatchObject({ id: "u1" });
+  });
+  it("a sessão diz se a conta já ligou a verificação em duas etapas (cadastro abandonado não conta)", async () => {
+    const { getSessionUser } = await import("@/server/auth");
+    for (const [factors, mfa] of [[undefined, false], [[], false], [[{ status: "unverified" }], false], [[{ status: "unverified" }, { status: "verified" }], true]] as const) {
+      state.user = { id: "u1", email: "a@x.com", factors } as any;
+      expect(await getSessionUser()).toEqual({ id: "u1", email: "a@x.com", mfa });
+    }
+  });
+  it("conta desativada não administra, mesmo com o papel e o segundo fator em dia", async () => {
+    state.aal = { currentLevel: "aal2", nextLevel: "aal2" }; state.account.disabled = true;
+    await expect(run()).rejects.toMatchObject({ kind: "FORBIDDEN" });
+  });
+  it("superadmin também precisa do segundo fator e sai sem o e-mail; para os outros a área dele não existe", async () => {
+    const superadmin = async () => (await import("@/server/auth")).requireSuperadmin();
+    state.account.superadmin = true;
+    await expect(superadmin()).rejects.toMatchObject({ kind: "MFA_REQUIRED" });
+    state.aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    await expect(superadmin()).resolves.toEqual({ id: "u1", email: null, superadmin: true });
+    state.account.superadmin = false;
+    await expect(superadmin()).rejects.toMatchObject({ kind: "NOT_FOUND" });
   });
 });

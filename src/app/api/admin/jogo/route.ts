@@ -10,9 +10,14 @@ import { DEV_FIXTURES_ENABLED } from "@/server/dev/fixtures";
 /** Integrações usadas pelo jogo, na ordem em que aparecem no painel. */
 const GAME_SLUGS = ["siconfi", "ibge-localidades", "portal-transparencia", "dados-gov-br", "elevenlabs-voz", "anthropic-ia"] as const;
 
-async function count(table: string): Promise<number | null> {
+/** `hidden`: contas que não entram na contagem (o superadmin não aparece nem nos totais). */
+async function count(table: string, hidden: string[] = []): Promise<number | null> {
   if (DEV_FIXTURES_ENABLED()) return null;
-  try { const r = await serviceClient().from(table).select("*", { count: "exact", head: true }); return r.error ? null : r.count ?? 0; } catch { return null; }
+  try {
+    const q = serviceClient().from(table).select("*", { count: "exact", head: true });
+    const r = await (hidden.length ? q.not("user_id", "in", `(${hidden.join(",")})`) : q);
+    return r.error ? null : r.count ?? 0;
+  } catch { return null; }
 }
 
 export async function GET(req: Request) {
@@ -27,7 +32,8 @@ export async function GET(req: Request) {
       voiceId: own[ch.id] ?? "", efetivo: tts.voiceFor(ch.id), padrao: DEFAULT_VOICE_IDS[ch.id] ?? null,
     }));
     const falas = staticVoiceLines();
-    const [perfis, partidas, eventos, cenarios, fatos, entes] = await Promise.all(["game_profiles", "game_saves", "game_events", "game_scenarios", "fiscal_facts", "entities"].map(count));
+    const hidden = await c.accounts.hiddenIds();
+    const [perfis, partidas, eventos, cenarios, fatos, entes] = await Promise.all([count("game_profiles", hidden), count("game_saves", hidden), ...["game_events", "game_scenarios", "fiscal_facts", "entities"].map((t) => count(t))]);
     return {
       integrations, model: tts.model,
       voices: { personagens, falas: falas.length, caracteres: falas.reduce((s, l) => s + l.texto.length, 0) },

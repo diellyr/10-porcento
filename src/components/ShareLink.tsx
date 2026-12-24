@@ -35,7 +35,7 @@ export function ShareLink({ className, titulo = "MEUS 10%", texto, botao }: { cl
 
   return (
     <span className={botao ? "relative flex w-full flex-col items-stretch" : "relative inline-flex flex-col items-end"}>
-      {botao ? botao(() => void compartilhar()) : <button type="button" className={className} onClick={() => void compartilhar()} aria-label="Compartilhar o link desta página">
+      {botao ? botao(() => void compartilhar()) : <button type="button" data-track="compartilhar" className={className} onClick={() => void compartilhar()} aria-label="Compartilhar o link desta página">
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
         Compartilhar link
       </button>}

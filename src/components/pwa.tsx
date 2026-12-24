@@ -50,7 +50,7 @@ export function InstallButton() {
   if (installed) return null;
   if (evt) {
     return (
-      <button type="button" className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+      <button type="button" data-track="instalar" className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"
         onClick={async () => { await evt.prompt(); await evt.userChoice.catch(() => undefined); setEvt(null); }}>
         Instalar aplicativo
       </button>

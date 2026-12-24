@@ -12,6 +12,13 @@ export class AppError extends Error {
     super(technical);
     this.name = "AppError";
   }
+  /**
+   * Reconhece pela forma. Em produção este módulo é empacotado mais de uma vez e os serviços ficam guardados em `globalThis`: um erro
+   * previsto, criado por outra cópia, não passava no `instanceof` e virava "Algo deu errado" (500).
+   */
+  static [Symbol.hasInstance](e: unknown): e is AppError {
+    return e instanceof Error && e.name === "AppError" && "kind" in e;
+  }
 }
 
 export const PUBLIC_MESSAGES: Record<ErrorKind, string> = {

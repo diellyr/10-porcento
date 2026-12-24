@@ -68,12 +68,12 @@ export const intParam = (sp: URLSearchParams, k: string): number | undefined => 
 };
 export const strParam = (sp: URLSearchParams, k: string): string | undefined => sp.get(k) || undefined;
 
-import { requireAdmin, type SessionUser } from "./auth";
+import { requireAdmin, requireSuperadmin, type SessionUser } from "./auth";
 
-/** Rotas administrativas: exige sessão válida + papel admin vindo do banco; erros incluem detalhe técnico. */
-export async function adminHandle(req: Request, fn: (actor: SessionUser) => Promise<unknown>, rateLimitPerMin = 120): Promise<Response> {
-  return handle(req, { admin: true, rate: { bucket: `admin:${new URL(req.url).pathname}`, limit: rateLimitPerMin } }, async () => {
-    const actor = await requireAdmin();
+/** Rotas administrativas: exige sessão válida + papel admin vindo do banco; erros incluem detalhe técnico. O limite por minuto é de cada método: consultar a lista não gasta o das alterações. */
+export async function adminHandle(req: Request, fn: (actor: SessionUser) => Promise<unknown>, rateLimitPerMin = 120, authorize: () => Promise<SessionUser> = requireAdmin): Promise<Response> {
+  return handle(req, { admin: true, rate: { bucket: `admin:${req.method}:${new URL(req.url).pathname}`, limit: rateLimitPerMin } }, async () => {
+    const actor = await authorize();
     const out = await fn(actor);
     if (out instanceof Response) return out;
     const res = NextResponse.json(out);
@@ -81,6 +81,9 @@ export async function adminHandle(req: Request, fn: (actor: SessionUser) => Prom
     return res;
   });
 }
+
+/** Rotas só do superadmin; para os demais administradores elas não existem (404). */
+export const superadminHandle = (req: Request, fn: (actor: SessionUser) => Promise<unknown>, rateLimitPerMin = 120) => adminHandle(req, fn, rateLimitPerMin, requireSuperadmin);
 
 /** Mutações exigem same-origin (defesa extra contra CSRF além do SameSite dos cookies). */
 export function assertSameOrigin(req: Request) {

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { audio, AUDIO_DEFAULTS, type AudioSettings } from "../audio/AudioManager";
 import { apply, migrarEstado } from "../engine/rules";
 import type { Action, GameState } from "../engine/types";
+import { registrarMarco } from "./marcos";
 
 export interface Settings extends AudioSettings { reduzirMovimento: boolean; qualidade3d: "auto" | "alta" | "media" | "baixa" | "2d"; altoContraste: boolean; textoGrande: boolean }
 export const SETTINGS_DEFAULTS: Settings = { ...AUDIO_DEFAULTS, reduzirMovimento: false, qualidade3d: "auto", altoContraste: false, textoGrande: false };
@@ -99,10 +100,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const dispatch = useCallback<Ctx["dispatch"]>((a) => {
-    const id = uid();
-    const r = apply(ref.current, id, a);
-    if (!r.ok) return { ok: false, error: r.error, state: ref.current };
+    const id = uid(), antes = ref.current;
+    const r = apply(antes, id, a);
+    if (!r.ok) return { ok: false, error: r.error, state: antes };
     if (r.duplicate) return { ok: true, state: r.state };
+    registrarMarco(a, antes, r.state);
     ref.current = r.state; setState(r.state); saveLocal(r.state); setSaves(readIndex());
     pushServer(r.state, id, a);
     return { ok: true, note: r.note, state: r.state };

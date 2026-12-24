@@ -1,9 +1,11 @@
 import { SupabaseAnalyticsRepository, SupabaseCacheRepository, SupabaseDataRepository } from "./repositories/supabase/data";
+import { SupabaseAccountRepository } from "./repositories/supabase/accounts";
 import { serviceClient } from "./repositories/supabase/client";
 import { SupabaseImportRepository } from "./repositories/supabase/imports";
 import { SupabaseSourceRegistry } from "./repositories/supabase/source-registry";
 import { QueryRouter } from "./router/query-router";
 import { SourceRuntime } from "./router/runtime";
+import { AccountService } from "./services/accounts";
 import { ContractService } from "./services/contracts";
 import { ImportService } from "./services/imports";
 import { RankingService } from "./services/rankings";
@@ -21,13 +23,14 @@ export function buildContainer() {
   const data = new SupabaseDataRepository(db);
   const cache = new SupabaseCacheRepository(db);
   const analytics = new SupabaseAnalyticsRepository(db);
+  const accounts = new SupabaseAccountRepository(db);
   const runtime = new SourceRuntime({ registry });
   const router = new QueryRouter({ data, cache, registry, runtime });
   const admin = new SourceAdminService(registry, runtime, cache, router);
   const contracts = new ContractService({ data, cache, registry, runtime, catalog: router.catalog, ensureRegistry: () => router.ensureRegistry() });
   const rankings = new RankingService(data);
   const imports = new ImportService({ registry, imports: new SupabaseImportRepository(db), data, cache, runtime, ensureRegistry: () => router.ensureRegistry() });
-  return { db, registry, data, cache, analytics, runtime, router, admin, contracts, rankings, imports };
+  return { db, registry, data, cache, analytics, accounts, accountAdmin: new AccountService({ accounts, registry }), runtime, router, admin, contracts, rankings, imports };
 }
 
 export type Container = ReturnType<typeof buildContainer>;

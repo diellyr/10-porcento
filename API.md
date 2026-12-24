@@ -57,9 +57,15 @@ Contratos públicos com empresas. `cnpj` (14 dígitos, com ou sem máscara) **ou
 | `POST /sources/{slug}/clear-cache` · `POST /cache/clear` | limpa cache (dados permanecem) |
 | `GET /sources/{slug}/logs?limit&before&errors=1` | logs paginados por cursor |
 | `GET /health` · `POST /health/test` | saúde / testar todas |
-| `GET /dashboard` · `GET /data` · `GET /cache` · `GET /audit` · `GET/PATCH /users` · `GET /settings` | painéis |
+| `GET /dashboard` · `GET /data` · `GET /cache` · `GET /audit` · `GET /settings` | painéis |
+| `GET /users?busca&situacao=todas\|ativas\|desativadas\|administradores&pagina` · `PATCH /users {id, role}` | contas (50 por página) e troca de papel |
+| `POST /users {email, password, role?}` · `PATCH /users/{id} {disabled}` ou `{password}` | **só superadmin** (404 para os demais): criar conta, desativar/reativar, trocar a senha |
 
 `GET /api/cron/health` (`Authorization: Bearer $CRON_SECRET`): testa fontes ativas e poda logs.
+
+## Observabilidade
+
+`GET /api/observabilidade?periodo=24h|7d|30d|90d&fuso=America/Sao_Paulo` → resumo de acessos ao site (`ObservabilitySummary` em `src/lib/observability.ts`). Só a conta autorizada no banco; `401` sem sessão, `403 MFA_REQUIRED` se falta o segundo fator, `404` para qualquer outra conta. A coleta não passa pela API: o navegador grava direto em `analytics_events` (`src/lib/observar.ts`).
 
 ### Importação de CSV (admin)
 - `GET /api/admin/sources/{slug}/imports` → conjuntos de dados aceitos pela fonte + histórico.

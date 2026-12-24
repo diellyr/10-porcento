@@ -235,21 +235,46 @@ export interface ISourceRegistry {
   /** requisições externas na última janela (para rate limit global entre instâncias) */
   countExternalCalls(sourceId: string, since: Date): Promise<number>;
   audit(entry: { actorId: string | null; actorEmail: string | null; action: string; targetType?: string; targetId?: string; details?: Record<string, unknown> }): Promise<void>;
-  listAudit(limit: number): Promise<Array<{ id: number; actorEmail: string | null; action: string; targetType: string | null; targetId: string | null; details: Record<string, unknown>; createdAt: string }>>;
+  /** `hidden`: contas que não podem aparecer. Quem é outro administrador vê as ações delas sem autor e nunca os registros sobre elas; com `reveal`, o próprio superadmin vê tudo. */
+  listAudit(limit: number, mask?: { hidden: string[]; reveal: boolean }): Promise<Array<{ id: number; actorEmail: string | null; byHidden: boolean; action: string; targetType: string | null; targetId: string | null; details: Record<string, unknown>; createdAt: string }>>;
 }
-
-export interface UserProfile { id: string; email: string | null; role: "user" | "admin"; createdAt: string }
 
 export interface IAnalyticsRepository {
   dataOverview(): Promise<Record<string, unknown>>;
-  listUsers(limit: number): Promise<UserProfile[]>;
-  getRole(userId: string): Promise<"user" | "admin" | null>;
-  setRole(userId: string, role: "user" | "admin"): Promise<void>;
-  countAdmins(): Promise<number>;
-  /** Poda logs antigos, cache de consulta expirado e cobertura vazia expirada (dados fiscais nunca são tocados). */
-  purgeOld(days: number): Promise<{ logs: number; cachedQueries: number; emptyCoverage: number }>;
+  /** Poda logs antigos, cache de consulta expirado, cobertura vazia expirada e acessos ao site com mais de 13 meses (dados fiscais nunca são tocados). */
+  purgeOld(days: number): Promise<{ logs: number; cachedQueries: number; emptyCoverage: number; siteEvents: number }>;
   dashboardStats(since: Date): Promise<Record<string, unknown>>;
   dbUsage(limitBytes: number): Promise<{ databaseBytes: number; limitBytes: number; percent: number; facts: number; entities: number; logs: number }>;
+}
+
+/* ───────────── Contas ───────────── */
+
+export type Role = "user" | "admin";
+/** Situação de uma conta, lida do banco a cada requisição administrativa. */
+export interface Account { id: string; email: string | null; role: Role; superadmin: boolean; disabled: boolean }
+export interface AccountRow {
+  id: string; email: string | null; role: Role; createdAt: string; lastSignInAt: string | null;
+  confirmed: boolean; disabled: boolean; playerName: string | null;
+}
+export type AccountFilter = "todas" | "ativas" | "desativadas" | "administradores";
+export interface AccountList {
+  total: number;
+  summary: { all: number; admins: number; activeAdmins: number; disabled: number };
+  accounts: AccountRow[];
+}
+
+/** O superadmin administra as contas e nunca é listado — nem para outros administradores, nem para ele mesmo. */
+export interface IAccountRepository {
+  get(id: string): Promise<Account | null>;
+  list(o: { search?: string; filter?: AccountFilter; limit: number; offset?: number }): Promise<AccountList>;
+  /** Contas que não podem aparecer para ninguém (usado para mascarar a auditoria). */
+  hiddenIds(): Promise<string[]>;
+  setRole(id: string, role: Role): Promise<void>;
+  create(o: { email: string; password: string }): Promise<{ id: string }>;
+  /** Também encerra as sessões abertas da conta. */
+  setPassword(id: string, password: string): Promise<void>;
+  /** Desativada, a conta não entra e as sessões abertas param de valer; nada é apagado. */
+  setDisabled(id: string, disabled: boolean): Promise<void>;
 }
 
 /* ───────────── Motor de consultas (contrato consumido pela API/frontend) ───────────── */

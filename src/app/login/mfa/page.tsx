@@ -23,7 +23,7 @@ function Form() {
       try {
         const sb = supabaseBrowser();
         const { data: user } = await sb.auth.getUser();
-        if (!user.user) { window.location.assign("/login?next=/admin"); return; }
+        if (!user.user) { window.location.assign(`/login?next=${safeNext(new URLSearchParams(window.location.search).get("next"))}`); return; }
         const { data } = await sb.auth.mfa.listFactors();
         const verified = data?.totp?.[0]; // listFactors devolve só fatores verificados em `totp`
         if (verified) { setFactorId(verified.id); setMode("verify"); return; }
@@ -56,7 +56,7 @@ function Form() {
           {mode === "loading" && !err && <p className="mt-3 text-sm text-ink-3">Carregando…</p>}
           {mode === "enroll" && (
             <div className="mt-3 space-y-3 text-sm text-ink-2">
-              <p>Para proteger a área administrativa, cadastre um aplicativo autenticador (Google Authenticator, Authy, 1Password…). Escaneie o QR code e digite o código de 6 dígitos.</p>
+              <p>Para proteger o seu acesso, cadastre um aplicativo autenticador (Google Authenticator, Authy, 1Password…). Escaneie o QR code e digite o código de 6 dígitos.</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {qr && <img src={qr} alt="QR code para cadastrar o autenticador" className="mx-auto size-44 rounded-lg border border-line bg-white p-2" />}
               {secret && <p className="break-all text-center font-mono text-xs text-ink-3">Sem câmera? Chave manual: {secret}</p>}

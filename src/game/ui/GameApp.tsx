@@ -22,6 +22,7 @@ import { SettingsPanel } from "./panels";
 import { Play } from "./Play";
 import { GameProvider, uid, useGame } from "./store";
 import { SearchBox } from "@/components/search-box";
+import { registrar } from "@/lib/observar";
 
 type Tela = "titulo" | "novo" | "continuar";
 
@@ -32,6 +33,7 @@ function Shell() {
   const [tela, setTela] = useState<Tela>("titulo");
   const [cfg, setCfg] = useState(false);
   useEffect(() => { const a = sp.get("acao"); if (a === "novo") setTela("novo"); else if (a === "continuar") setTela("continuar"); else if (a === "config") setCfg(true); }, [sp]);
+  useEffect(() => registrar("etapa", "jogo"), []);
   const hy = useHydrated();
   const cls = `game ${hy && settings.reduzirMovimento ? "reduce-motion" : ""} ${hy && settings.altoContraste ? "contrast" : ""}`;
   useEffect(() => { document.body.classList.toggle("g-large", settings.textoGrande); }, [settings.textoGrande]);
@@ -65,14 +67,14 @@ function Title({ onNovo, onContinuar, onConfig }: { onNovo: () => void; onContin
         <GameLogo />
         <p className="mx-slogan">Você recebeu uma caneta e dinheiro público. O que vai fazer com eles?</p>
         <nav className="mx-menu mx-tela-menu" aria-label="Menu principal">
-          <GameMenuButton variante="primario" icone={<IcPlay />} seta atraso={450} onClick={() => { audio.unlock(); audio.sfx("confirm"); onNovo(); }}>Nova partida</GameMenuButton>
-          <GameMenuButton variante="azul" icone={<IcRetomar />} seta atraso={540} disabled={saves.length === 0} onClick={() => { audio.unlock(); audio.sfx("click"); onContinuar(); }}>Continuar {saves.length > 0 && <span className="g-chip">{saves.length}</span>}</GameMenuButton>
-          <GameMenuButton variante="escuro" icone={<IcEngrenagem />} seta atraso={630} onClick={() => { audio.unlock(); onConfig(); }}>Configurações</GameMenuButton>
+          <GameMenuButton variante="primario" rastreio="nova-partida" icone={<IcPlay />} seta atraso={450} onClick={() => { audio.unlock(); audio.sfx("confirm"); onNovo(); }}>Nova partida</GameMenuButton>
+          <GameMenuButton variante="azul" rastreio="continuar" icone={<IcRetomar />} seta atraso={540} disabled={saves.length === 0} onClick={() => { audio.unlock(); audio.sfx("click"); onContinuar(); }}>Continuar {saves.length > 0 && <span className="g-chip">{saves.length}</span>}</GameMenuButton>
+          <GameMenuButton variante="escuro" rastreio="configuracoes" icone={<IcEngrenagem />} seta atraso={630} onClick={() => { audio.unlock(); onConfig(); }}>Configurações</GameMenuButton>
           <div className="mx-grade">
-            <GameMenuButton compacto icone={<IcPerfil />} atraso={720} href={session.logado ? "/perfil" : "/entrar?next=/jogo"}>{session.logado ? "Meu perfil" : "Entrar / perfil"}</GameMenuButton>
-            <GameMenuButton compacto icone={<IcTrocar />} atraso={780} href="/entrar?next=/jogo">Trocar de conta</GameMenuButton>
-            <GameMenuButton compacto icone={<IcInfo />} atraso={840} href="/">Sobre o jogo</GameMenuButton>
-            <GameMenuButton compacto icone={<IcElenco />} atraso={900} href="/elenco">Elenco</GameMenuButton>
+            <GameMenuButton compacto rastreio="entrar" icone={<IcPerfil />} atraso={720} href={session.logado ? "/perfil" : "/entrar?next=/jogo"}>{session.logado ? "Meu perfil" : "Entrar / perfil"}</GameMenuButton>
+            <GameMenuButton compacto rastreio="entrar" icone={<IcTrocar />} atraso={780} href="/entrar?next=/jogo">Trocar de conta</GameMenuButton>
+            <GameMenuButton compacto rastreio="conhecer" icone={<IcInfo />} atraso={840} href="/">Sobre o jogo</GameMenuButton>
+            <GameMenuButton compacto rastreio="elenco" icone={<IcElenco />} atraso={900} href="/elenco">Elenco</GameMenuButton>
           </div>
           <div className="mx-instalar"><InstallShortcut className="g-btn" label="📲 Atalho — instalar o jogo" /></div>
         </nav>

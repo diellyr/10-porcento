@@ -24,6 +24,7 @@ export function SiteFooter() {
           </ul>
           <div className="mt-4"><InstallButton /></div>
         </div>
+        <p className="text-xs text-ink-3 md:col-span-3">Contamos as visitas de forma anônima, com um código aleatório por navegador: sem cookies e sem guardar endereço IP nem dados pessoais. Se o seu navegador pede “Não rastrear”, nada é contado.</p>
       </Container>
     </footer>
   );

@@ -6,7 +6,7 @@ import { Wordmark } from "@/components/ui/brand";
 import { Button, Card, Notice } from "@/components/ui/primitives";
 import { safeNext } from "@/lib/safe-next";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { CONTAS_SUGERIDAS, useConta } from "@/lib/use-conta";
+import { erroDeLogin, useConta } from "@/lib/use-conta";
 
 function Form() {
   const sp = useSearchParams();
@@ -23,8 +23,8 @@ function Form() {
       const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
       if (error) throw error;
       window.location.assign(safeNext(sp.get("next")));
-    } catch {
-      setErr("E-mail ou senha incorretos.");
+    } catch (e2) {
+      setErr(erroDeLogin(e2));
       setBusy(false);
     }
   };
@@ -46,9 +46,8 @@ function Form() {
               </div>
             </div>
           )}
-          <datalist id="contas-sugeridas">{CONTAS_SUGERIDAS.map((c) => <option key={c} value={c} />)}</datalist>
           <form onSubmit={submit} className="space-y-4">
-            <label className="block text-sm"><span className="mb-1 block text-ink-2">E-mail</span><input type="email" required autoComplete="email" list="contas-sugeridas" value={email} onChange={(e) => setEmail(e.target.value)} className="h-11 w-full rounded-lg border border-line px-3" /></label>
+            <label className="block text-sm"><span className="mb-1 block text-ink-2">E-mail</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-11 w-full rounded-lg border border-line px-3" /></label>
             <label className="block text-sm"><span className="mb-1 block text-ink-2">Senha</span><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 w-full rounded-lg border border-line px-3" /></label>
             {err && <Notice tone="bad">{err}</Notice>}
             <Button type="submit" disabled={busy} className="w-full">{busy ? "Entrando…" : "Entrar"}</Button>

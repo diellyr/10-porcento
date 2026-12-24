@@ -141,10 +141,17 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
     }), "audit");
   }
 
-  async listAudit(limit: number) {
-    return (must(await this.db.from("admin_audit_log").select("*").order("id", { ascending: false }).limit(Math.min(limit, 200)), "list audit") as any[]).map((r) => ({
-      id: r.id, actorEmail: r.actor_email, action: r.action, targetType: r.target_type, targetId: r.target_id, details: r.details ?? {}, createdAt: r.created_at,
-    }));
+  async listAudit(limit: number, mask: { hidden: string[]; reveal: boolean } = { hidden: [], reveal: false }) {
+    const hidden = new Set(mask.hidden);
+    let q = this.db.from("admin_audit_log").select("*").order("id", { ascending: false }).limit(Math.min(limit, 200));
+    if (hidden.size && !mask.reveal) q = q.or(`target_id.is.null,target_id.not.in.(${mask.hidden.join(",")})`);
+    return (must(await q, "list audit") as any[]).map((r) => {
+      const byHidden = hidden.has(r.actor_id);
+      return {
+        id: r.id, actorEmail: byHidden ? null : r.actor_email, byHidden: byHidden && mask.reveal, action: r.action,
+        targetType: r.target_type, targetId: r.target_id, details: r.details ?? {}, createdAt: r.created_at,
+      };
+    });
   }
 }
 

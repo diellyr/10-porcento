@@ -252,17 +252,6 @@ export class SupabaseAnalyticsRepository implements IAnalyticsRepository {
   async dataOverview() {
     return must(await this.db.rpc("admin_data_overview"), "dataOverview") as Record<string, unknown>;
   }
-  async listUsers(limit: number) {
-    return (must(await this.db.from("profiles").select("id,email,role,created_at").order("created_at", { ascending: false }).limit(Math.min(limit, 500)), "listUsers") as any[])
-      .map((r) => ({ id: r.id, email: r.email, role: r.role, createdAt: r.created_at }));
-  }
-  async getRole(userId: string) {
-    const r = must(await this.db.from("profiles").select("role").eq("id", userId).maybeSingle(), "getRole") as any;
-    return r?.role ?? null;
-  }
-  async setRole(userId: string, role: "user" | "admin") {
-    must(await this.db.from("profiles").update({ role }).eq("id", userId), "setRole");
-  }
   async purgeOld(days: number) {
     const cutoff = (ms: number) => new Date(Date.now() - ms).toISOString();
     const d = days * 86_400_000;
@@ -270,12 +259,10 @@ export class SupabaseAnalyticsRepository implements IAnalyticsRepository {
     const logs = await count(this.db.from("api_request_logs").delete().lt("started_at", cutoff(d)).select("id"), "purge logs");
     const cachedQueries = await count(this.db.from("cached_queries").delete().lt("expires_at", cutoff(7 * 86_400_000)).select("id"), "purge cached_queries");
     const emptyCoverage = await count(this.db.from("data_coverage").delete().eq("status", "EMPTY").lt("expires_at", cutoff(30 * 86_400_000)).select("id"), "purge coverage");
-    return { logs, cachedQueries, emptyCoverage };
-  }
-  async countAdmins() {
-    const r = await this.db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
-    if (r.error) throw new Error(r.error.message);
-    return r.count ?? 0;
+    // Acessos ao site: 13 meses (permite comparar com o mesmo mês do ano anterior). Sem a tabela (0013 não aplicada), nada a fazer.
+    const ev = await this.db.from("analytics_events").delete({ count: "exact" }).lt("created_at", cutoff(396 * 86_400_000));
+    if (ev.error && !["42P01", "PGRST205"].includes(ev.error.code)) must(ev, "purge analytics_events");
+    return { logs, cachedQueries, emptyCoverage, siteEvents: ev.count ?? 0 };
   }
   async dashboardStats(since: Date) {
     return must(await this.db.rpc("admin_dashboard_stats", { p_since: since.toISOString() }), "dashboardStats") as Record<string, unknown>;

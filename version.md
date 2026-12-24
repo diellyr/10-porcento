@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.12.2**
+**Versão atual: 0.13.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,17 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.13.0 — 2026-12-24
+
+- **Contas administradas pelo TI** (*Admin → Usuários*): uma conta técnica vê todos os usuários, com busca e filtros, cria contas, troca senhas e desativa ou reativa. Ela não aparece para
+  as outras contas, nem para outros administradores.
+- **Conta desativada** sai de todos os aparelhos e não entra mais, e a tela de login explica o motivo. Nada é apagado.
+- **Observabilidade** (`/observabilidade`): quantas pessoas visitam o site, de onde vêm, em que aparelhos e horários, e até onde chegam no jogo. Uma única conta tem acesso; para as outras
+  a página não existe. A contagem é anônima, sem cookies nem endereço IP, e respeita o “Não rastrear”.
+- Correção: consultar a lista de usuários gastava o limite por minuto das alterações.
+- Correção: no site publicado, erros previstos (como “já existe uma conta com este e-mail”) apareciam como “Algo deu errado”.
+- **Precisa das migrations 0012 e 0013** no Supabase (guia de implantação, 9.3 e 9.4). Sem elas o site funciona como antes, sem esses recursos.
 
 ### 0.12.2 — 2026-12-24
 
@@ -111,7 +122,7 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - Botão **"Ir para a próxima fase"** em destaque no topo da tela final; lista o que falta quando a promoção não é liberada. Subida pelas conexões na trajetória de desvio.
 - Mapas 2D e salas 3D low-poly para todos os níveis; 15 personagens novos; relatório com plano de melhoria por nível.
 - Correção: partidas salvas antes dos níveis (sem o campo de nível) agora são migradas ao carregar — o botão da próxima fase aparece e a tela final mostra o nível certo.
-- Login: "Entrar com outra conta" (admin e jogo), com sugestão `ti@local`; tela de erro própria do jogo.
+- Login: "Entrar com outra conta" (admin e jogo); tela de erro própria do jogo.
 - A versão passa a aparecer ao lado do nome **MEUS 10%**.
 
 ### 0.5.0 — 2026-10-09

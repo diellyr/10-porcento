@@ -1,5 +1,5 @@
 "use client";
-import { CONTAS_SUGERIDAS, useConta } from "@/lib/use-conta";
+import { erroDeLogin, useConta } from "@/lib/use-conta";
 import { ShareLink } from "@/components/ShareLink";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,7 +37,7 @@ function EntrarForm() {
       const sb = supabaseBrowser();
       if (modo === "entrar") {
         const { error } = await sb.auth.signInWithPassword({ email, password: senha });
-        if (error) throw new Error("E-mail ou senha incorretos.");
+        if (error) throw new Error(erroDeLogin(error));
         await ensureProfile(sb); router.replace(next); router.refresh();
       } else if (modo === "criar") {
         if (nome.trim().length < 2) throw new Error("Escolha um nome de jogador com pelo menos 2 letras.");
@@ -76,13 +76,12 @@ function EntrarForm() {
           </div>
         )}
         {modo !== "nova-senha" && <div role="tablist" className="mt-3 flex gap-2">{(["entrar", "criar"] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={modo === m} className={`g-btn sm ${modo === m ? "" : "ghost"}`} onClick={() => { setModo(m); setMsg(null); }}>{m === "entrar" ? "Entrar" : "Criar perfil"}</button>)}</div>}
-        <datalist id="contas-sugeridas">{CONTAS_SUGERIDAS.map((c) => <option key={c} value={c} />)}</datalist>
         <form onSubmit={submit} className="mt-3 space-y-3">
           {modo === "criar" && (<>
             <label className="block font-bold">Nome de jogador<input className={input} value={nome} onChange={(e) => setNome(e.target.value.slice(0, 28))} required minLength={2} autoComplete="nickname" /></label>
             <fieldset><legend className="font-bold">Avatar</legend><div className="mt-1 grid grid-cols-6 gap-1.5">{AVATARS.map((a) => <label key={a.id} className={`cursor-pointer rounded-xl border-[3px] p-0.5 ${avatar === a.id ? "border-[color:var(--g-blue)] bg-[#eef2fe]" : "border-[color:var(--g-line)]"}`}><input type="radio" name="av" className="g-sr" checked={avatar === a.id} onChange={() => setAvatar(a.id)} /><span className="sr-only">{a.nome}</span><div className="aspect-square overflow-hidden rounded-lg" style={{ background: "linear-gradient(#fff,#ffeccc)" }}><Portrait id={a.id} look={a.look} enquadramento="rosto" className="h-full w-full" /></div></label>)}</div></fieldset>
           </>)}
-          {modo !== "nova-senha" && <label className="block font-bold">E-mail<input type="email" list="contas-sugeridas" className={input} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>}
+          {modo !== "nova-senha" && <label className="block font-bold">E-mail<input type="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>}
           {modo !== "esqueci" && <label className="block font-bold">{modo === "nova-senha" ? "Nova senha" : "Senha"}<input type="password" className={input} value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={modo === "entrar" ? 1 : 8} autoComplete={modo === "entrar" ? "current-password" : "new-password"} />{modo !== "entrar" && <span className="text-xs font-normal text-[color:var(--g-ink3)]">mínimo de 8 caracteres</span>}</label>}
           {msg && <p role={msg.t === "erro" ? "alert" : "status"} className={`rounded-2xl p-3 font-bold ${msg.t === "erro" ? "bg-[#fff1f1] text-[color:var(--g-red-d)]" : "bg-[#e6f6ee] text-[color:var(--g-green-d)]"}`}>{msg.s}</p>}
           <button className="g-btn orange xl w-full" disabled={busy || !ok}>{busy ? "Aguarde…" : modo === "criar" ? "Criar perfil" : modo === "esqueci" ? "Enviar link" : modo === "nova-senha" ? "Salvar nova senha" : "Entrar"}</button>

@@ -37,6 +37,18 @@ describe.each(["meus-10.webmanifest", "brasil-fiscal.webmanifest"])("PWA (%s)", 
     expect(sw).not.toMatch(/cache\.put\(req[^;]*navigate/);
   });
 
+  it("service worker manda os envios direto à rede (senão se perde o tempo de visita registrado na saída)", async () => {
+    const ouvintes: Record<string, (e: unknown) => void> = {}, rotas: unknown[] = [], esperas: Promise<unknown>[] = [];
+    const cache = { addAll: async () => undefined };
+    const self = { addEventListener: (n: string, f: (e: unknown) => void) => { ouvintes[n] = f; }, skipWaiting: async () => undefined, location: { origin: "https://site" }, clients: { claim: async () => undefined } };
+    new Function("self", "caches", readFileSync("public/sw.js", "utf8"))(self, { open: async () => cache, keys: async () => [] });
+    ouvintes.install!({ addRoutes: async (r: unknown) => { rotas.push(r); throw new Error("navegador recusou a regra"); }, waitUntil: (p: Promise<unknown>) => esperas.push(p) });
+    expect(rotas).toEqual([{ condition: { requestMethod: "POST" }, source: "network" }]);
+    ouvintes.install!({ waitUntil: (p: Promise<unknown>) => esperas.push(p) }); // navegador sem suporte: instala do mesmo jeito
+    expect(esperas).toHaveLength(3);
+    await expect(Promise.all(esperas)).resolves.toBeDefined();
+  });
+
   it("a CSP permite apenas worker e manifesto da própria origem", () => {
     const csp = buildCsp({ production: true });
     expect(csp).toContain("worker-src 'self'");

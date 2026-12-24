@@ -7,7 +7,9 @@ import type { SourceRuntime } from "../router/runtime";
 import { maskSecret } from "../crypto";
 import { fileDatasetExample, validateFileDatasetsConfig } from "../sources/dataset-download";
 
-export interface Actor { id: string | null; email: string | null }
+export interface Actor { id: string | null; email: string | null; superadmin?: boolean }
+/** Autor em registros que outros administradores leem. O superadmin não aparece neles; a auditoria guarda quem foi. */
+export const visibleAuthor = (a: Actor) => (a.superadmin ? null : a.id);
 
 export interface SourceView {
   slug: string; name: string; description: string | null; provider: string; category: string; sourceType: string;
@@ -193,7 +195,7 @@ export class SourceAdminService {
     const hasCred = !!(await this.runtime.credential(s)).value;
     const next = await this.registry.update(s.id, enabled
       ? { enabled: true, disabledAt: null, disabledBy: null, status: s.requiresAuth && !hasCred ? "NOT_CONFIGURED" : "UNKNOWN" }
-      : { enabled: false, disabledAt: new Date(), disabledBy: actor.id, status: "DISABLED" });
+      : { enabled: false, disabledAt: new Date(), disabledBy: visibleAuthor(actor), status: "DISABLED" });
     await this.registry.audit({ actorId: actor.id, actorEmail: actor.email, action: enabled ? "source.enabled" : "source.disabled", targetType: "data_source", targetId: slug });
     return this.view(next);
   }

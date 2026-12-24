@@ -6,6 +6,7 @@
 import { UF_NAMES, CODE_BY_UF } from "../core/geo";
 import { QueryRouter } from "../router/query-router";
 import { SourceRuntime } from "../router/runtime";
+import { AccountService } from "../services/accounts";
 import { ContractService } from "../services/contracts";
 import { ImportService } from "../services/imports";
 import { RankingService } from "../services/rankings";
@@ -96,5 +97,5 @@ export function buildDevContainer() {
   const origEnsure = router.ensureRegistry.bind(router);
   router.ensureRegistry = async () => { await origEnsure(); await ready; };
   const imports = new ImportService({ registry: stack.registry, imports: new MemoryImports(stack.store), data: stack.data, cache: stack.cache, runtime, ensureRegistry: () => router.ensureRegistry() });
-  return { db: { rpc: async () => ({ data: 0, error: null }) } as never, ...stack, runtime, router, admin, contracts, rankings: new RankingService(stack.data), imports };
+  return { db: { rpc: async () => ({ data: 0, error: null }) } as never, ...stack, accountAdmin: new AccountService({ accounts: stack.accounts, registry: stack.registry }), runtime, router, admin, contracts, rankings: new RankingService(stack.data), imports };
 }
