@@ -1,8 +1,9 @@
-"""Bonecos do MEUS 10% (2ª geração), gerados por `humano.py` + `pintura.py`.
+"""Bonecos do MEUS 10% (2ª geração), gerados por `humano.py` + `pintura.py`. As fichas do elenco ficam em `elenco.py`.
 
-    python tools/blender/bonecos.py <nome> [--saida pasta] [--sem-anim]
+    python tools/blender/bonecos.py <nome> [--saida pasta] [--sem-anim] [--versoes]
 
-Exporta <nome>.glb com malha, texturas, 9 expressões faciais e as 9 animações usadas no jogo.
+Exporta <nome>.glb com malha, texturas, 9 expressões faciais e as animações da ficha. Com --versoes, grava também as que o jogo carrega:
+<nome>-sala.glb (leve, para as salas) e <nome>-busto.glb (para as conversas), feitas por `versoes.py`.
 """
 import argparse
 import math
@@ -15,7 +16,10 @@ import numpy as np  # noqa: E402
 
 import adornos as A  # noqa: E402
 import barba as F  # noqa: E402
+import cabelo as K  # noqa: E402
+import gestos as G  # noqa: E402
 import humano as H  # noqa: E402
+import pecas as Q  # noqa: E402
 import pintura as T  # noqa: E402
 
 SYS, TERNOS, OCULOS = H.BASE / "sys", H.BASE / "suits01" / "clothes", H.BASE / "oculos" / "clothes"
@@ -107,6 +111,73 @@ BONECOS = {
 }
 
 
+def ficha(nome):
+    """Ficha do personagem no formato atual: roupas em lista (os três primeiros bonecos têm uma só, em chaves soltas)."""
+    import elenco
+    c = dict(BONECOS.get(nome) or elenco.ELENCO[nome])
+    if "roupas" not in c:
+        c["roupas"] = [dict(arq=c["roupa"], tex=c["roupa_tex"], cor=c.get("roupa_cor"), partes=c.get("roupa_partes", {}), **({"paleto": True} if c.get("paleto") else {}), **({"saia": c["saia"]} if "saia" in c else {}))] if c.get("roupa") else []
+    return c
+
+
+def envolver(v, faces, il, ilha, onde, folga):
+    """A peça de fora (ilha) passa sempre por fora da de dentro: a barra do paletó ou do jaleco nunca é furada pela calça."""
+    from mathutils import Vector
+    f1, f0 = [f for f, i in zip(faces, il) if i == ilha], [f for f, i in zip(faces, il) if i != ilha]; vj = np.unique(np.concatenate(f1)); vj = vj[onde[vj]]; b = Q.bvh(v, f0); v = v.copy(); c = np.array([0, np.median(v[vj, 2])]); d = v[vj][:, [0, 2]] - c; r = np.linalg.norm(d, axis=1); d /= np.maximum(r[:, None], 1e-6); falta = np.zeros(len(v))
+    for i, u, a in zip(vj, d, r):
+        for dy in (-0.12, 0, 0.12):
+            h = b.ray_cast(Vector((c[0] + u[0] * 9, v[i, 1] + dy, c[1] + u[1] * 9)), Vector((-u[0], 0, -u[1])))[0]
+            if h is not None:
+                falta[i] = max(falta[i], (h.x - c[0]) * u[0] + (h.z - c[1]) * u[1] + folga - a)
+    m = np.zeros(len(v)); m[vj] = 1; liso = H.alisar(falta[:, None], f1, m, 8)[:, 0]; k = np.maximum(liso, falta)[vj]; v[vj, 0] += d[:, 0] * k; v[vj, 2] += d[:, 1] * k; return v
+
+
+def vestir(r, p, C, n, tmp):
+    """Uma roupa no corpo: ajusta, corrige o caimento, repinta as partes e tira as que esta ficha não usa."""
+    pe = H.Peca(r["arq"]); il = T.cartas(pe.f); pasta = Path(r["arq"]).parent; v, w = pe.ajustar(p), pe.pesos(); q = pe.ajustar(C.v)
+    if r.get("paleto") is not None and r["paleto"] is not False:
+        v, w = H.paleto(pe, v, w, il, None if r["paleto"] is True else r["paleto"])
+    if r.get("jaleco") is not None:
+        v, w = H.jaleco(pe, v, w, il, *r["jaleco"]); v = envolver(v, pe.f, il, r["jaleco"][0], q[:, 1] < 1.3, 0.10 * np.ptp(p[:13380, 1]) / 14.6); vj = np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == r["jaleco"][0]])); r["sob"] = np.percentile(v[vj, 1], 2) + 0.75 * np.ptp(p[:13380, 1]) / 14.6
+    elif n == 0 and r.get("paleto") not in (None, True, False):
+        v = envolver(v, pe.f, il, r["paleto"], q[:, 1] < 1.3, 0.035 * np.ptp(p[:13380, 1]) / 14.6)
+    if "saia" in r:
+        v, w = H.saia(pe, v, w, il, r["saia"])
+    fora = set(pe.apagar)
+    if "cobre" in r:                                                       # só a faixa de altura que a parte usada realmente cobre
+        fora = {i for i in fora if r["cobre"][0] <= C.v[i, 1] <= r["cobre"][1]}
+    if "saia" in r:                                                        # a coxa só começa um palmo acima da barra da saia
+        b = q[np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == r["saia"]])), 1].min(); fora |= set(np.nonzero((C.v[:13380, 1] > b + 0.45) & (C.v[:13380, 1] < 0.8))[0].tolist())
+    if r.get("solta"):                                                     # afasta a peça do corpo (dm), para vestir por cima de outra
+        nn = A.normais(v, pe.f); v = v + nn * r["solta"] * np.ptp(p[:13380, 1]) / 14.6
+    if r.get("cai"):                                                       # barra mais comprida: desce a parte de baixo desta ilha
+        for k, (y0, d) in r["cai"].items():
+            vj = np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == k])); v[vj, 1] -= d * np.clip((y0 - q[vj, 1]) / (y0 - q[vj, 1].min()), 0, 1) * np.ptp(p[:13380, 1]) / 14.6
+    td = T.tecido(T.abrir(pasta / r["tex"][0], 1024), r.get("cor")); tn = T.relevo(T.abrir(pasta / r["tex"][1], 1024, "L") * 5, 1.0) if "bump" in r["tex"][1] else T.abrir(pasta / r["tex"][1], 1024);   # alguns ternos trazem altura em vez de normal
+    ao = next(iter(pasta.glob("*_ao.png")), None); ao = T.abrir(ao, 1024, "L") if ao else None
+    for k, parte in r.get("partes", {}).items():
+        m = T.mascara_ilhas(pe, il, [k] if isinstance(k, int) else list(k), 1024)
+        td, tn = (T.recolorir(td, m, *parte), tn) if isinstance(parte, tuple) else T.parte_roupa(td, tn, m, parte, ao)
+    nome = "terno" if n == 0 else f"roupa{n + 1}"; fica = [i for i, k in enumerate(il) if k not in r.get("tirar", ()) and not ("sob" in r and k != r["jaleco"][0] and q[pe.f[i], 1].max() < 1.0 and np.abs(q[pe.f[i], 0]).max() < 2.6 and v[pe.f[i], 1].min() > r["sob"])]
+    mat = material(nome, rug=r.get("rug", 0.82), tex=T.salvar(td, f"{tmp}/{nome}.jpg", 86), normal=T.salvar(tn, f"{tmp}/{nome}_n.jpg", 90), forca_normal=r.get("relevo", 1.0))
+    return dict(nome=nome, v=v, w=w, f=[pe.f[i] for i in fica], ft=[pe.ft[i] for i in fica], vt=pe.vt, mat=mat, fora=fora)
+
+
+def pele_coberta(p, C, roupas, alcance=0.45):
+    """Vértices do corpo escondidos pela roupa (menos os da borda): saem da malha, então nunca furam o tecido na animação."""
+    from mathutils import Vector
+    fs = [f for f, g in zip(C.f, C.g) if g == "body"]; n = A.normais(p[:13380], fs); k = np.ptp(p[:13380, 1]) / 14.6; b = Q.bvh(np.concatenate([r["v"] for r in roupas]), [[j + d for j in f] for r, d in zip(roupas, np.cumsum([0] + [len(r["v"]) for r in roupas])) for f in r["f"]]); ih = C.ossos.index("head"); cob = np.zeros(13380, bool)
+    for i in np.nonzero((C.W[:13380, ih] < 0.05) & (C.v[:13380, 1] < 6.2))[0]:
+        if abs(C.v[i, 0]) > 4.6 and C.W[i, C.ossos.index("lowerarm_l")] + C.W[i, C.ossos.index("lowerarm_r")] < 0.9:
+            continue                                                       # mãos ficam sempre
+        cob[i] = b.ray_cast(Vector(p[i] - n[i] * 0.20 * k), Vector(n[i]), (0.20 + alcance) * k)[0] is not None
+    r = cob.copy()
+    for f in fs:                                                           # sobra um anel de pele por baixo da borda da roupa
+        if not cob[f].all():
+            r[f] = False
+    return set(np.nonzero(r)[0].tolist())
+
+
 def material(nome, cor=(0.8, 0.8, 0.8), rug=0.6, metal=0.0, tex=None, normal=None, alfa=False, forca_normal=1.0, espec=None):
     import bpy
     m = bpy.data.materials.new(nome); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
@@ -139,45 +210,46 @@ def construir(nome, tmp, com_anim=True):
     import bpy
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    C = H.corpo(); cfg = BONECOS[nome]; rec, car = cfg["receita"], cfg["car"]; N = nome.capitalize()
+    C = H.corpo(); cfg = ficha(nome); rec, car = cfg["receita"], cfg["car"]; N = nome.capitalize()
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
     p = H.forma(rec, car); EX = {k: (H.forma(rec, car, u) if u else p) for k, u in EXPR.items()}
-    roupa = H.Peca(cfg["roupa"]) if cfg.get("roupa") else None; sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
+    roupas = [vestir(r, p, C, i, tmp) for i, r in enumerate(cfg["roupas"])]; sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
     B = lambda q: H.para_blender(q, chao)
     # ── pele visível (o que a roupa cobre sai da malha)
-    fora = (set(roupa.apagar) if roupa else set(np.nonzero(C.v[:, 1] < 5.45)[0].tolist())) | set(sap.apagar)
-    if "saia" in cfg:                                                      # a coxa só começa um palmo acima da barra da saia
-        q = roupa.ajustar(C.v); b = q[np.unique(np.concatenate([f for f, i in zip(roupa.f, T.cartas(roupa.f)) if i == cfg["saia"]])), 1].min(); fora |= set(np.nonzero((C.v[:13380, 1] > b + 0.45) & (C.v[:13380, 1] < 0.8))[0].tolist())
+    fora = (set().union(*(r["fora"] for r in roupas)) if roupas else set(np.nonzero(C.v[:, 1] < 5.45)[0].tolist())) | set(sap.apagar)
+    if nome not in BONECOS and roupas:
+        fora |= pele_coberta(p, C, roupas)
     vis = [i for i, g in enumerate(C.g) if g == "body" and not all(k in fora for k in C.f[i])]; k_ = np.ptp(p[:13380, 1]) / 14.6
     ih = C.ossos.index("head"); rosto = [i for i in vis if C.W[C.f[i], ih].max() > 0.02 or C.W[C.f[i], C.ossos.index("neck_01")].max() > 0.3]; resto = [i for i in vis if i not in set(rosto)]
-    pc = cfg["pele"]; hc = H.Peca(SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo") if cfg.get("cabelo") else None
+    pc = cfg["pele"]; meu = isinstance(cfg.get("cabelo"), dict); cab_arq = None if meu or not cfg.get("cabelo") else SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo"; meu = K.Cabelo(escala=k_ * car["cabeca"], **cfg["cabelo"]) if meu else None; hc = meu or (H.Peca(cab_arq) if cab_arq else None)
     if hc is not None:                                                     # pontos do cabelo na cabeça neutra (vértices e centros das faces)
-        q = hc.ajustar(C.v); hc = (np.concatenate([q] + [np.array([q[f].mean(0) for f in hc.f])]), cfg["cabelo_cor"])
-    tx = T.pele(SYS / "skins" / pc["arq"], C, pc, hc)
+        q = hc.ajustar(C.v)[:len(meu.P)] if meu else hc.ajustar(C.v); hc.f, hc.ft = (hc.f0, hc.f0) if meu else aparar(hc, q, cfg); q = Q.cortina(q, q, 1.0, **cfg["cortina"]) if cfg.get("cortina") is not None else q; usa = np.unique(np.concatenate(hc.f)); hc = (np.concatenate([q[usa]] + [np.array([q[f].mean(0) for f in hc.f])]), cfg["cabelo_cor"])
+    tx = T.pele(SYS / "skins" / pc["arq"], C, pc, hc, cfg.get("raspado"))
     img, vt = T.atlas(tx, C.vt, [C.ft[i] for i in vis], 1024, lambda ts, lo, hi: 1.0 if hi[0] > 0.9 and lo[0] > 0.6 and hi[1] - lo[1] > 0.4 else 0.55)
     mp = material("pele", rug=0.52, tex=T.salvar(img, f"{tmp}/pele.jpg", 90)); partes = []; corpo_v = []
     cab = H.malha(f"Cabeca_{N}", B(p), [C.f[i] for i in rosto], vt, [C.ft[i] for i in rosto], [mp], pesos=C.W, ossos=[H.RENOMEAR.get(o, o) for o in C.ossos], morfos=so_o_que_mexe(B(p), {k: B(q) for k, q in EX.items() if k != "iris_grande"}))
     partes.append(cab); OS = [H.RENOMEAR.get(o, o) for o in C.ossos]
     if resto:
         partes.append(H.malha(f"Pele_{N}", B(p), [C.f[i] for i in resto], vt, [C.ft[i] for i in resto], [mp], pesos=C.W, ossos=OS))
-    # ── roupa e sapatos
-    vr = wr = None
-    if roupa is not None:
-        pasta = Path(cfg["roupa"]).parent; vr = roupa.ajustar(p); wr = roupa.pesos()
-        if cfg.get("paleto"):
-            vr, wr = H.paleto(roupa, vr, wr, T.cartas(roupa.f))
-        if "saia" in cfg:
-            vr, wr = H.saia(roupa, vr, wr, T.cartas(roupa.f), cfg["saia"])
-        ir = T.cartas(roupa.f); td = T.tecido(T.abrir(pasta / cfg["roupa_tex"][0], 1024), cfg.get("roupa_cor")); tn = T.abrir(pasta / cfg["roupa_tex"][1], 1024)
-        for k, (cor, listra) in cfg.get("roupa_partes", {}).items():
-            td = T.recolorir(td, T.mascara_ilhas(roupa, ir, [k], 1024), cor, listra)
-        mr = material("terno", rug=0.82, tex=T.salvar(td, f"{tmp}/terno.jpg", 86), normal=T.salvar(tn, f"{tmp}/terno_n.jpg", 90))
-        partes.append(H.malha(f"Terno_{N}", B(vr), roupa.f, roupa.vt, roupa.ft, [mr], pesos=wr, ossos=OS)); corpo_v.append((B(vr), wr))
+    # ── roupas e sapatos
+    vr = wr = None; fr = []
+    for r in roupas:
+        partes.append(H.malha(f"{r['nome'].capitalize()}_{N}", B(r["v"]), r["f"], r["vt"], r["ft"], [r["mat"]], pesos=r["w"], ossos=OS)); us = np.unique(np.concatenate(r["f"])); corpo_v.append((B(r["v"][us]), r["w"][us]))
+    if roupas:                                                             # superfície única para assentar os adereços
+        k = np.cumsum([0] + [len(r["v"]) for r in roupas]); vr, wr = np.concatenate([r["v"] for r in roupas]), np.concatenate([r["w"] for r in roupas]); fr = [[j + int(k[i]) for j in f] for i, r in enumerate(roupas) for f in r["f"]]
     if "sapato_partes" in cfg:                                             # meia da cor da pele (ou de outra cor) e couro separados pela altura
         q = sap.ajustar(C.v); isl = T.cartas(sap.f); alto = [k for k in range(isl.max() + 1) if q[np.unique(np.concatenate([f for f, i in zip(sap.f, isl) if i == k])), 1].max() > -6.9]
-        ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=0.3), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"]), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
+        ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=cfg["sapato_partes"].get("rug", 0.3)), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"]), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
+        if "sola" in cfg["sapato_partes"]:                                 # tênis: solado claro
+            ms.append(material("sola", T.hexrgb(cfg["sapato_partes"]["sola"]), rug=0.7)); mf = [2 if a == 0 and q[f, 1].max() < q[:, 1].min() + 0.42 else a for a, f in zip(mf, sap.f)]
     else:
         ms, mf = [material("sapato", (0.035, 0.03, 0.035), rug=0.22)], None
+    if nome not in BONECOS and roupas and mf and 1 in mf:                  # meia: fica só o pedaço que aparece, um pouco mais justa que a barra da calça
+        from mathutils import Vector as V3
+        br = Q.bvh(vr, fr); nn = A.normais(vs, sap.f); m = np.unique(np.concatenate([f for f, a in zip(sap.f, mf) if a == 1])); cob = np.zeros(len(vs), bool); vs = vs.copy()
+        for i in m:
+            cob[i] = br.ray_cast(V3(vs[i] - nn[i] * 0.25 * k_), V3(nn[i]), 0.9 * k_)[0] is not None
+        fica = [not (a == 1 and cob[f].mean() >= 0.5) for f, a in zip(sap.f, mf)]; vs[m] -= nn[m] * 0.07 * k_ * np.clip((vs[m, 1:2] - vs[m, 1].min()) / (0.3 * k_), 0, 1); sap.f, mf = [f for f, k in zip(sap.f, fica) if k], [a for a, k in zip(mf, fica) if k]
     partes.append(H.malha(f"Sapatos_{N}", B(vs), sap.f, None, None, ms, mf, pesos=sap.pesos(), ossos=OS)); corpo_v.append((B(vs), sap.pesos()))
     # ── olhos
     so_cab = np.zeros((1, len(OS))); so_cab[0, OS.index("Head")] = 1
@@ -200,9 +272,12 @@ def construir(nome, tmp, com_anim=True):
     for (rot, arq, tex, lado, rug, alfa, tinta) in (("Dentes", SYS / "teeth/teeth_base/teeth_base.mhclo", SYS / "teeth/teeth_base/teeth.png", 512, 0.18, False, None),
                                                     ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.42, False, (0.52, 0.15, 0.17)),
                                                     ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
-                                                    *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
+                                                    *([("Cabelo", cab_arq, "propria" if meu else "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
+                                                    *([("Cilios", SYS / f"eyelashes/{cfg['cilios']}/{cfg['cilios']}.mhclo", "auto", 256, 0.6, True, "#0d0908")] if cfg.get("cilios") else []),
                                                     *([("Barba", None, "propria", 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
-        pe = H.Peca(arq) if arq else F.Barba(escala=k_ * car["cabeca"], **cfg["barba"]); neutra = pe.ajustar(C.v)
+        pe = H.Peca(arq) if arq else K.Cabelo(escala=k_ * car["cabeca"], **cfg["cabelo"]) if rot == "Cabelo" else F.Barba(escala=k_ * car["cabeca"], **cfg["barba"]); neutra = pe.ajustar(C.v)
+        if rot == "Cabelo" and arq:
+            pe.f, pe.ft = aparar(pe, neutra, cfg)
 
         def assentar(v, q):                                                # encosta a peça na pele daquela expressão: a ponta não fica no ar
             bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto]); r = [bv.find_nearest(Vector(x)) for x in v]
@@ -212,6 +287,10 @@ def construir(nome, tmp, com_anim=True):
             v = pe.ajustar(q)
             if rot == "Cabelo":
                 v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("cabelo_esc", ())], neutra)
+                if cfg.get("cortina") is not None:
+                    v = Q.cortina(v, neutra, k_ * car["cabeca"], **cfg["cortina"])
+                if cfg.get("franja"):
+                    v = Q.levanta_franja(v, neutra, p, C, k_ * car["cabeca"], **cfg["franja"])
             if rot == "Sobrancelhas" and "sobrancelha_esc" in cfg:                 # engrossa cada sobrancelha em torno do próprio centro
                 v0 = pe.ajustar(p); d = v - v0; v = v0.copy()
                 for s in (1, -1):
@@ -221,14 +300,14 @@ def construir(nome, tmp, com_anim=True):
             return v
         v = ajuste(p)
         if tex == "auto":
-            tex = next(q for q in Path(arq).parent.glob("*.png") if "norm" not in q.name)
+            tex = next(q for q in sorted(Path(arq).parent.glob("*.png")) if "norm" not in q.name)
         if tex:
             t = pe.textura(lado) if tex == "propria" else T.abrir(tex, lado, "RGBA" if alfa else "RGB")
             if rot == "Dentes":                                            # dentes claros, gengiva viva
                 b = np.clip((t[..., 1:2] / np.maximum(t[..., :1], 0.05) - 0.62) / 0.2, 0, 1); t = t * (1 - b) + np.clip(t * 1.5, 0, 1) * [1.0, 0.985, 0.93] * b
             nm = None
             if alfa:
-                t, n = T.fios(t, tinta, {"Sobrancelhas": 0.35, "Barba": 0.6}.get(rot, cfg.get("contraste_fios", 1.0))); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
+                t, n = T.fios(t, tinta, {"Sobrancelhas": 0.35, "Barba": 0.6, "Cilios": 0.1}.get(rot, cfg.get("contraste_fios", 1.0))); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
             m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm, espec=0.35 if rot in ("Cabelo", "Barba") else None)
             if rot == "Dentes":                                            # um pouco de luz própria: a boca fica na sombra do nariz e dos lábios
                 nt = m.node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.28
@@ -263,7 +342,7 @@ def construir(nome, tmp, com_anim=True):
             yb = q[baixo, 1].min(); q[baixo, 1] = yb + (q[baixo, 1] - yb) * (1 - 0.8 * fundo[baixo])      # no fundo a arcada de baixo achata atrás do lábio, com a base parada: não liga uma à outra nem fura o queixo
         mf = {k: B(q) for k, q in mf.items()} if mf else None
         partes.append(H.malha(f"{rot}_{N}", B(v), pe.f, pe.vt, pe.ft, [m], pesos=np.repeat(so_cab, len(v), 0) if rot != "Cabelo" else pe.pesos(), ossos=OS, morfos=so_o_que_mexe(B(v), mf)))
-    if cfg.get("oculos"):
+    if cfg.get("oculos") and "arq" in cfg["oculos"]:
         oc = cfg["oculos"]; pe = H.Peca(OCULOS / oc["arq"] / f"{oc['arq']}.mhclo"); v = pe.ajustar(p); isl = T.cartas(pe.f); q = pe.ajustar(C.v); frente = q[:, 2] > 1.2; c = v[frente].mean(0)
         if oc.get("escala"):                                               # aumenta a parte da frente; as hastes acompanham sem sair da orelha
             k = np.clip((q[:, 2] - 0.3) / 1.1, 0, 1)[:, None]; v = v + (v - c) * (np.array([oc["escala"], oc["escala"], 1.0]) - 1) * k + np.array(oc.get("mover", (0, 0, 0))) * k_ * k
@@ -276,10 +355,37 @@ def construir(nome, tmp, com_anim=True):
         for s in (1, -1):
             i = np.nonzero((np.abs(C.v[:13380, 0] - 0.80 * s) < 0.10) & (C.v[:13380, 1] > 6.72) & (C.v[:13380, 1] < 6.92) & (C.W[:13380, ih] > 0.9))[0]; lb = p[i[np.argmin(p[i, 1])]]; R = 0.17
             v, f = A.aro(lb + np.array([0.02 * s, -R * 0.9, 0]), np.array([1.0, 0, 0.35 * s]), R, 0.032); ex.por("ouro", v, f, ex.rigido("Head", len(v)))
-    if cfg.get("colar") or cfg.get("cracha"):
-        A.adereco_pescoco(ex, vr, roupa.f, wr, p, C, cfg)
+    kc = k_ * car["cabeca"]; pano = Q.Pano(vr, fr, wr, p, C) if roupas else None
+    if cfg.get("colete"):
+        Q.colete(ex, pano, **cfg["colete"])
+    if cfg.get("gravata"):
+        Q.gravata(ex, pano, 0, **{k: v for k, v in cfg["gravata"].items() if k in ("comp", "larg")})
+    if cfg.get("suspensorios") is not None:
+        Q.suspensorios(ex, pano, cfg["suspensorios"])
+    if nome in BONECOS and (cfg.get("colar") or cfg.get("cracha")):
+        A.adereco_pescoco(ex, vr, fr, wr, p, C, cfg)
+    if nome not in BONECOS and cfg.get("colar"):
+        Q.colar(ex, pano, cfg["colar"], cfg.get("pingente"))
+    if nome not in BONECOS and cfg.get("cracha"):
+        Q.cracha(ex, pano, cfg["cracha"], cfg.get("cracha_cor", 0))
     if cfg.get("faixa"):
-        A.faixa(ex, vr, roupa.f, wr, p, C, k_)
+        A.faixa(ex, vr, fr, wr, p, C, k_, **(cfg["faixa"] if isinstance(cfg["faixa"], dict) else {}))
+    if cfg.get("estetoscopio"):
+        Q.estetoscopio(ex, pano)
+    if cfg.get("lenco") is not None:
+        Q.lenco(ex, pano, cfg["lenco"])
+    for b in cfg.get("broches", ()):
+        Q.broche(ex, pano, *b)
+    if cfg.get("oculos") and "forma" in cfg["oculos"]:
+        Q.oculos(ex, p, C, kc, cfg["oculos"], so_cab)
+    if cfg.get("monoculo"):
+        Q.monoculo(ex, p, C, kc, so_cab, wr, vr)
+    if cfg.get("coque") is not None:
+        Q.coque(ex, p, C, kc, so_cab, **cfg["coque"])
+    if cfg.get("capacete") is not None:
+        Q.capacete(ex, p, C, kc, so_cab, cfg["capacete"])
+    if cfg.get("fone") is not None:
+        Q.fone(ex, p, C, kc, so_cab, cfg["fone"])
     if cfg.get("anel"):
         a, b = J["ring_01_r"][0], J["ring_02_r"][0]; n = b - a; c = a + n * 0.45; dd = p[(C.peso("ring_01_r") > 0.85) & (np.arange(len(p)) < 13380)]; q = dd - c; q = q - np.outer(q @ (n / np.linalg.norm(n)), n / np.linalg.norm(n)); R = np.percentile(np.linalg.norm(q, axis=1), 80)
         v, f = A.aro(c, n, R * 1.06, R * 0.24); ex.por("ouro", v, f, ex.rigido("ring_01_r", len(v)))
@@ -292,7 +398,11 @@ def construir(nome, tmp, com_anim=True):
         A.armadura(ex, p, C, k_, C.W); corpo_v.append((B(np.concatenate(ex.d["malha"][0])), np.concatenate(ex.d["malha"][3])))
     if cfg.get("capa"):
         A.capa(ex, p, C, k_, C.W)
-    mats = {"ouro": material("ouro", T.hexrgb("#e2b13c"), rug=0.24, metal=1.0), "paleta": material("paleta", rug=0.55, tex=T.salvar(np.repeat(np.repeat(np.array([[T.hexrgb(c) for c in A.PALETA]]), 16, 0), 16, 1), f"{tmp}/paleta.png"))}
+    pal = T.salvar(np.repeat(np.repeat(np.array([[T.hexrgb(c) for c in A.PALETA]]), 16, 0), 16, 1), f"{tmp}/paleta.png"); oc = cfg.get("oculos") or {}; gr = cfg.get("gravata") or dict(cor="#333333")
+    mats = {"ouro": material("ouro", T.hexrgb("#e2b13c"), rug=0.24, metal=1.0), "paleta": material("paleta", rug=0.55, tex=pal), "prata": material("prata", T.hexrgb("#c3c8d0"), rug=0.28, metal=1.0), "plastico": material("plastico", rug=0.30, tex=pal), "louca": material("louca", rug=0.22, tex=pal), "colete": material("colete", rug=0.82, tex=pal),
+            "refletivo": material("refletivo", T.hexrgb("#e6ecc6"), rug=0.38), "tela": material("tela", rug=0.3, tex=pal), "armacao": material("armacao", T.hexrgb(oc.get("armacao", "#17141c")), rug=oc.get("rug", 0.28), metal=oc.get("metal", 0.0)), "lente": material("lente", T.hexrgb(oc.get("lente", "#a9bcc6")), rug=0.04),
+            "gravata": material("gravata", rug=0.42, tex=T.salvar(T.gravata(gr["cor"], gr.get("listra")), f"{tmp}/gravata.png"))}
+    mats["lente"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = oc.get("alfa", 0.07); nt = mats["tela"].node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.8
     if "cachos" in ex.d:
         t, n = T.mecha(cfg["cabelo_cor"]); mats["cachos"] = material("cachos", rug=0.62, tex=T.salvar(t, f"{tmp}/cachos.png"), normal=T.salvar(n, f"{tmp}/cachos_n.jpg", 90))
     if "malha" in ex.d:
@@ -303,10 +413,31 @@ def construir(nome, tmp, com_anim=True):
     print("faces por material:", {k: len(v[1]) for k, v in ex.d.items()}); partes += ex.malhas(N, mats, B)
     arm = None
     if com_anim:
-        arm, _ = H.esqueleto(N, p, chao, {k: a for k, a in ANIMS.items() if a not in cfg.get("sem_anims", ())}, corpo_v, cfg.get("abre_bracos", 0), ajustes={k: {"fecha_mao": f, **cfg.get("ajustes", {}).get(k, {})} for k, f in FECHA.items()})
+        clipes = {k: a for k, a in ANIMS.items() if a not in cfg.get("sem_anims", ()) and a in cfg.get("anims", ANIMS.values())}; aj = {k: {"fecha_mao": f, **cfg.get("ajustes", {}).get(k, {})} for k, f in FECHA.items()}; guarda = {}
+        if cfg.get("parado"):                                              # outra animação de base para o "Parado"
+            clipes = {(cfg["parado"] if a == "Parado" else k): a for k, a in clipes.items()}
+        for clipe in ("Parado", "Falando"):                                # em pé de verdade, não em posição de jogo de ação
+            aj[clipe] = {"postura": dict(abre=0.80, quadril=-0.012, tomba=3.0, giro=12) if "female" in "".join(rec) and not any("-male-" in x for x in rec) else dict(abre=1.02, quadril=-0.006, tomba=1.2, giro=16), **aj.get(clipe, {})}
+            aj[clipe]["postura"] = aj[clipe]["postura"] and {**aj[clipe]["postura"], **cfg.get("postura", {})}
+        for clipe, chave in (("Parado", "pose"), ("Falando", "pose_fala")):
+            if cfg.get(chave):
+                aj[clipe]["pose"] = G.poses(cfg[chave], pano, B)
+        arm, _ = H.esqueleto(N, p, chao, clipes, corpo_v, cfg.get("abre_bracos", 0), ajustes=aj, guarda=guarda)
+        if cfg.get("objetos"):                                             # o que ele segura, preso à mão no lugar em que a pose a deixou
+            mao = A.Extras(OS); mao.maos = guarda["maos"]
+            for o in cfg["objetos"]:
+                G.objeto(o["tipo"], mao, o["mao"], guarda["Parado"], k_ * 0.1 * o.get("escala", 1.0), C, o.get("cor"))
+            partes += mao.malhas(f"mao_{N}", mats, lambda v: v)
         for o in partes:
             o.parent = arm; md = o.modifiers.new("Esqueleto", "ARMATURE"); md.object = arm
     return arm, partes
+
+
+def aparar(pe, neutra, cfg):
+    """Corta mechas do cabelo pela posição na cabeça neutra (calvície, capacete, rabo de cavalo que vira coque)."""
+    if not cfg.get("cabelo_fica"):
+        return pe.f, pe.ft
+    m = cfg["cabelo_fica"](np.array([neutra[f].mean(0) for f in pe.f])); return [f for f, k in zip(pe.f, m) if k], [f for f, k in zip(pe.ft, m) if k]
 
 
 def so_o_que_mexe(v, morfos):

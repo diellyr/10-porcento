@@ -206,10 +206,10 @@ def alisar(x, faces, m, voltas, f=0.6):
     return x
 
 
-def paleto(peca, v, W, ilhas):
+def paleto(peca, v, W, ilhas, k=None):
     """Barra do paletó: cai do quadril (não rasga entre as pernas) e barriga sem vinco. Botões acompanham."""
     from scipy.spatial import cKDTree
-    C = corpo(); n0 = peca.ajustar(C.v); k = np.bincount(ilhas).argmax(); fs = [f for f, i in zip(peca.f, ilhas) if i == k]; vj = np.unique(np.concatenate(fs)); no = np.zeros(len(v), bool); no[vj] = True
+    C = corpo(); n0 = peca.ajustar(C.v); k = np.bincount(ilhas).argmax() if k is None else k; fs = [f for f, i in zip(peca.f, ilhas) if i == k]; vj = np.unique(np.concatenate(fs)); no = np.zeros(len(v), bool); no[vj] = True
     W = W.copy(); ip = C.ossos.index("pelvis")
     for o in ("thigh_l", "thigh_r"):
         t = W[no, C.ossos.index(o)].copy(); W[no, C.ossos.index(o)] = t * 0.45; W[no, ip] += t * 0.55
@@ -220,6 +220,15 @@ def paleto(peca, v, W, ilhas):
     for i in miudos:                                                       # botões: deslocam junto com o pano embaixo
         q = np.unique(np.concatenate([f for f, a in zip(peca.f, ilhas) if a == i])); _, j = cKDTree(v[vj]).query(v[q].mean(0)); c = v[q].mean(0); u[q] += d[vj[j]] + (np.array([c[0], 0, c[2]]) / max(np.hypot(c[0], c[2]), 1e-6) * 0.045 if c[2] > 0.9 and abs(c[0]) < 1.2 else 0); W[q] = W[vj[j]]
     return u, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+
+
+def jaleco(peca, v, W, ilhas, k, comp=2.3):
+    """Paletó alongado até perto do joelho: o pano desce reto a partir do quadril e acompanha um pouco as coxas."""
+    C = corpo(); n0 = peca.ajustar(C.v); vj = np.unique(np.concatenate([f for f, i in zip(peca.f, ilhas) if i == k])); q = n0[vj]; v = v.copy(); W = W.copy(); x = v[vj].copy(); esc = np.ptp(v[vj, 1]) / np.ptp(q[:, 1])
+    y1 = 1.0; t = np.clip((y1 - q[:, 1]) / (y1 - q[:, 1].min()), 0, 1); m = suave(t, 0.0, 0.5); c = np.array([0, np.median(x[t > 0.6, 2])]); r = x[:, [0, 2]] - c; fr = suave(q[:, 2], 0.3, 1.0)
+    x[:, 1] -= comp * esc * t ** 1.15; x[:, [0, 2]] = c + r * (1 + (0.07 + 0.05 * fr) * t)[:, None]; v[vj] = x
+    il, ir, ip = (C.ossos.index(o) for o in ("thigh_l", "thigh_r", "pelvis")); l = suave(q[:, 0], -0.9, 0.9); cx = (0.45 + 0.50 * suave(np.abs(q[:, 0]), 0.6, 1.6)) * t; alvo = np.zeros((len(vj), len(C.ossos))); alvo[:, il], alvo[:, ir], alvo[:, ip] = cx * l, cx * (1 - l), 1 - cx
+    W[vj] = W[vj] * (1 - m[:, None]) + alvo * m[:, None]; return v, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
 
 
 def saia(peca, v, W, ilhas, k):
@@ -301,10 +310,35 @@ def girar_z(a):
     return np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
 
 
-def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=None):
+def eixos(d, n):
+    """Base ortonormal com o 1º eixo em d e o 2º perto de n."""
+    d = np.asarray(d, float) / np.linalg.norm(d); n = np.asarray(n, float); n = n - (n @ d) * d; n /= np.linalg.norm(n); return np.stack([d, n, np.cross(d, n)], 1)
+
+
+def torcer(d, a):
+    d = d / np.linalg.norm(d); K = np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+
+
+def braco_ik(S, L1, L2, T, polo, estica=0.985):
+    """Cotovelo (ou joelho) de um membro de dois ossos que leva a ponta até T, dobrando para o lado de `polo`; `estica` = extensão máxima."""
+    d = T - S; L = np.linalg.norm(d); a = d / L; L = min(L, (L1 + L2) * estica); T = S + a * L; x = (L1 * L1 - L2 * L2 + L * L) / (2 * L); h = math.sqrt(max(L1 * L1 - x * x, 1e-6)); q = np.asarray(polo, float); q = q - (q @ a) * a; q /= max(np.linalg.norm(q), 1e-6); return S + a * x + q * h, T
+
+
+def girar_y(a):
+    return np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+
+
+ERETO = {"pelvis": 1, "spine_01": 1, "spine_02": 1, "spine_03": 1, "neck_01": 0.7, "Head": 0.5}    # quanto cada osso do tronco se endireita na postura
+
+
+def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=None, guarda=None):
     """Cria a armadura nas proporções do corpo e copia as animações da biblioteca (rotações no espaço do mundo).
 
     anims: {ação da biblioteca: nome no jogo}; malhas_v: (vértices, pesos) usados para manter o personagem no chão.
+    ajustes[animação]["postura"] = dict(ereto, abre, frente, giro, quadril, tomba): fica em pé de verdade, com o tronco ereto e os pés plantados
+    (a biblioteca é de jogo de ação: seu repouso tem um pé à frente, joelhos dobrados e quadril para trás).
+    ajustes[animação]["pose"] = {"l"|"r": dict(alvo, dedos, palma, polo, fecha)}: aquele braço sai da animação e segura a pose, preso ao peito (respira junto).
+    guarda: dicionário que recebe, por animação, a transformação da mão no 1º quadro (para prender objetos nela).
     """
     import bpy
     from mathutils import Matrix, Vector
@@ -325,6 +359,9 @@ def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=
         else:
             Q = np.eye(3)
         Rt[n] = Q @ Rf[n]
+    palma0 = {}                                                            # normal da palma em repouso: indicador × mínimo, com o polegar à frente
+    for l in ("_l", "_r"):
+        u, w = J["index_01" + l][0] - J["hand" + l][0], J["pinky_01" + l][0] - J["hand" + l][0]; m = np.cross(u, w); palma0[l] = m / np.linalg.norm(m) * (-1 if l == "_l" else 1)
     ad = bpy.data.armatures.new(nome); arm = bpy.data.objects.new(nome, ad); bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
     for n in ordem:
@@ -347,13 +384,17 @@ def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=
             fonte.animation_data.action_slot = ac.slots[0]
         f0, f1 = (int(round(x)) for x in ac.frame_range); quadros = list(range(f0, f1 + 1, passo)); quadros += [f1] if quadros[-1] != f1 else []
         aj = (ajustes or {}).get(destino, {}); abre = math.radians(aj["abre_bracos"]) if "abre_bracos" in aj else a; fecha = aj.get("fecha_mao", 1.0)
-        nova = bpy.data.actions.new(destino + "__novo"); arm.animation_data.action = nova; ant = {}
+        nova = bpy.data.actions.new(destino + "__novo"); arm.animation_data.action = nova; ant = {}; pose = aj.get("pose", {}); po = aj.get("postura"); d0 = None
         for q in quadros:
             sc.frame_set(q); Mw = {n: np.array(fonte.pose.bones[n].matrix) for n in ordem}
-            Rw, Tw = {}, {}
+            Rw, Tw, braco, perna, endireita = {}, {}, {}, {}, np.eye(3)
             for n in ordem:
                 R = Mw[n][:3, :3]; R = R / np.linalg.norm(R, axis=0)
                 base = n[:-2] if lado(n) else n
+                if po and base in ERETO:                                                                     # tronco: endireita; o quadril tomba para a perna de apoio e o ombro compensa
+                    t = math.radians(po.get("tomba", 0)) * {"pelvis": 1, "spine_01": 0.5, "spine_03": -0.5}.get(base, 0); novo = girar_parcial((girar_y(t) @ Rt[n]) @ R.T, po.get("ereto", 0.65) * ERETO[base]) @ R; endireita = novo @ R.T if base == "spine_03" else endireita; R = novo
+                elif po and lado(n) and base not in ("thigh", "calf", "foot", "ball"):
+                    R = endireita @ R
                 if abre and lado(n) and (base in ("upperarm", "lowerarm", "hand") or base[:-3] in ("thumb", "index", "middle", "ring", "pinky")):
                     s = -abre if lado(n) == "_l" else abre
                     R = np.array([[math.cos(s), 0, math.sin(s)], [0, 1, 0], [-math.sin(s), 0, math.cos(s)]]) @ R
@@ -364,11 +405,35 @@ def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=
                     b = math.radians(-9); R = girar_z(math.radians(aj["maos_no_colo"]) * (-1 if lado(n) == "_l" else 1)) @ np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]) @ R
                 if fecha < 1 and lado(n) and base[:-3] in ("thumb", "index", "middle", "ring", "pinky"):     # mão relaxada: só parte do fechamento
                     pp = pai[n]; rep = Rf[pp].T @ Rf[n]; loc = np.array(Mw[pp][:3, :3]).T @ np.array(Mw[n][:3, :3]); R = Rw[pp] @ rep @ girar_parcial(rep.T @ loc, fecha)
+                ps = pose.get(lado(n)[1:]) if lado(n) else None
+                if ps and base in ("upperarm", "lowerarm", "hand"):                                          # braço em pose: alcança o alvo (preso ao peito) por cinemática inversa
+                    pt = "spine_03"; Dp = Rw[pt] @ Rt[pt].T; mundo = lambda x: Tw[pt] + Dp @ (np.asarray(x) - Ht[pt]); un, lo, hd = ("upperarm" + lado(n), "lowerarm" + lado(n), "hand" + lado(n))
+                    if base == "upperarm":
+                        pp = pai[n]; S = Tw[pp] + Rw[pp] @ (Rt[pp].T @ (Ht[n] - Ht[pp])); d1, d2 = Ht[lo] - Ht[un], Ht[hd] - Ht[lo]; E, M_ = braco_ik(S, np.linalg.norm(d1), np.linalg.norm(d2), mundo(ps["alvo"]), Dp @ np.asarray(ps["polo"], float))
+                        D1 = rot_entre(Dp @ d1, E - S) @ Dp; D2 = rot_entre(D1 @ d2, M_ - E) @ D1; f0h = Ht["middle_01" + lado(n)] - Ht[hd]; Dh = Dp @ eixos(ps["dedos"], ps["palma"]) @ eixos(f0h, palma0[lado(n)]).T
+                        e = (M_ - E) / np.linalg.norm(M_ - E); r = Dh @ D2.T; g = 2 * math.atan2(np.array([r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]]) @ e, 1 + np.trace(r)); D2 = torcer(e, g * 0.55) @ D2; braco[lado(n)] = {"upperarm": D1, "lowerarm": D2, "hand": Dh}
+                    R = braco[lado(n)][base] @ Rt[n]
+                elif ps and base[:-3] in ("thumb", "index", "middle", "ring", "pinky"):                       # dedos: quanto do punho da biblioteca
+                    pp = pai[n]; rep = Rf[pp].T @ Rf[n]; loc = np.array(Mw[pp][:3, :3]).T @ np.array(Mw[n][:3, :3]); R = Rw[pp] @ (Rt[pp].T @ Rt[n]) @ girar_parcial(rep.T @ loc, ps.get("dedo", {}).get(base[:-3], ps.get("fecha", 0.5)))
+                if po and base in ("thigh", "calf", "foot", "ball"):                                         # pernas: pé plantado no lugar, joelho para a frente do pé
+                    l = lado(n)
+                    if base == "thigh":
+                        L1, L2, T, fr, G = perna[l]; pp = pai[n]; S = Tw[pp] + Rw[pp] @ (Rt[pp].T @ (Ht[n] - Ht[pp])); E, M_ = braco_ik(S, L1, L2, T, fr, 0.998); tras = np.array([0, -1.0, 0])
+                        perna[l] = {"thigh": eixos(E - S, fr) @ eixos(Ht["calf" + l] - Ht[n], tras).T, "calf": eixos(M_ - E, fr) @ eixos(Ht["foot" + l] - Ht["calf" + l], tras).T, "foot": G, "ball": G}
+                    R = perna[l][base] @ Rt[n]
                 Rw[n] = R
                 if n == "root":
                     Tw[n] = np.zeros(3)
                 elif n == "pelvis":
-                    d = Mw[n][:3, 3] - Hf[n]; Tw[n] = Ht[n] + d * kz
+                    d = Mw[n][:3, 3] - Hf[n]
+                    if po:                                                                                   # só um pouco do balanço da animação; a altura é a que deixa a perna de apoio quase esticada
+                        d0 = d if d0 is None else d0; d = (d - d0) * po.get("balanco", 0.45); Tw[n] = Ht[n] + d * kz + [po.get("quadril", 0), 0, 0]; sobe = []
+                        for l, s in (("_l", 1), ("_r", -1)):
+                            x = Ht["thigh" + l]; L1, L2 = np.linalg.norm(Ht["calf" + l] - x), np.linalg.norm(Ht["foot" + l] - Ht["calf" + l]); g = math.radians(po.get("giro", 14)) * s; T = Ht["foot" + l] * [po.get("abre", 1.0), 1, 1] + [0, -po.get("frente", 0.035) * s, 0]
+                            S = Tw[n] + R @ (Rt[n].T @ (x - Ht[n])); perna[l] = (L1, L2, T, np.array([math.sin(g), -math.cos(g), 0]), girar_z(g)); sobe.append(T[2] + math.sqrt(max((0.997 * (L1 + L2)) ** 2 - ((T - S)[:2] ** 2).sum(), 1e-6)) - S[2])
+                        Tw[n] = Tw[n] + [0, 0, min(sobe) + min(d[2] * kz, 0)]
+                    else:
+                        Tw[n] = Ht[n] + d * kz
                 else:
                     pp = pai[n]; Tw[n] = Tw[pp] + Rw[pp] @ (Rt[pp].T @ (Ht[n] - Ht[pp]))
             # ninguém afunda nem flutua: o ponto mais baixo do corpo deformado encosta no chão
@@ -381,6 +446,9 @@ def esqueleto(nome, p, chao, anims, malhas_v, abre_bracos=0.0, passo=1, ajustes=
             for n in ordem:
                 if n != "root":
                     Tw[n] = Tw[n] + np.array([0, 0, dz])
+            if guarda is not None and q == quadros[0]:
+                guarda["maos"] = {l: ((lambda x: x / np.linalg.norm(x))(Ht[f"middle_01_{l}"] - Ht[f"hand_{l}"]), palma0[f"_{l}"]) for l in "lr"}
+                guarda[destino] = {n: (Rw[n] @ Rt[n].T, Tw[n], Ht[n]) for n in ("hand_l", "hand_r", "Head", "spine_03")}
             for n in ordem:
                 pb = arm.pose.bones[n]; pp = pai[n]
                 Rl = (Rt[pp].T @ Rt[n]).T @ (Rw[pp].T @ Rw[n]) if pp else Rt[n].T @ Rw[n]

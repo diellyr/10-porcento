@@ -11,7 +11,9 @@ from scipy.sparse import csr_matrix, vstack
 
 import humano as H
 
-PALETA = ["#0f7a3d", "#f4c81e", "#0b5c2d", "#1b1b22", "#e9e4d8", "#7a1f2a", "#2b2350", "#c9a227"]
+PALETA = ["#0f7a3d", "#f4c81e", "#0b5c2d", "#1b1b22", "#e9e4d8", "#7a1f2a", "#2b2350", "#c9a227",                # 0–7 (bandeira, faixa, crachá)
+          "#f5f3ee", "#2f6fb5", "#e8701a", "#c5262e", "#1c9c8c", "#6b4226", "#8fd0ff", "#d94a8c",                # 8 branco, 9 azul, 10 laranja, 11 vermelho, 12 verde-água, 13 marrom, 14 tela, 15 rosa
+          "#efe6da", "#3a3d46", "#5b3a7a", "#16784c", "#f2b705", "#c9a066", "#8a5a2b", "#0d0c10", "#4b6d5c"]     # 16 pérola, 17 grafite, 18 roxo, 19 verde, 20 amarelo, 21 pardo, 22 couro, 23 preto, 24 musgo
 
 
 class Extras:
@@ -59,8 +61,8 @@ def texto(t, c, u, w, n, tam, prof):
     v = np.array([p.co[:] for p in me.vertices]); f = [list(p.vertices) for p in me.polygons]; bpy.data.objects.remove(o, do_unlink=True); return c + v[:, :1] * u + v[:, 1:2] * w + v[:, 2:] * n, f
 
 
-def faixa(ex, vr, fr, wr, p, C, k0=1.0):
-    """Faixa do ombro direito ao quadril esquerdo, assentada sobre o paletó, com a medalha dos 10%."""
+def faixa(ex, vr, fr, wr, p, C, k0=1.0, medalha=True, cores=(0, 1)):
+    """Faixa do ombro direito ao quadril esquerdo, assentada sobre o paletó, com a medalha dos 10% (ou só o brasão liso)."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     from scipy.ndimage import gaussian_filter1d, maximum_filter1d
@@ -78,13 +80,15 @@ def faixa(ex, vr, fr, wr, p, C, k0=1.0):
     from scipy.spatial import cKDTree
     ids = np.nonzero(ok)[0]; ds, vi = cKDTree(vr[ids]).query(V.reshape(-1, 3), k=6); pw = 1 / (ds + 0.05); W = (wr[ids][vi] * pw[..., None]).sum(1) / pw.sum(1)[:, None]
     for a in range(len(col) - 1):                                        # verde com miolo amarelo e friso dourado
-        ma, cor = ("ouro", 0) if a in (0, 1, 5, 6) else ("paleta", 1 if a == 3 else 0); vs = np.concatenate([V[a], V[a + 1]]); w2 = np.concatenate([W[a * n:(a + 1) * n], W[(a + 1) * n:(a + 2) * n]])
+        ma, cor = ("ouro", 0) if a in (0, 1, 5, 6) else ("paleta", cores[1] if a == 3 else cores[0]); vs = np.concatenate([V[a], V[a + 1]]); w2 = np.concatenate([W[a * n:(a + 1) * n], W[(a + 1) * n:(a + 2) * n]])
         ex.por(ma, vs, [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)], w2, cor)
     # medalha na frente, abaixo do peito
     fr_ = [j for j, t in enumerate(th) if math.sin(t) > 0.2]; j = min(fr_, key=lambda j: abs(V[3:5, j].mean(0)[0] - (-om[0]) * 0.42)); c = V[3:5, j].mean(0); c0 = c; tj = V[4, j] - V[3, j]; tl = V[3, (j + 1) % n] - V[3, j - 1]; nm = np.cross(tl, tj); nm /= np.linalg.norm(nm); nm = nm if nm[2] > 0 else -nm
     u = np.array([1.0, 0, 0]); u = u - (u @ nm) * nm; u /= np.linalg.norm(u); w = np.cross(nm, u); c = c0 + nm * 0.07 * k0; wm = lambda q: np.tile(W[3 * n + j], (q, 1)); r = 0.46 * k0
     v, f = torno([(r * 1.05, -0.03), (r * 1.18, 0.05), (r * 1.06, 0.09), (r * 0.94, 0.075), (r * 0.90, 0.10), (r * 0.84, 0.10), (r * 0.82, 0.07)], c, nm, 48, (0.045, 12, r * 1.0)); ex.por("ouro", v, f, wm(len(v)))
     v, f = torno([(r * 0.83, 0.07), (0.001, 0.075)], c, nm, 48); ex.por("paleta", v, f, wm(len(v)), 2)                 # esmalte verde
+    if not medalha:
+        v, f = torno([(r * 0.50, 0.075), (r * 0.46, 0.12), (0.001, 0.13)], c, nm, 5); ex.por("ouro", v, f, wm(len(v))); return
     v, f = texto("10%", c + nm * 0.09, u, w, nm, r * 0.98, 0.05); ex.por("ouro", v, f, wm(len(v)))
 
 
@@ -108,17 +112,17 @@ def adereco_pescoco(ex, vr, fr, wr, p, C, cfg):
         pts = curva(0.62, 0.95, 0.06, 90); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]); L = d[-1]; m = int(L / (0.15 * k))
         for i in range(m + 1):
             c = np.array([np.interp(i / m * L, d, pts[:, a]) for a in range(3)]); r = 0.070 * k * (1 + 0.35 * math.exp(-((i / m - 0.5) / 0.16) ** 2)); a = np.linspace(0, math.pi, 7)
-            v, f = torno([(max(r * math.sin(x), 1e-4), -r * math.cos(x)) for x in a], c, np.array([0, 0.2, 1.0]), 10); ex.por("ouro" if i % 4 == 0 else "paleta", v, f, pesos(v), 4 if i % 4 != 2 else 5)
+            v, f = torno([(max(r * math.sin(x), 1e-4), -r * math.cos(x)) for x in a], c, np.array([0, 0.2, 1.0]), 10); ex.por("ouro" if cfg["colar"] == "ouro" or (cfg["colar"] is True and i % 4 == 0) else "paleta", v, f, pesos(v), 16 if cfg["colar"] == "perola" else 4 if i % 4 != 2 else 5)
     if cfg.get("cracha"):
         pts = curva(0.50, 2.25, 0.035, 60); la = 0.045 * k
         for a, b in zip(pts[:-1], pts[1:]):                                # cordão: fita estreita
-            t = (b - a) / max(np.linalg.norm(b - a), 1e-6); n = np.cross(t, [0, 0, 1.0]); n /= max(np.linalg.norm(n), 1e-6); v = np.array([a - n * la, a + n * la, b + n * la, b - n * la]); ex.por("paleta", v, [[0, 1, 2, 3], [3, 2, 1, 0]], pesos(v), 0)
+            t = (b - a) / max(np.linalg.norm(b - a), 1e-6); n = np.cross(t, [0, 0, 1.0]); n /= max(np.linalg.norm(n), 1e-6); v = np.array([a - n * la, a + n * la, b + n * la, b - n * la]); ex.por("paleta", v, [[0, 1, 2, 3], [3, 2, 1, 0]], pesos(v), cfg.get("cracha_cor", 0))
         c = pts[np.argmin(pts[:, 1])]; c = c + np.array([0, -0.42 * k, 0]); q = assenta(c[0], c[1], 0.08 * k); q2 = assenta(c[0], c[1] - 0.35 * k, 0.08 * k); q = c if q is None else q; q2 = q if q2 is None else q2
         c = (q + q2) / 2; c[2] = max(q[2], q2[2]); u = np.array([1.0, 0, 0]); n = np.array([0, 0.12, 1.0]); n /= np.linalg.norm(n); w = np.cross(n, u); lx, ly, e = 0.40 * k, 0.52 * k, 0.03 * k
 
         def caixa(cx, cy, hx, hy, z0, z1, cor, mat="paleta"):
             o = c + cx * u + cy * w; v = np.array([o + sx * hx * u + sy * hy * w + z * n for z in (z0, z1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); ex.por(mat, v, [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], pesos(v), cor)
-        caixa(0, 0, lx, ly, 0, e, 4); caixa(0, ly * 0.72, lx, ly * 0.28, e, e * 1.3, 0); caixa(0, ly * 0.10, lx * 0.42, ly * 0.30, e, e * 1.3, 5)
+        caixa(0, 0, lx, ly, 0, e, 4); caixa(0, ly * 0.72, lx, ly * 0.28, e, e * 1.3, cfg.get("cracha_cor", 0)); caixa(0, ly * 0.10, lx * 0.42, ly * 0.30, e, e * 1.3, 5)
         for i, pal in enumerate(cfg["cracha"].split(" DE ")):
             v, f = texto(("DE " if i else "") + pal, c - w * (ly * (0.42 + 0.27 * i)) + n * e, u, w, n, lx * 0.36, e * 0.25); ex.por("paleta", v, f, pesos(v), 3)
 

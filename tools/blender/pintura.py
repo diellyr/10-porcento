@@ -92,7 +92,25 @@ def mancha(P, c, r):
     d = (P - np.asarray(c)) / np.asarray(r); return np.exp(-(d ** 2).sum(-1))
 
 
-def pele(arq, C, cfg, cabelo=None):
+def mapa_valor(vt, faces, faces_uv, valor, lado, Y0, X0, forma):
+    """Valor por vértice da malha levado para os pixels da textura (0 fora da ilha)."""
+    uv, x, vis = [], [], set()
+    for f, t in zip(faces, faces_uv):
+        for a, b in zip(f, t):
+            if b not in vis:
+                vis.add(b); uv.append(vt[b]); x.append(valor[a])
+    X, Y = np.meshgrid(np.arange(X0, X0 + forma[1]), np.arange(Y0, Y0 + forma[0])); return np.nan_to_num(LinearNDInterpolator(np.array(uv), np.array(x))(np.stack([(X + 0.5) / lado, 1 - (Y + 0.5) / lado], -1)))
+
+
+def mascara_labios(C):
+    """Quanto cada vértice é lábio: onde os alvos de volume dos lábios deslocam a malha."""
+    r = np.zeros(len(C.v))
+    for n in ("mouth-upperlip-volume-incr", "mouth-lowerlip-volume-incr"):
+        i, d = C.alvo(n); m = np.linalg.norm(d, axis=1); r[i] = np.maximum(r[i], np.clip(m / np.percentile(m[m > 0], 90), 0, 1))
+    return r
+
+
+def pele(arq, C, cfg, cabelo=None, raspado=None):
     """Textura 2048² da pele: detalhe suavizado, tom do personagem e pintura do rosto."""
     from scipy.ndimage import median_filter
     t = abrir(arq); L = 2048
@@ -111,6 +129,13 @@ def pele(arq, C, cfg, cabelo=None):
     Q = np.concatenate([S, P[..., 1:]], -1)                        # simétrico
     for (c, r, cor, f) in cfg.get("tintas", []):
         a = (mancha(Q, c, r) * f)[..., None]; reg[:] = reg * (1 - a) + reg * hexrgb(cor) * 1.6 * a
+    if cfg.get("labios"):                                          # batom ou lábio mais vivo, na forma exata da boca
+        cor, f = cfg["labios"]; a = mapa_valor(C.vt, [C.f[i] for i in cab], [C.ft[i] for i in cab], mascara_labios(C), L, y0, x0, reg.shape[:2]); a = gaussian_filter(np.clip((a - 0.22) / 0.30, 0, 1), 2.2)[..., None] * f
+        lum = reg.mean(-1, keepdims=True) / max(float(np.median(reg[frente].mean(-1))), 1e-3); reg[:] = reg * (1 - a) + hexrgb(cor) * np.clip(lum, 0.55, 1.5) * a
+    if raspado is not None:                                        # cabelo raspado ou aparado rente: pintado no couro cabeludo, com a linha da testa marcada
+        import adornos
+        cor, f = raspado; q = P.reshape(-1, 3); alto = (q[:, 1] - adornos.linha_cabelo(q)).reshape(P.shape[:2]); a = np.clip(alto / 0.10, 0, 1) * ok[:P.shape[0], :P.shape[1]] * (1 - np.clip(mancha(Q, (0.90, 7.05, 0.2), (0.20, 0.42, 0.42)) * 2, 0, 1)); g = gaussian_filter(np.random.default_rng(9).standard_normal(a.shape), 0.8); g /= g.std()
+        a = gaussian_filter(a, 3)[..., None] * f; reg[:] = reg * (1 - a) + (hexrgb(cor) * np.clip(1 + 0.16 * g, 0.5, 1.6)[..., None]) * a
     # fundo da boca escuro: de longe, a boca aberta lê como boca (faces que olham para dentro da cavidade)
     c0 = np.array([0, 6.66, 1.25]); na_boca = []
     for i in cab:
@@ -163,7 +188,7 @@ def fios(t, tinta, contraste=1.0):
     """Cabelo/barba: recolore mantendo as mechas da textura e deriva o relevo dos fios (mapa normal)."""
     ped, _ = label(t[..., 3] > 0.1); area = np.bincount(ped.ravel()); t = t.copy(); t[..., 3][(area[ped] < 150) & (ped > 0)] = 0   # restos de fio soltos viram pontinhos na testa
     op = t[..., 3] > 0.5; lum = t[..., :3].mean(-1); med = float(np.median(lum[op])) if op.any() else 0
-    rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, 0.25, 3.2)
+    rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, 0.25 if contraste >= 0.3 else 0.86, 3.2 if contraste >= 1 else 1 + 2.2 * contraste ** 2)
     cor = hexrgb(tinta) * rel[..., None]; h = gaussian_filter(rel.astype(np.float32), 0.7); gy, gx = np.gradient(h); k = 1.35
     n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     return np.concatenate([np.clip(cor, 0, 1), t[..., 3:]], -1), n * 0.5 + 0.5
@@ -191,6 +216,34 @@ def recolorir(t, m, cor, listra=None):
     return np.clip(t * (1 - a) + novo * a, 0, 1).astype(np.float32)
 
 
+def parte_roupa(td, tn, m, s, ao=None):
+    """Pinta uma parte da roupa. s: cor, (cor, listra) ou dict(cor, listra, lisa, contraste, xadrez, risca, trico, bolinha)."""
+    s = dict(cor=s) if isinstance(s, str) else dict(cor=s[0], listra=s[1]) if isinstance(s, tuple) else s; a = m[..., None]; L = td.shape[0]; y, x = np.mgrid[0:L, 0:L].astype(np.float32); c = hexrgb(s["cor"])
+    if s.get("lisa"):                                              # apaga a estampa de origem: fica a cor, a trama e a sombra das dobras
+        g = gaussian_filter(np.random.default_rng(4).standard_normal((L, L)), 0.7); novo = c * (1 + 0.035 * g / g.std())[..., None]
+        if ao is not None:
+            novo = novo * (1 - s.get("ao", 0.75) + s.get("ao", 0.75) * ao[..., None])
+        td = td * (1 - a) + novo * a
+    else:
+        if "contraste" in s:                                       # tecido menos marcado que o de origem (jeans vira sarja)
+            med = np.median(td[m > 0.5], 0); td = td * (1 - a) + (med + (td - med) * s["contraste"]) * a
+        if "so_claro" in s:                                        # peça de duas cores: a parte escura (lapela de cetim) recebe outra tinta
+            esc = np.clip((s["so_claro"] - td.mean(-1)) / 0.06 + 0.5, 0, 1) * m; td = recolorir(td, m * (1 - esc), s["cor"]); td = td * (1 - esc[..., None]) + hexrgb(s["escuro"]) * esc[..., None]
+        else:
+            td = recolorir(td, m, s["cor"], s.get("listra"))
+    por = lambda t, k, cor: t * (1 - k[..., None] * a) + hexrgb(cor) * (t.mean(-1, keepdims=True) / max(float(c.mean()), 0.03)).clip(0.6, 1.3) * k[..., None] * a
+    if "xadrez" in s:
+        cor2, p, w = s["xadrez"]; fx, fy = ((x % p) < w).astype(np.float32), ((y % p) < w).astype(np.float32); td = por(td, np.clip(fx * 0.45 + fy * 0.45, 0, 1), cor2); fino = (((x + p / 2) % p) < 2) | (((y + p / 2) % p) < 2); td = por(td, fino * 0.5, s.get("fio", cor2))
+    if "risca" in s:
+        cor2, p = s["risca"]; td = por(td, gaussian_filter(((x % p) < 1.6).astype(np.float32), 0.5) * 0.7, cor2)
+    if "bolinha" in s:
+        cor2, p, r = s["bolinha"]; i = np.floor(y / p); d = np.hypot((x + (i % 2) * p / 2) % p - p / 2, y % p - p / 2); td = por(td, np.clip(r - d + 0.5, 0, 1), cor2)
+    if "trico" in s:                                               # malha de tricô: canelado com ponto em V
+        p = s["trico"]; h = np.abs(np.sin(np.pi * x / p)) ** 0.7 * p * 0.16 + np.sin(2 * np.pi * (y / (p * 0.75) + np.abs(((x / p) % 1) - 0.5) * 1.1)) * p * 0.05; r = relevo(h.astype(np.float32), 1.0); n = np.stack([tn[..., 0] + r[..., 0] - 0.5, tn[..., 1] + r[..., 1] - 0.5, tn[..., 2]], -1) * 2 - 1; n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+        tn = tn * (1 - a) + (n * 0.5 + 0.5) * a; td = td * (1 - 0.18 * a * (1 - np.abs(np.sin(np.pi * x / p)) ** 0.6)[..., None])
+    return np.clip(td, 0, 1).astype(np.float32), tn
+
+
 def relevo(h, k):
     """Mapa normal (sem emenda) a partir de um mapa de altura."""
     gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2; n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5
@@ -202,6 +255,11 @@ def acolchoado(lado=256):
 
 def trama(lado=256, n=48):
     y, x = np.mgrid[0:lado, 0:lado] / lado; h = np.sin(2 * np.pi * n * x) * 0.5 + np.sin(2 * np.pi * n * y) * 0.5; return relevo(h, 0.35)
+
+
+def gravata(cor, listra=None, lado=128):
+    """Seda da gravata, lisa ou com listras diagonais."""
+    y, x = np.mgrid[0:lado, 0:lado] / lado; t = np.ones((lado, lado, 1)) * hexrgb(cor); k = ((x + y) * 3 % 1 < 0.34)[..., None] if listra else 0; t = t * (1 - k) + hexrgb(listra or cor) * k; return np.clip(t * (1 + 0.05 * np.sin(2 * np.pi * 32 * (x - y)))[..., None], 0, 1)
 
 
 def mecha(cor, lado=128):
