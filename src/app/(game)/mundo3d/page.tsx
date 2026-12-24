@@ -16,7 +16,9 @@ function G() {
   const s = useMemo(() => {
     const r = apply(null, "g-start", { type: "start", playerName: "Teste", avatar: "av1", scenario: fictionalScenario("2026-01-01T00:00:00.000Z"), seed: 7, gameId: "galeria-mundo3d" });
     const pat = sp.get("patrimonio"); // galeria: simula o patrimônio fictício para ver a ostentação
-    return { ...r.state, nivel, location: loc, caso, ...(pat ? { personal: { ...r.state.personal, patrimonio: Number(pat) } } : {}) } as typeof r.state;
+    const fila = sp.get("fila"), qualidade = sp.get("qualidade"); // galeria: simula a UPA depois das melhorias (espera em minutos, qualidade 0–100)
+    const pub = { ...r.state.pub, ...(fila ? { filaMin: Number(fila) } : {}), ...(qualidade ? { qualidade: Number(qualidade), estoqueDias: Number(sp.get("estoque") ?? 21) } : {}) };
+    return { ...r.state, pub, nivel, location: loc, caso, ...(pat ? { personal: { ...r.state.personal, patrimonio: Number(pat) } } : {}) } as typeof r.state;
   }, [loc, caso, nivel, sp]);
   const hs = activeHotspots(s);
   const pins = Object.fromEntries((["recepcao", "farmacia", "enfermagem", "administracao", "cofre", "patio", "secretaria", "planejamento", "prefeitura", "camara", "ubs"] as LocationId[]).map((k, i) => [k, { novo: i % 3, objetivo: k === "farmacia" }])) as Record<LocationId, { novo: number; objetivo: boolean }>;

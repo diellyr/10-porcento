@@ -153,7 +153,21 @@ export function papers(parent: P, x: number, y: number, z: number, n = 3) { for 
 export function boxPile(parent: P, x: number, z: number, n = 4, color = "#d9a35b") {
   for (let i = 0; i < n; i++) box(parent, 0.7, 0.5, 0.55, i % 2 ? darken(color, 0.1) : color, x + (i % 2) * 0.1, Math.floor(i / 2) * 0.5, z + (i % 2) * 0.55 * 0.4 - (i % 3) * 0.1);
 }
-export function cone3(parent: P, x: number, z: number) { cone(parent, 0.2, 0.55, "#ff7a1a", x, 0, z); cyl(parent, 0.27, 0.05, "#f0f0f0", x, 0.22, z); box(parent, 0.5, 0.04, 0.5, "#333a52", x, 0, z); }
+let panoBandeira: THREE.MeshStandardMaterial | null = null;
+/** Bandeira de gabinete: mastro com ponteira e pano com caimento. `lado` é para onde o pano abre (1 = direita). */
+export function bandeira(parent: P, x: number, z: number, lado = 1) {
+  cyl(parent, 0.17, 0.06, "#8a6a3a", x, 0, z); cyl(parent, 0.022, 2.35, "#b98a4a", x, 0, z); ball(parent, 0.05, "#e0b04a", x, 2.39, z);
+  panoBandeira ??= (() => {
+    const c = document.createElement("canvas"); c.width = 280; c.height = 196; const g = c.getContext("2d")!; g.fillStyle = "#1f8a4c"; g.fillRect(0, 0, 280, 196);
+    g.fillStyle = "#f4c430"; g.beginPath(); g.moveTo(24, 98); g.lineTo(140, 20); g.lineTo(256, 98); g.lineTo(140, 176); g.closePath(); g.fill(); g.fillStyle = "#24407e"; g.beginPath(); g.arc(140, 98, 46, 0, 7); g.fill();
+    g.save(); g.clip(); g.strokeStyle = "#fff"; g.lineWidth = 9; g.beginPath(); g.arc(120, 214, 122, 0, 7); g.stroke(); g.restore();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, side: THREE.DoubleSide });
+  })();
+  const geo = new THREE.PlaneGeometry(1.02, 0.72, 20, 10), p = geo.attributes.position!;
+  for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 1.02 + 0.5, q = 0.5 - p.getY(i) / 0.72; p.setXYZ(i, lado * u * (0.86 - 0.1 * q), -q * 0.72 - 0.34 * u * u, 0.05 * Math.sin(u * 10 + q * 1.4) * (0.3 + u)); }
+  geo.computeVertexNormals(); const m = new THREE.Mesh(geo, panoBandeira); return put(m, parent, x, 2.28, z);
+}
+export function cone3(parent: P, x: number, z: number) { cone(parent, 0.2, 0.55, "#ff7a1a", x, 0, z); cyl(parent, 0.128, 0.09, "#f4f4f4", x, 0.2, z); cyl(parent, 0.088, 0.06, "#f4f4f4", x, 0.33, z); box(parent, 0.46, 0.04, 0.46, "#333a52", x, 0, z); }
 export function ambulance(parent: P, x: number, z: number, rotY = 0) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; parent.add(g);
   box(g, 3.4, 1.4, 1.5, "#fafafa", 0, 0.4, 0); box(g, 1.1, 1.0, 1.46, "#eaf1f7", 1.8, 0.4, 0); box(g, 0.1, 0.5, 1.3, "#7fb6ea", 2.36, 0.9, 0, { emissive: "#7fb6ea" });

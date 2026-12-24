@@ -34,8 +34,8 @@ export function Landing() {
         <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 md:grid-cols-2">
           <div>
             <h2 id="h-3d" className="text-3xl font-bold sm:text-5xl">A caneta é de verdade.</h2>
-            <p className="mt-3 text-lg text-[color:var(--g-ink2)]">Nas decisões importantes, a câmera vai para a mesa: braço, mão e caneta em 3D assinam, recusam, pedem esclarecimentos ou emitem o parecer. Nas conversas de peso, um rosto 3D responde com olhar, piscadas e boca sincronizada com a voz.</p>
-            <ul className="mt-4 grid gap-2 text-[color:var(--g-ink2)]"><li>✅ A animação só mostra uma escolha <b>já confirmada</b>: tocar por engano ou cancelar não registra nada.</li><li>✅ Aparelho sem 3D? A cena equivalente em 2D preserva escolhas e resultados.</li><li>🧪 Modelos 3D desta versão são <b>procedurais provisórios</b>, em evolução.</li></ul>
+            <p className="mt-3 text-lg text-[color:var(--g-ink2)]">Nas decisões importantes, a câmera vai para a mesa: braço, mão e caneta em 3D assinam, recusam, pedem esclarecimentos ou emitem o parecer. Nas conversas de peso, o personagem em 3D responde com olhar, piscadas, expressão e boca que acompanha a voz.</p>
+            <ul className="mt-4 grid gap-2 text-[color:var(--g-ink2)]"><li>✅ A animação só mostra uma escolha <b>já confirmada</b>: tocar por engano ou cancelar não registra nada.</li><li>✅ Aparelho sem 3D? A cena equivalente em 2D preserva escolhas e resultados.</li><li>✅ Mais de 40 personagens <b>modelados no Blender</b>, com roupa, gesto e jeito próprios.</li></ul>
           </div>
           <div className="grid gap-4">
             <figure className="g-card overflow-hidden"><img src="/promo/caneta-3d.webp" width={1100} height={620} alt="Cena 3D: mão de um personagem segurando uma caneta tinteiro azul e assinando um documento sobre a mesa" loading="lazy" className="h-auto w-full" /></figure>
@@ -85,13 +85,13 @@ export function Landing() {
 
       <section className="mx-auto max-w-4xl px-4 py-14 text-center" aria-labelledby="h-status">
         <h2 id="h-status" className="text-3xl font-bold">O que já dá para jogar</h2>
-        <p className="mt-3 text-[color:var(--g-ink2)]">Esta versão traz a <b>campanha curta da UPA</b> (10 casos, ~15–25 minutos) com os dois encerramentos locais — reconhecimento da comunidade e responsabilização — mais o encerramento de gestão insuficiente. A <b>carreira completa</b> (sete cargos, mapa do Brasil, eleição, Imperador Supremo, Presidência, bens e desafios entre amigos) está <b>em desenvolvimento</b>.</p>
+        <p className="mt-3 text-[color:var(--g-ink2)]">A <b>carreira completa</b>: sete cargos e 48 casos, da UPA à Presidência, passando pela Secretaria, pelo consórcio, pelo Estado, pelo órgão federal e pelo Ministério. Comece pela <b>campanha da UPA</b> (10 casos, ~15–25 minutos): um bom trabalho abre o cargo seguinte — e as conexões também, com a conta chegando depois. Os finais dependem do que você fez: reconhecimento, gestão insuficiente, responsabilização ou uma coroa que não dura.</p>
         <div className="mt-6"><Link href="/jogo?acao=novo" className="g-btn orange xl">▶ Jogar a campanha da UPA</Link></div>
       </section>
 
       <footer className="border-t-2 border-[color:var(--g-line)] bg-white px-4 py-8 text-center text-sm text-[color:var(--g-ink2)]">
         <p><b>MEUS 10%</b> é uma sátira e uma simulação. Personagens, empresas, valores de desvio e finais são fictícios e não representam pessoas, órgãos ou fornecedores reais. Nenhuma pontuação é inferida de rosto, nome ou origem.</p>
-        <p className="mt-2 text-xs">Créditos 3D: sofá “Glam Velvet Sofa” © 2021 Wayfair LLC, licença CC BY 4.0 (via Khronos glTF Sample Assets); iluminação HDRI “Venice Sunset” (Poly Haven, CC0); piso de madeira dos exemplos do three.js (MIT).</p>
+        <p className="mt-2 text-xs">Créditos 3D: sofá “Glam Velvet Sofa” © 2021 Wayfair LLC, licença CC BY 4.0 (via Khronos glTF Sample Assets); iluminação HDRI “Venice Sunset” (Poly Haven, CC0); piso de madeira dos exemplos do three.js (MIT). Personagens esculpidos por nós sobre a malha humana do MakeHuman e animados com a Universal Animation Library, de Quaternius (bases CC0).</p>
         <p className="mt-2 flex flex-wrap justify-center gap-3"><Link href="/brasil-fiscal">Brasil Fiscal</Link><Link href="/elenco">Elenco</Link><Link href="/entrar">Entrar</Link><Link href="/jogo?acao=config">Configurações</Link><InstallShortcut className="g-btn sm" label="📲 Instalar atalho" /></p>
       </footer>
     </div>

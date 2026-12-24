@@ -123,7 +123,11 @@ Custo dos objetos do Blender no gabinete (faixa 3 contra sem luxo): +56 chamadas
 
 ---
 
-## Padrão profissional — Etapas A a C (personagem piloto) · 2026-11-23 · **aguardando aprovação**
+## Padrão profissional — Etapas A a C (personagem piloto) · 2026-11-23
+
+> **Histórico.** O piloto das rodadas 1 a 4 (`gestor.py`, `rosto.py`, `piloto_gestor.py`, `gestor.glb`, galeria `/cena3d/gestor`) foi superado pela 2ª geração e
+> saiu do repositório na 0.12.0; continua recuperável no Git (`git show 68a1b80:tools/blender/gestor.py`). O estado atual está em
+> [Elenco novo em todo o jogo](#elenco-novo-em-todo-o-jogo-0120).
 
 ### Etapa A — diagnóstico
 - **Engine**: three.js r186 no navegador (Next.js 16). Sem motor de física: **não há movimentação livre nem colisões** — o jogador navega por salas e pontos clicáveis, com câmera orbital. Animação: `AnimationMixer` (agora com esqueleto e morph targets).
@@ -153,7 +157,7 @@ Custo dos objetos do Blender no gabinete (faixa 3 contra sem luxo): +56 chamadas
 
 **Conclusão honesta**: o piloto é funcional e integrado, mas **não atinge o padrão dos conceitos**. Modelagem por script tem teto visível no rosto e no tecido. Etapas D–H paradas até a decisão.
 
-### Rodada 2 do piloto — rosto (opção 1, foco no rosto) · 2026-11-23 · **aguardando aprovação**
+### Rodada 2 do piloto — rosto (opção 1, foco no rosto) · 2026-11-23 · aprovada
 - **Técnica nova** (`tools/blender/rosto.py`): a pele é uma superfície única — crânio, mandíbula, papada, bochechas, queixo, arco das sobrancelhas, nariz caído, lábios, orelhas de abano e pescoço fundidos por *voxel remesh* —, com órbitas e sorriso escavados por *boolean* e malha refeita e suavizada. Cores por vértice: bochechas e nariz rosados, lábios, olheiras. Pálpebra superior pesada (ar de "esperto"), pálpebra inferior, dentes de cima à mostra, língua e boca escura ao fundo. Sobrancelhas em feixes; cabelo esculpido com topete e mechas, recorte limpo da linha do cabelo e têmporas grisalhas.
 - **Expressões** (9 morph targets): piscar, olhos_abertos, sorriso (levanta bochechas), boca_aberta (mandíbula), boca_triste, sobrancelha_raiva/surpresa/medo, iris_grande. No jogo, combinadas em Satisfação, Ganância, Alegria, Raiva, Surpresa, Medo e Piscar — conferidas no three.js.
 - **Defeitos encontrados e corrigidos nesta rodada**: material vazio criado pelo boolean (pele saía branca); dentes à frente dos lábios; pálpebras apagadas por comparar coordenadas locais com globais (olhar arregalado); piscar abria em vez de fechar; arco da sobrancelha furando a silhueta; linha do cabelo serrilhada.
@@ -168,7 +172,7 @@ Custo dos objetos do Blender no gabinete (faixa 3 contra sem luxo): +56 chamadas
 | Expressividade no motor | Parcialmente | **Aprovado**: 7 emoções distintas no three.js |
 | Pendências fora do rosto | — | recorte serrilhado do terno no pescoço (aparece no close); arquivo cresceu para 5,7 MB (malha do rosto 2,9 MB) — otimização na etapa F |
 
-### Rodada 3 do piloto — terno · 2026-11-23 · **aguardando aprovação**
+### Rodada 3 do piloto — terno · 2026-11-23 · aprovada
 - **Feito** (`tools/blender/gestor.py`): mangas e calças com seção de tecido (somem bíceps e panturrilha do manequim; calça cai reta com vinco na frente); ombreiras (ombro quadrado); dobras no cotovelo, na dobra do braço e na barra da calça; borda do pescoço arredondada e gola do paletó; lapelas largas com espessura; camisa em V contínuo; nó de gravata; abas dos bolsos; bolso do peito com lenço e a **caneta de ouro** do jogo; punhos brancos; barra do paletó com abertura curva na frente, rente ao corpo.
 - **Problema encontrado e resolvido**: com voxel de 9 mm o remesh perdia pernas e tronco (testado isolando cada mudança); voltou a 12 mm, com menos simplificação para caberem as dobras.
 
@@ -182,7 +186,7 @@ Custo dos objetos do Blender no gabinete (faixa 3 contra sem luxo): +56 chamadas
 | Barriga caricata | Parcialmente | **Parcialmente aprovado**: menos marcada que na rodada 1 |
 | Arquivo | 3,35 MB | 6,0 MB (corpo mais denso para as dobras) — otimização na etapa F |
 
-### Rodada 4 do piloto — mãos · 2026-11-23 · **aguardando aprovação**
+### Rodada 4 do piloto — mãos · 2026-11-23 · aprovada
 - **Causa do "punho sempre fechado"**: as animações da biblioteca (UAL) mantêm os dedos em punho. Não era o modelo.
 - **Feito** (`tools/blender/gestor.py`, `maos_relaxadas`): em cada animação os dedos recebem uma pose entre a mão reta da pose de base e o punho original — relaxada em Parado/Sentado/Andar, aberta em Falando/Derrota/Susto, punho mantido em Comemorar/Coletar/Interagir. Mãos um pouco mais cheias e com pontas dos dedos rosadas (cor por vértice, igual ao rosto). Conferido no Blender e no three.js.
 
@@ -217,8 +221,8 @@ Qualidade conferida depois da redução: renders do rosto e do corpo e capturas 
 | Textos pequenos | **Parcialmente aprovado**: "RECEPÇÃO", "FILA ÚNICA" e a placa ficam pequenos na câmera do jogo |
 | Consistência com o protagonista | **Parcialmente aprovado**: figurantes e Célia ainda são os modelos procedurais da direção R2, não o padrão do piloto |
 
-### Bonecos refeitos — 2ª geração · 2026-12-24 · **aguardando aprovação**
-Três personagens refeitos do zero em arquivos novos: `gestor-v2.glb`, `celia-v2.glb` e `guardiao-v2.glb`. **Nada foi substituído.** Na partida normal o protagonista do Blender ainda não aparece (nem o antigo nem o novo); os testes "dentro do gabinete" usam o cenário e o motor reais do jogo, pela página de desenvolvimento `/mundo3d` com `piloto=gestor-v2`. Os três também estão na galeria `/cena3d/gestor?m=gestor-v2,celia-v2,guardiao-v2`.
+### Bonecos refeitos — 2ª geração · 2026-12-24 · **aprovada em 2026-12-24**
+Três personagens refeitos do zero em arquivos novos: `gestor-v2.glb`, `celia-v2.glb` e `guardiao-v2.glb`. **Nada foi substituído nesta etapa.** Na partida normal o protagonista do Blender ainda não aparece (nem o antigo nem o novo); os testes "dentro do gabinete" usam o cenário e o motor reais do jogo, pela página de desenvolvimento `/mundo3d` com `piloto=gestor-v2`. Os três também estão na galeria `/cena3d/gestor?m=gestor-v2,celia-v2,guardiao-v2`.
 
 - **O que mudou na técnica**: em vez de primitivas fundidas, o corpo parte de uma malha humana CC0 com topologia de personagem, esculpida em caricatura (`humano.py`). Roupas, cabelo, dentes e óculos são ajustados a ela; as expressões combinam unidades faciais (as mesmas chaves que o jogo já usava); pele, olhos, tecido e fios são texturas (`pintura.py`). Animações da mesma biblioteca UAL, com contato do pé no chão e abertura de mão por situação.
 - **Feito por nós**: escultura, barba do Guardião (`barba.py`), cachos, faixa, medalha, armadura, capa, colar, crachá e cifrões (`adornos.py`). Origem e licença de cada base: `tools/blender/base/LICENCA.md`.

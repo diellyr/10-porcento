@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Look } from "../../content/types";
 import type { LocationId } from "../../engine/types";
 import { darken, lighten } from "../art/color";
-import { setRealismoLowpoly, bakeGroup, ambulance, ball, blob, board, box, boxPile, cabinet, chair, cone3, cyl, desk, extraLook, mat, monitor, papers, person, plant, safe, shelf, sign, sofa, tree, bed } from "./lowpoly";
+import { setRealismoLowpoly, bakeGroup, ambulance, ball, blob, board, box, boxPile, cabinet, chair, bandeira, cone3, cyl, desk, extraLook, mat, monitor, papers, person, plant, safe, shelf, sign, sofa, tree, bed } from "./lowpoly";
 import { ANCHORS, ROOM_D, ROOM_W, ROOMS, WALL_H, WALL_T, roomsDoNivel, type RoomDef } from "./world-data";
 import type { Quality } from "./support";
 import { LOC_INFO, NIVEIS } from "../../content/niveis";
@@ -21,6 +21,8 @@ export interface World {
   anchor: (room: LocationId, hotspotId: string) => THREE.Vector3;
   /** altura de quem está no ponto (para o marcador ficar acima da cabeça) */
   altura: (hotspotId: string) => number;
+  /** chão (x, z) e topo da cabeça de todos os que estão na sala, com fala ou não: nenhum botão é desenhado sobre um rosto */
+  cabecas: (sala: LocationId, usar: (x: number, topo: number, z: number) => void) => void;
   setDynamic: (d: WorldDyn) => void;
   updateWalls: (cam: THREE.Vector3, dt: number) => void;
   /** vida: respiração e balanço de todos; quem está falando (hotspot) se mexe conforme o nível da voz */
@@ -111,12 +113,12 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
   /** Móveis dos níveis 3–7 por tema do local. */
   function propsTema(tema: Tema, nome: string, g: THREE.Group, desk3 = true) {
     switch (tema) {
-      case "gabinete": desk(g, 0.4, -0.6, 3.4, 1.3, "#7a4b32"); chair(g, 0.4, -1.7, "#a34a2a", 0, true); monitor(g, -0.6, 0.82, -0.5, 0); papers(g, 1.6, 0.82, -0.4, 5); shelf(g, -3.8, -3.0, 3.0, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]); sofa(g, 3.4, 2.4, Math.PI, "#7a4b32"); chair(g, -1.2, 1.0, "#d9a335", Math.PI); chair(g, 2.0, 1.0, "#d9a335", Math.PI); cyl(g, 0.03, 2.4, "#c8c8c8", -4.2, 0, -2.9); box(g, 1.0, 0.65, 0.02, "#2fa66a", -3.7, 1.7, -2.9); break;
+      case "gabinete": desk(g, 0.4, -0.6, 3.4, 1.3, "#7a4b32"); chair(g, 0.4, -1.7, "#a34a2a", 0, true); monitor(g, -0.6, 0.82, -0.5, 0); papers(g, 1.6, 0.82, -0.4, 5); shelf(g, -3.8, -3.0, 3.0, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]); sofa(g, 3.4, 2.4, Math.PI, "#7a4b32"); chair(g, -1.2, 1.0, "#d9a335", Math.PI); chair(g, 2.0, 1.0, "#d9a335", Math.PI); bandeira(g, -4.25, -2.9); break;
       case "dados": board(g, -2.0, 2.2, -3.33, 2.8, 1.6, 0, "#fffdf8"); board(g, 1.2, 2.2, -3.33, 1.8, 1.4, 0, "#eaf1fb"); board(g, 3.3, 2.2, -3.33, 1.4, 1.4, 0, "#f5f7ff"); desk(g, 0.2, -0.2, 3.4, 1.4, "#eef2f7"); monitor(g, -0.8, 0.8, -0.2); monitor(g, 0.8, 0.8, -0.2); papers(g, 1.8, 0.8, 0, 4); chair(g, 0.2, -1.4, "#2a5be0", 0, true); chair(g, -1.2, 1.1, "#2a5be0", Math.PI); chair(g, 1.6, 1.1, "#2a5be0", Math.PI); cabinet(g, -4.2, 0.5, Math.PI / 2, "#8c97a6", 1.2, 1.7); break;
-      case "plenario": box(g, 4.4, 0.5, 1.0, "#6a4fa8", 0, 0, -2.2); box(g, 4.5, 0.08, 1.1, "#8d72bf", 0, 0.5, -2.2); desk(g, 0, 0.2, 3.0, 1.2, "#8a6a4a"); for (let i = 0; i < 4; i++) { chair(g, -3.4 + i * 2.2, 2.2, "#6a4fa8", Math.PI); chair(g, -3.4 + i * 2.2, 1.2, "#6a4fa8", Math.PI); } cyl(g, 0.03, 2.4, "#c8c8c8", 4.2, 0, 2.9); box(g, 0.9, 0.6, 0.02, "#2fa66a", 3.75, 1.75, 2.9); break;
+      case "plenario": box(g, 4.4, 0.5, 1.0, "#6a4fa8", 0, 0, -2.2); box(g, 4.5, 0.08, 1.1, "#8d72bf", 0, 0.5, -2.2); desk(g, 0, 0.2, 3.0, 1.2, "#8a6a4a"); for (let i = 0; i < 4; i++) { chair(g, -3.4 + i * 2.2, 2.2, "#6a4fa8", Math.PI); chair(g, -3.4 + i * 2.2, 1.2, "#6a4fa8", Math.PI); } bandeira(g, -2.95, -2.9, -1); break;
       case "hospital": desk(g, -0.6, -1.4, 3.0, 1.0, "#eef2f7"); monitor(g, -0.6, 0.8, -1.4); chair(g, -0.6, -2.4, "#4fb596", 0, true); bed(g, 3.4, -1.7, Math.PI / 2); bed(g, 3.4, 0.5, Math.PI / 2); cabinet(g, -4.2, 0.6, Math.PI / 2, "#dfe6f0", 1.2, 1.4); for (let i = 0; i < 4; i++) chair(g, -3.2 + i * 1.3, 2.4, "#4fb596", Math.PI); break;
       case "obra": for (const [x, z] of [[1.6, -1.2], [3.8, -1.2], [1.6, 0.6], [3.8, 0.6]]) cyl(g, 0.06, 2.6, "#8f969b", x!, 0, z!); box(g, 2.4, 0.08, 1.9, "#c9a066", 2.7, 1.3, -0.3); box(g, 2.4, 0.08, 1.9, "#c9a066", 2.7, 2.4, -0.3); boxPile(g, -3.4, 1.8, 4, "#c9a066"); cone3(g, -1.2, 2.2); cone3(g, 0.6, 2.6); desk(g, 0.4, -0.6, 3.0, 1.2, "#d8d0bc"); papers(g, 0.4, 0.82, -0.5, 4); chair(g, 0.4, -1.7, "#d9822b", 0, true); break;
-      case "reuniao": desk(g, 0, 0, 5.2, 1.6, "#8a5528"); for (let i = 0; i < 5; i++) { chair(g, -2.2 + i * 1.1, -1.3, "#a34a2a", 0, true); chair(g, -2.2 + i * 1.1, 1.3, "#a34a2a", Math.PI, true); } papers(g, -1.0, 0.82, 0, 5); papers(g, 1.4, 0.82, 0, 4); shelf(g, 3.2, -3.0, 2.6, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]); cyl(g, 0.03, 2.4, "#c8c8c8", -4.2, 0, -2.9); box(g, 1.0, 0.65, 0.02, "#2fa66a", -3.7, 1.7, -2.9); break;
+      case "reuniao": desk(g, 0, 0, 5.2, 1.6, "#8a5528"); for (let i = 0; i < 5; i++) { chair(g, -2.2 + i * 1.1, -1.3, "#a34a2a", 0, true); chair(g, -2.2 + i * 1.1, 1.3, "#a34a2a", Math.PI, true); } papers(g, -1.0, 0.82, 0, 5); papers(g, 1.4, 0.82, 0, 4); shelf(g, 3.2, -3.0, 2.6, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]); bandeira(g, -4.25, -2.9); break;
     }
     sign(g, nome.length > 26 ? nome.slice(0, 25) + "…" : nome, 3.2, 0.5, -0.6, 2.75, tema === "plenario" || tema === "hospital" ? 3.33 : -3.33, tema === "plenario" || tema === "hospital" ? Math.PI : 0, "#17a493"); plant(g, -4.3, 3.0, 1);
     void desk3;
@@ -157,7 +159,7 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
         desk(g, 0.4, -0.6, 3.0, 1.3, "#8a5528"); chair(g, 0.4, -1.7, "#a34a2a", 0, true); monitor(g, -0.6, 0.82, -0.5, 0); papers(g, 1.6, 0.82, -0.4, 5); cyl(g, 0.1, 0.5, "#ffcf44", 1.9, 0.82, -0.8, { emissive: "#ffcf44" });
         shelf(g, -3.8, -3.0, 3.0, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e", "#d9b44a", "#2f6f4f"]); shelf(g, 3.0, -3.0, 2.6, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]);
         sofa(g, 3.4, 2.2, Math.PI, "#7a4b32"); box(g, 1.0, 0.4, 0.6, "#c98e5a", 3.4, 0, 1.2); chair(g, -1.2, 1.0, "#d9a335", Math.PI); chair(g, 2.0, 0.9, "#d9a335", Math.PI);
-        sign(g, "Gabinete", 1.8, 0.5, 0, 2.7, -3.33, 0, "#8a5528"); cyl(g, 0.03, 2.2, "#c8c8c8", -4.3, 0, 2.5); box(g, 0.9, 0.55, 0.02, "#2fa66a", -3.85, 1.55, 2.5); plant(g, -4.3, 3.0, 1.1);
+        sign(g, "Gabinete", 1.8, 0.5, 0, 2.7, -3.33, 0, "#8a5528"); bandeira(g, -4.3, 2.5); plant(g, -4.3, 3.0, 1.1);
         break; }
       case "cofre": {
         if (realismo) { cofre = cofreBlender(1.15, () => reduzirMov); cofre.grupo.position.set(3.0, 0, -2.55); cofre.grupo.rotation.y = -0.18; g.add(cofre.grupo); } else safe(g, 3.2, -2.9);
@@ -177,19 +179,19 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
         cabinet(g, -4.2, 0.5, Math.PI / 2, "#8c97a6", 1.2, 1.7); sign(g, "Sala de Situação", 2.6, 0.5, -0.4, 2.8, -3.33, 0, "#2a5be0"); plant(g, 4.3, 3.0, 0.9);
         break; }
       case "prefeitura": {
-        desk(g, 0.4, -0.6, 3.2, 1.3, "#7a4b32"); chair(g, 0.4, -1.8, "#a34a2a", 0, true); monitor(g, -0.5, 0.82, -0.5, 0); papers(g, 1.5, 0.82, -0.4, 5);
-        cyl(g, 0.03, 2.4, "#c8c8c8", -4.2, 0, -2.9); box(g, 1.0, 0.65, 0.02, "#2fa66a", -3.7, 1.7, -2.9); box(g, 0.5, 0.5, 0.02, "#f2c94c", -3.7, 1.7, -2.88);
+        desk(g, 0.4, -0.6, 3.2, 1.3, "#7a4b32"); chair(g, 0.4, -2.5, "#a34a2a", 0, true); monitor(g, -0.5, 0.82, -0.5, 0); papers(g, 1.5, 0.82, -0.4, 5);
+        bandeira(g, -4.25, -2.9);
         shelf(g, 3.2, -3.0, 2.6, 0, 4, 0.9, ["#7a4b32", "#a34a2a", "#3a6d9e"]); sofa(g, 3.4, 2.4, Math.PI, "#7a4b32"); chair(g, -1.0, 1.2, "#d9a335", Math.PI); chair(g, 1.8, 1.2, "#d9a335", Math.PI);
         sign(g, "Gabinete da Prefeita", 2.8, 0.5, 0.4, 2.7, -3.33, 0, "#8a5528"); plant(g, -4.3, 3.0, 1.1);
         break; }
       case "camara": {
         box(g, 4.4, 0.5, 1.0, "#6a4fa8", 0, 0, -2.2); box(g, 4.5, 0.08, 1.1, "#8d72bf", 0, 0.5, -2.2); desk(g, 0, 0.2, 3.0, 1.2, "#8a6a4a");
         for (let i = 0; i < 4; i++) chair(g, -3.4 + i * 2.2, 2.2, "#6a4fa8", Math.PI); for (let i = 0; i < 4; i++) chair(g, -3.4 + i * 2.2, 1.2, "#6a4fa8", Math.PI);
-        sign(g, "Comissão de Saúde", 3.0, 0.5, 0, 2.5, 3.33, Math.PI, "#6a4fa8"); cyl(g, 0.03, 2.4, "#c8c8c8", 4.2, 0, 2.9); box(g, 0.9, 0.6, 0.02, "#2fa66a", 3.75, 1.75, 2.9); plant(g, -4.3, 3.0, 1);
+        sign(g, "Comissão de Saúde", 3.0, 0.5, 0, 2.5, 3.33, Math.PI, "#6a4fa8"); bandeira(g, -2.95, -2.9, -1); plant(g, -4.3, 3.0, 1);
         break; }
       case "ubs": {
         desk(g, -0.6, -1.4, 3.0, 1.0, "#eef2f7"); monitor(g, -0.6, 0.8, -1.4); chair(g, -0.6, -2.4, "#4fb596", 0, true);
-        bed(g, 3.4, -1.7, Math.PI / 2); cabinet(g, -4.2, 0.6, Math.PI / 2, "#dfe6f0", 1.2, 1.4); board(g, -1.2, 2.4, 3.15, 2.0, 1.1, Math.PI, "#fffdf8");
+        bed(g, 3.4, -1.7, Math.PI / 2); cabinet(g, -4.2, 0.6, Math.PI / 2, "#dfe6f0", 1.2, 1.4); board(g, -3.1, 2.3, -3.33, 2.0, 1.2, 0, "#fffdf8");
         for (let i = 0; i < 4; i++) chair(g, -3.2 + i * 1.3, 2.2, "#4fb596", Math.PI); sign(g, "UBS Esperança", 2.4, 0.5, 1.6, 2.6, 3.33, Math.PI, "#4fb596"); plant(g, 4.3, 3.0, 0.9);
         break; }
       case "patio": {
@@ -230,13 +232,13 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
   const local = (room: LocationId, x: number, y: number, z: number) => new THREE.Vector3(ROOMS[room].cx + x, y, ROOMS[room].cz + z);
 
   /* ───────── pessoas na direção realista: elenco do Blender; continuam as mesmas quando o estado muda ───────── */
-  interface Gente { v: Vivente; sala: LocationId | null; hotspot?: string; de?: number; ate?: number; ido: number; volta: boolean; parado: boolean; fica: boolean }
+  interface Gente { v: Vivente; topo: number; sala: LocationId | null; hotspot?: string; de?: number; ate?: number; ido: number; volta: boolean; parado: boolean; fica: boolean }
   const gente = new Map<string, Gente>(); const alturas = new Map<string, number>(); let salaAtual: LocationId | null = null, quadro = 0, ultimaFala = -9;
   const chamar = (chave: string, id: string, sala: LocationId | null, pos: THREE.Vector3, yaw: number, o: { pose?: Pose; assento?: number; hotspot?: string; ate?: number; reserva?: () => THREE.Object3D } = {}) => {
     let g = gente.get(chave);
     if (!g) {
       const v = vivente(id, { pose: o.pose, assento: o.assento, reserva: o.reserva, fase: (gente.size * 0.37) % 1, prio: () => (sala === salaAtual ? 0 : 10) + (id.startsWith("fig_") ? 1 : 0) });
-      v.grupo.position.copy(pos); v.grupo.rotation.y = yaw; genteG.add(v.grupo); g = { v, sala, hotspot: o.hotspot, de: o.ate === undefined ? undefined : pos.x, ate: o.ate, ido: 0, volta: false, parado: false, fica: true }; gente.set(chave, g);
+      v.grupo.position.copy(pos); v.grupo.rotation.y = yaw; genteG.add(v.grupo); g = { v, topo: (ELENCO[id]?.alt ?? 1.75) * ESCALA_SALA * (o.pose === "sentado" ? 0.8 : o.pose === "deitado" ? 0.55 : 1), sala, hotspot: o.hotspot, de: o.ate === undefined ? undefined : pos.x, ate: o.ate, ido: 0, volta: false, parado: false, fica: true }; gente.set(chave, g);
     }
     g.fica = true;
   };
@@ -379,5 +381,5 @@ export function buildWorld(q: Quality, nivel = 1, realismo = false): World {
     // geometrias compartilhadas ficam no módulo; materiais em cache são liberados por disposeMats (chamado pelo componente)
   };
   void blob; void darken; void lighten; void ROOM_W; void ROOM_D; void q;
-  return { root, center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); }, altura: (hs) => alturas.get(hs) ?? 1.98, setDynamic, updateWalls, animate, drawCalls, setSala, tick, dispose };
+  return { root, center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); }, altura: (hs) => alturas.get(hs) ?? 1.98, cabecas: (sala, usar) => { for (const g of gente.values()) if (g.sala === sala) usar(g.v.grupo.position.x, g.topo, g.v.grupo.position.z); }, setDynamic, updateWalls, animate, drawCalls, setSala, tick, dispose };
 }

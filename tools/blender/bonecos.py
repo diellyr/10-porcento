@@ -1,9 +1,9 @@
 """Bonecos do MEUS 10% (2ª geração), gerados por `humano.py` + `pintura.py`. As fichas do elenco ficam em `elenco.py`.
 
-    python tools/blender/bonecos.py <nome> [--saida pasta] [--sem-anim] [--versoes]
+    python tools/blender/bonecos.py <nome> [--saida pasta] [--sem-anim]
 
-Exporta <nome>.glb com malha, texturas, 9 expressões faciais e as animações da ficha. Com --versoes, grava também as que o jogo carrega:
-<nome>-sala.glb (leve, para as salas) e <nome>-busto.glb (para as conversas), feitas por `versoes.py`.
+Exporta <nome>.glb com malha, texturas, 9 expressões faciais e as animações da ficha. As versões que o jogo carrega — <nome>-sala.glb (leve, para as
+salas) e <nome>-busto.glb (para as conversas) — saem desse arquivo: `node tools/blender/versoes.mjs <pasta dos completos> public/jogo/3d/elenco <nome>…`.
 """
 import argparse
 import math

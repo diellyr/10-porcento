@@ -57,4 +57,4 @@ export function figurantesDoNivel(nivel: number, salas: readonly string[], fila:
 }
 
 /** Onde o Gestor (o jogador) fica na própria sala: ao lado da mesa. Coordenadas da sala, giro em radianos. */
-export const LUGAR_DO_GESTOR = (nivel: number): [number, number, number] => (nivel <= 1 ? [1.7, 0.6, 0.3] : [2.75, -0.35, 0.25]);
+export const LUGAR_DO_GESTOR = (nivel: number): [number, number, number] => (nivel <= 1 ? [1.7, 0.6, 0.3] : nivel === 7 ? [3.6, 0.1, 0.1] : [2.9, 0.2, 0.25]);   // nível 7: cabeceira da mesa do comitê

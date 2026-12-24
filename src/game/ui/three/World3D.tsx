@@ -22,6 +22,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { Grade } from "./estudo/render";
+import { caixaDe, encaixar, type Caixa } from "./placas";
 import { ROOMS, roomsDoNivel } from "./world-data";
 
 export type Modo = "mapa" | "sala";
@@ -52,6 +53,7 @@ export function World3D(p: Props) {
   const live = useRef(p); live.current = p;
   const marks = useRef<Record<string, HTMLElement | null>>({});
   const badges = useRef<Record<string, HTMLElement | null>>({});
+  const canto = useRef<HTMLDivElement>(null), legenda = useRef<HTMLParagraphElement>(null);
   const api = useRef<{ world: World; rot: (d: number) => void; zoom: (f: number) => void } | null>(null);
   const goal = useRef({ tx: 0, ty: 0, tz: 0, dist: 32, pol: 0.95, user: 1 });
 
@@ -127,6 +129,25 @@ export function World3D(p: Props) {
       if (!show || v.z > 1 || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15) { el2.style.visibility = "hidden"; return; }
       el2.style.visibility = "visible"; el2.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
     };
+    // Botões da sala: o de quem fala fica sobre a cabeça; os de objetos e as placas das portas dão espaço (ver placas.ts).
+    let medida = new WeakMap<HTMLElement, { w: number; h: number }>(), fixos: Caixa[] = []; const desvios = new WeakMap<HTMLElement, { x: number; y: number }>();
+    const tamanho = (b: HTMLElement) => { let m = medida.get(b); if (!m) { m = { w: b.offsetWidth, h: b.offsetHeight }; if (m.w) medida.set(b, m); } return m; };
+    const arrumar = (hs: ActiveHotspot[], sala: LocationId, show: boolean, w: number, h: number, k: number) => {
+      if (nQuadro % 30 === 1) { medida = new WeakMap(); fixos = [canto.current, legenda.current].flatMap((n) => (n ? [{ x0: n.offsetLeft - 4, y0: n.offsetTop - 4, x1: n.offsetLeft + n.offsetWidth + 4, y1: n.offsetTop + n.offsetHeight + 4 }] : [])); }
+      const ocupado = [...fixos], ordem = { pessoa: 0, pista: 1, mesa: 1, porta: 2 } as Record<string, number>;
+      if (show) world.cabecas(sala, (x, topo, z) => {
+        v.set(x, topo + 0.04, z).project(cam); if (v.z > 1) return; const cx = (v.x * 0.5 + 0.5) * w, y0 = (-v.y * 0.5 + 0.5) * h;
+        const y1 = (-v.set(x, topo - 0.46, z).project(cam).y * 0.5 + 0.5) * h, meia = (y1 - y0) * 0.55; ocupado.push({ x0: cx - meia, y0, x1: cx + meia, y1 });
+      });
+      for (const a of [...hs].sort((p1, p2) => (ordem[p1.h.kind] ?? 1) - (ordem[p2.h.kind] ?? 1))) {
+        const b = marks.current[a.h.id]; if (!b) continue; const pessoa = a.h.kind === "pessoa", porta = a.h.kind === "porta";
+        const wp = world.anchor(sala, a.h.id); if (pessoa) wp.y = world.altura(a.h.id) + 0.45; v.copy(wp).project(cam);
+        if (!show || v.z > 1 || (!porta && (Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15))) { b.style.visibility = "hidden"; desvios.delete(b); continue; }
+        const m = tamanho(b), x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h, q = encaixar({ x, y, ...m }, ocupado, w, h); ocupado.push(caixaDe({ ...q, ...m }));
+        const d = desvios.get(b) ?? { x: q.x - x, y: q.y - y }; d.x += (q.x - x - d.x) * k; d.y += (q.y - y - d.y) * k; desvios.set(b, d);
+        b.style.visibility = "visible"; b.style.transform = `translate(${x + d.x}px, ${y + d.y}px) translate(-50%, -50%)`;
+      }
+    };
     const keyWarm = new THREE.Color(0xfff0d8), keyCold = new THREE.Color(0xdfe6f2), tmp = new THREE.Color();
     let vy = 0, clock = 0;
     const stop = startLoop(p.q, (dt, t) => {
@@ -157,7 +178,7 @@ export function World3D(p: Props) {
       } else renderer.render(scene, cam);
       quadroCalls = renderer.info.render.calls; quadroTris = renderer.info.render.triangles;
       const w = el.clientWidth, h = el.clientHeight;
-      for (const a of c.hs) { const wp = world.anchor(c.s.location, a.h.id); if (a.h.kind === "pessoa") wp.y = world.altura(a.h.id) + 0.45; project(marks.current[a.h.id], wp, c.modo === "sala", w, h); }
+      arrumar(c.hs, c.s.location, c.modo === "sala", w, h, c.reduzir ? 1 : 1 - Math.exp(-dt * 12));
       for (const r of ROOM_LIST) project(badges.current[r.id], world.center(r.id).setY(3.4), c.modo === "mapa", w, h);
     }, (fps) => {
       el.dataset.fps = String(fps); el.dataset.calls = String(quadroCalls); el.dataset.tris = String(quadroTris);
@@ -189,7 +210,7 @@ export function World3D(p: Props) {
   };
 
   return (
-    <div ref={host} className="relative aspect-[16/10] max-h-[72dvh] min-h-[320px] w-full select-none overflow-hidden rounded-[14px] outline-offset-2" tabIndex={0} role="group" aria-label={`Mapa 3D da UPA. Setas giram, mais e menos aproximam. Local atual: ${LOCATIONS[p.s.location].nome}.`} onKeyDown={onKey}>
+    <div ref={host} className="relative aspect-[16/10] max-h-[72dvh] min-h-[320px] w-full select-none overflow-hidden rounded-[14px] outline-offset-2" tabIndex={0} role="group" aria-label={`Mapa 3D ${nivel === 1 ? "da UPA" : "das salas"}. Setas giram, mais e menos aproximam. Local atual: ${LOCATIONS[p.s.location].nome}.`} onKeyDown={onKey}>
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {ROOM_LIST.map((r) => { const pin = p.pins[r.id] ?? { novo: 0, objetivo: false }; return (
           <button key={r.id} ref={(n) => { badges.current[r.id] = n; }} type="button" onClick={() => p.onGoRoom(r.id)} style={{ visibility: "hidden" }} aria-label={`Ir para ${LOCATIONS[r.id].nome}${pin.novo ? `, ${pin.novo} novidades` : ""}`}
@@ -202,16 +223,16 @@ export function World3D(p: Props) {
           return (
             <button key={a.h.id} ref={(n) => { marks.current[a.h.id] = n; }} type="button" onClick={() => p.onPick(a)} data-hotspot={a.h.id} data-estado={a.estado} style={{ visibility: "hidden" }} aria-label={`${a.rotulo}${done ? " (já visto)" : ""}`} title={a.rotulo}
               className={`pointer-events-auto absolute left-0 top-0 ${a.estado === "porta" ? "flex h-9 items-center gap-1 whitespace-nowrap px-3 text-sm" : "grid size-11 place-items-center text-xl"} rounded-full border-[3px] border-white font-extrabold shadow-lg ${done ? "bg-[color:var(--g-green)] text-white" : a.estado === "porta" ? "bg-[color:var(--g-blue)] text-white" : a.estado === "mesa" ? "bg-[color:var(--g-yellow)]" : "bg-[color:var(--g-orange)] text-white"}`}>
-              <span aria-hidden>{ICON[a.estado] === "🔍" ? a.h.icone : ICON[a.estado]}</span>{a.estado === "porta" && <span aria-hidden>{a.rotulo.replace(/^Ir (à|ao|para o|para a|para) /i, "").replace(/^Entrar na /i, "")}</span>}
+              <span aria-hidden>{ICON[a.estado] === "🔍" ? a.h.icone : ICON[a.estado]}</span>{a.estado === "porta" && <span aria-hidden>{LOCATIONS[a.ref as LocationId].curto}</span>}
             </button>
           );
         })}
       </div>
-      <div className="absolute right-2 top-2 flex flex-col gap-1.5">
+      <div ref={canto} className="absolute right-2 top-2 flex flex-col gap-1.5">
         <button type="button" className="g-btn sm ghost" onClick={() => p.onModo(p.modo === "mapa" ? "sala" : "mapa")} aria-pressed={p.modo === "mapa"}>{p.modo === "mapa" ? "🔍 Entrar na sala" : (nivel === 1 ? "🗺️ Ver a UPA toda" : nivel === 2 ? "🗺️ Ver a Secretaria toda" : "🗺️ Ver o mapa todo")}</button>
         <div className="flex gap-1.5"><button type="button" className="g-btn sm ghost" onClick={() => rot(-0.4)} aria-label="Girar para a esquerda">↺</button><button type="button" className="g-btn sm ghost" onClick={() => rot(0.4)} aria-label="Girar para a direita">↻</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(0.85)} aria-label="Aproximar">＋</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(1.18)} aria-label="Afastar">－</button></div>
       </div>
-      <p className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}</p>
+      <p ref={legenda} className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}</p>
     </div>
   );
 }

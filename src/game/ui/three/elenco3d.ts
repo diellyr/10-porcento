@@ -26,7 +26,9 @@ const cache = new Map<string, Promise<ModeloElenco>>();
 
 // ── fila de download: poucos por vez, primeiro quem está na sala que o jogador vê
 interface Pedido { url: string; prio: () => number; ok: (g: { scene: THREE.Group; animations: THREE.AnimationClip[] }) => void; erro: (e: unknown) => void }
-const fila: Pedido[] = []; let ativos = 0; const SIMULTANEOS = 4;
+const fila: Pedido[] = []; let ativos = 0, marcado = false; const SIMULTANEOS = 4;
+/** Só escolhe depois que a sala inteira fez os pedidos: senão os primeiros da lista passariam na frente de quem importa. */
+function agendar() { if (marcado) return; marcado = true; queueMicrotask(() => { marcado = false; girar(); }); }
 function girar() {
   while (ativos < SIMULTANEOS && fila.length) {
     let k = 0; for (let i = 1; i < fila.length; i++) if (fila[i]!.prio() < fila[k]!.prio()) k = i;
@@ -46,7 +48,7 @@ export function carregarElenco(id: string, versao: "sala" | "busto", prio: () =>
           m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, ficha.alt / 2, 0), ficha.alt * 0.8);   // vale para qualquer pose: dispensa recalcular
         });
         ok({ cena: g.scene, clipes: g.animations, ficha });
-      } }); girar();
+      } }); agendar();
     });
     p.catch(() => cache.delete(chave)); cache.set(chave, p);
   }

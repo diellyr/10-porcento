@@ -46,16 +46,28 @@ export function buildLocation(spec: LocSpec, slot: number, nivel: number, nomes:
 }
 
 /** Âncora 3D (coordenadas locais da sala) de cada ponto interativo gerado. */
+/**
+ * Onde fica cada pessoa com fala na sala 3D, por tema (x, z), na ordem em que o local as declara: lugares livres de
+ * móveis e em que ninguém tapa o rosto de ninguém na câmera padrão. Conferido em tests/unit/salas.test.ts.
+ */
+const LUGARES: Record<Tema, ReadonlyArray<readonly [number, number]>> = {
+  gabinete: [[0.4, 1.6], [-2.6, 0.8], [-1.0, 2.5], [1.6, 2.7]],
+  dados: [[0.2, 1.7], [2.9, 0.3], [-2.5, 0.4], [1.4, 2.6]],
+  plenario: [[2.4, 0.1], [-2.4, 0.1], [0, -1.05], [-0.1, 1.6]],
+  hospital: [[-0.6, 0.4], [1.4, 0.8], [-2.6, 0.5], [1.65, -0.9]],
+  obra: [[-0.9, 1.1], [1.2, 1.4], [2.9, 1.7], [-1.9, -0.6]],
+  reuniao: [[-3.5, 0.3], [0.6, 2.4], [-1.6, 2.5], [2.6, 2.3]],
+};
+
 export function buildAnchors(spec: LocSpec, slot: number): Record<string, [number, number, number]> {
   const out: Record<string, [number, number, number]> = {};
   const lx = (x2d: number) => ((x2d - 600) / 600) * 3.6;
-  const px = [[520], [320, 720], [200, 520, 840], [140, 400, 660, 920]][Math.max(0, Math.min(3, spec.pessoas.length - 1))]!;
-  spec.pessoas.forEach((p, i) => { out[hotspotId(spec.id, p.id)] = [lx(px[i]! + 85), 0, i % 2 ? 1.2 : 1.9]; });
+  const lugar = LUGARES[spec.tema]; spec.pessoas.forEach((p, i) => { const [x, z] = lugar[i % lugar.length]!; out[hotspotId(spec.id, p.id)] = [x, 0, z]; });
   const parede = spec.itens.filter((x) => x.onde === "parede"), mesa = spec.itens.filter((x) => x.onde === "mesa");
   spread(parede.length, 160, 900).forEach((x, i) => { out[hotspotId(spec.id, parede[i]!.id)] = [lx(x + 100), 2.0, -3.2]; });
   spread(mesa.length, -1.4, 2.2).forEach((x, i) => { out[hotspotId(spec.id, mesa[i]!.id)] = [x, 1.4, -0.4]; });
   if (spec.mesa) out[hotspotId(spec.id, "mesa")] = [0.4, 1.4, -0.6];
-  const z = SLOTS[slot]!.door === "S" ? 3.2 : -3.2;
-  spread(spec.portas.length, -2.4, 2.4).forEach((x, i) => { out[hotspotId(spec.id, `d-${spec.portas[i]}`)] = [x, 1.9, z]; });
+  const sul = SLOTS[slot]!.door === "S";   // porta na parede baixa da frente: a placa fica no rodapé, para não cobrir quem está na sala
+  spread(spec.portas.length, -2.4, 2.4).forEach((x, i) => { out[hotspotId(spec.id, `d-${spec.portas[i]}`)] = [x, sul ? 0.5 : 1.9, sul ? 3.2 : -3.2]; });
   return out;
 }
