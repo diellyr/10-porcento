@@ -197,7 +197,7 @@ def construir(nome, tmp, com_anim=True):
         partes.append(H.malha(f"Cifrao_{N}", B(va), fc, None, None, [mc], pesos=np.repeat(so_cab, len(va), 0), ossos=OS, morfos={"cifrao": B(vb)}))
     # ── dentes, língua, sobrancelhas e cabelo
     for (rot, arq, tex, lado, rug, alfa, tinta) in (("Dentes", SYS / "teeth/teeth_base/teeth_base.mhclo", SYS / "teeth/teeth_base/teeth.png", 512, 0.18, False, None),
-                                                    ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.35, False, (0.62, 0.22, 0.22)),
+                                                    ("Lingua", SYS / "tongue/tongue01/tongue01.mhclo", None, 0, 0.42, False, (0.52, 0.15, 0.17)),
                                                     ("Sobrancelhas", SYS / f"eyebrows/{cfg['sobrancelha']}/{cfg['sobrancelha']}.mhclo", "auto", 512, 0.6, True, cfg.get("sobrancelha_cor", cfg["cabelo_cor"])),
                                                     *([("Cabelo", SYS / f"hair/{cfg['cabelo']}/{cfg['cabelo']}.mhclo", "auto", 1024, 0.40, True, cfg["cabelo_cor"])] if cfg.get("cabelo") else []),
                                                     *([("Barba", BARBAS / f"{cfg['barba']}/{cfg['barba']}.mhclo", cfg["barba_tex"], 1024, 0.62, True, cfg.get("barba_cor", cfg["cabelo_cor"]))] if cfg.get("barba") else [])):
@@ -246,6 +246,9 @@ def construir(nome, tmp, com_anim=True):
                 h = [bv.ray_cast(Vector((a[0], a[1], a[2] + 3)), Vector((0, 0, -1)))[0] for a in t]; pen = np.array([(k.z + 0.03 * e_ - a[2]) if k is not None else -9.0 for k, a in zip(h, t)])
                 t[:, 2] += w @ np.where(dx < 0.10 * L, pen[None], -9.0).max(1); r[ld] = t
             mf["sobrancelha_raiva"] = r
+        if rot == "Lingua":                                                # a língua desce com o queixo e fica atrás dos dentes de baixo
+            for k in mf:
+                d = EX[k][LABIO] - p[LABIO]; mf[k] = v + [0, d[1] - (0.05 * k_ * car["cabeca"] if k == "boca_aberta" else 0), min(d[2], 0)]
         if rot == "Dentes":                                                # a arcada de baixo acompanha o lábio de baixo em toda expressão: nunca sobe na frente da boca
             ilha = np.asarray(T.cartas(pe.f)); baixo = np.zeros(len(v), bool); mordida = lambda q: 6.614 + (1.44 - q[..., 2]) * 0.26   # o plano de mordida sobe para o fundo
             for n in range(ilha.max() + 1):                                # cada dente vai inteiro para uma arcada; a gengiva é uma peça só e se divide no plano

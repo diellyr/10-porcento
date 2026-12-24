@@ -4,7 +4,7 @@ A pele é pintada com a posição 3D de cada ponto do rosto (na malha neutra), e
 nariz, orelha ou barba por fazer serve para qualquer personagem.
 """
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
 
@@ -111,6 +111,16 @@ def pele(arq, C, cfg, cabelo=None):
     Q = np.concatenate([S, P[..., 1:]], -1)                        # simétrico
     for (c, r, cor, f) in cfg.get("tintas", []):
         a = (mancha(Q, c, r) * f)[..., None]; reg[:] = reg * (1 - a) + reg * hexrgb(cor) * 1.6 * a
+    # fundo da boca escuro: de longe, a boca aberta lê como boca (faces que olham para dentro da cavidade)
+    c0 = np.array([0, 6.66, 1.25]); na_boca = []
+    for i in cab:
+        f = C.f[i]; m = C.v[f].mean(0)
+        if abs(m[0]) < 0.45 and 6.2 < m[1] < 6.99 and m[2] < (1.55 if m[1] < 6.88 else 1.42) and np.cross(C.v[f[1]] - C.v[f[0]], C.v[f[2]] - C.v[f[0]]) @ (c0 - m) > 0:
+            na_boca.append(i)
+    masc = Image.new("L", (L, L), 0); D = ImageDraw.Draw(masc)      # pinta só essas faces: o contorno delas na textura envolve a bochecha
+    for i in na_boca:
+        D.polygon([(float(C.vt[k][0]) * L, (1 - float(C.vt[k][1])) * L) for k in C.ft[i]], fill=int(255 * np.clip((1.53 - C.v[C.f[i]][:, 2].mean()) / 0.14, 0, 1)))
+    a = gaussian_filter(np.asarray(masc, np.float32) / 255, 2)[..., None] * 0.94; t[:] = t * (1 - a) + hexrgb("#2c0b0e") * a
     if cabelo is not None:                                         # couro cabeludo da cor do cabelo: as falhas entre mechas somem
         from scipy.ndimage import distance_transform_edt
         from scipy.spatial import cKDTree
