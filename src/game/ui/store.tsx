@@ -5,8 +5,8 @@ import { apply, migrarEstado } from "../engine/rules";
 import type { Action, GameState } from "../engine/types";
 import { registrarMarco } from "./marcos";
 
-export interface Settings extends AudioSettings { reduzirMovimento: boolean; qualidade3d: "auto" | "alta" | "media" | "baixa" | "2d"; altoContraste: boolean; textoGrande: boolean }
-export const SETTINGS_DEFAULTS: Settings = { ...AUDIO_DEFAULTS, reduzirMovimento: false, qualidade3d: "auto", altoContraste: false, textoGrande: false };
+export interface Settings extends AudioSettings { reduzirMovimento: boolean; qualidade3d: "auto" | "alta" | "media" | "baixa" | "2d"; altoContraste: boolean; textoGrande: boolean; /** regra opcional: má administração impede passar de fase (desligada por padrão) */ exigirBoaGestao: boolean }
+export const SETTINGS_DEFAULTS: Settings = { ...AUDIO_DEFAULTS, reduzirMovimento: false, qualidade3d: "auto", altoContraste: false, textoGrande: false, exigirBoaGestao: false };
 
 export interface SessionInfo { logado: boolean; email: string | null; nome: string | null; avatar: string | null; supabase: boolean; tts: boolean }
 export interface SaveMeta { id: string; nome: string; unidade: string; caso: number; fase: string; final: string | null; atualizadoEm: string; origem: "local" | "conta" }

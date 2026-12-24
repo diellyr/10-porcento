@@ -19,6 +19,7 @@
 - Pontuação de Poder: pesos do documento (30/20/15/15/10/5/5). Índice de Trambicagem = Σ desviado ÷ Σ base elegível (todas as decisões com base), teto 10%.
 - Índice de legado: 35% qualidade e acesso · 25% gestão de recursos · 20% confiança · 20% conhecimento aplicado.
 - Final "reconhecimento": sem desvio deliberado, legado ≥ 60, qualidade ≥ 60, acesso ≥ 55, confiança ≥ 50, 10 decisões. Caso contrário "gestão insuficiente" (não é prisão). Qualquer desvio deliberado → "responsabilização" (a reparação muda o epílogo, não o final).
+- **Passar de fase** (0.14.0): por padrão, qualquer fase terminada libera a próxima, mesmo com má administração; a história chama isso de "queda para cima" e o histórico (desvios, decisões, finais) vai junto. Em Configurações → Regras do jogo dá para ligar "Exigir boa administração para passar de fase": aí só passa quem cumpre os critérios de promoção ou sobe pelas conexões, como até a 0.13.0. A escolha fica no aparelho, junto das outras configurações; ligada, a ação `promote` leva `exigirCriterios: true` e o motor (também no servidor) recusa quem não cumpre.
 - Simulação automatizada (120 partidas aleatórias + estratégias): competente sem erros ≈ 100% reconhecimento; 1 erro ≈ 90%; 2 erros ≈ 80%; 3 erros ≈ 22%; só escolhas cômodas → gestão insuficiente; qualquer desvio → responsabilização.
 - Caixa sem fundos: a despesa vira **obrigação** (restos a pagar) e reduz a sustentabilidade fiscal — não "cria dinheiro".
 

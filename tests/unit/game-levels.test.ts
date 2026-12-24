@@ -9,6 +9,7 @@ import { LOCATIONS } from "@/game/content/locations";
 import { NIVEIS } from "@/game/content/niveis";
 import { fictionalScenario, levelScenario } from "@/game/content/scenario";
 import type { ConvNode } from "@/game/content/types";
+import { viaPromocao } from "@/game/engine/endings";
 import { apply, migrarEstado, optionLock } from "@/game/engine/rules";
 import type { Action, GameState } from "@/game/engine/types";
 
@@ -149,6 +150,24 @@ describe("níveis 3–7 — infraestrutura", () => {
     for (let n = 1; n <= 7; n++) expect(LEVELS[n], String(n)).toBeTruthy();
     for (let n = 2; n <= 7; n++) expect(LEVELS[n]!.primeiro).toBe(LEVELS[n - 1]!.ultimo + 1);
     for (const n of [3, 4, 5, 6, 7]) expect(LEVELS[n]!.locais).toHaveLength(5);
+  });
+});
+
+describe("má administração não barra a carreira (regra padrão)", () => {
+  const comodo: Pick = (d, s) => { const op = DECISION_BY_ID[d]!.opcoes.filter((x) => !optionLock(s, x)); return { optionId: (op.find((x) => x.kind === "comodo") ?? op.find((x) => x.kind === "fraco") ?? op.find((x) => x.kind !== "desvio")!).id }; };
+  it.each([["escolhas cômodas", comodo, ["gestao-insuficiente"]], ["desvio em tudo", desvia, ["imperador"]]] as const)("%s em todas as fases: chega à última e termina a história", (_, escolha, finais) => {
+    let s = run(null, { type: "start", playerName: "Ruim", avatar: "av1", scenario, seed: 7, gameId: "gl-ruim" });
+    ["q1", "q2", "q3"].forEach((q, i) => { s = run(s, { type: "quiz.answer", questionId: q, optionId: ["analisar", "dados", "provar"][i]! }); });
+    for (let n = 1; n <= 7; n++) {
+      s = playLevel(s, escolha, n);
+      expect(s.phase, `fase ${n}`).toBe("encerrada");
+      if (n === 7) break;
+      expect(viaPromocao(s.ending!), `fase ${n}`).not.toBe("merito");
+      s = run(s, { type: "promote" });
+      expect(s.nivel).toBe(n + 1);
+    }
+    expect(s.historico.map((h) => h.nivel)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(finais).toContain(s.ending!.id);
   });
 });
 

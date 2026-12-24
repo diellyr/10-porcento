@@ -255,20 +255,22 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const Slider = ({ k, label }: { k: "voz" | "musica" | "efeitos"; label: string }) => (
     <label className="block text-sm font-bold">{label}: {Math.round(c[k] * 100)}%<input type="range" min={0} max={1} step={0.05} value={c[k]} onChange={(e) => setSettings({ [k]: Number(e.target.value) })} className="mt-1 w-full accent-[color:var(--g-blue)]" /></label>
   );
-  const Toggle = ({ k, label, desc }: { k: "mudo" | "reduzirMovimento" | "altoContraste" | "textoGrande"; label: string; desc?: string }) => (
-    <label className="flex items-start gap-3 rounded-2xl border-2 border-[color:var(--g-line)] bg-white p-3"><input type="checkbox" checked={c[k]} onChange={(e) => setSettings({ [k]: e.target.checked })} className="mt-1 size-6 accent-[color:var(--g-blue)]" /><span><b>{label}</b>{desc && <span className="block text-sm text-[color:var(--g-ink3)]">{desc}</span>}</span></label>
+  const Toggle = ({ k, label, desc }: { k: "mudo" | "reduzirMovimento" | "altoContraste" | "textoGrande" | "exigirBoaGestao"; label: string; desc?: string }) => (
+    <label className="flex items-start gap-3 rounded-2xl border-2 border-[color:var(--g-line)] bg-white p-3"><input type="checkbox" checked={c[k]} onChange={(e) => setSettings({ [k]: e.target.checked })} className="mt-1 size-6 shrink-0 accent-[color:var(--g-blue)]" /><span><b>{label}</b>{desc && <span className="block text-sm text-[color:var(--g-ink3)]">{desc}</span>}</span></label>
   );
   return (
     <Modal title="Configurações" onClose={onClose} wide footer={<button className="g-btn orange" onClick={onClose}>Pronto</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="grid gap-3"><h3 className="text-lg font-bold">🔊 Áudio</h3>
+        <section className="grid content-start gap-3"><h3 className="text-lg font-bold">🔊 Áudio</h3>
           <Toggle k="mudo" label="Desligar todo o áudio" desc="Voz, música e efeitos. O jogo funciona igual, com legendas." />
           <Slider k="voz" label="Volume das vozes" /><Slider k="musica" label="Volume da música" /><Slider k="efeitos" label="Volume dos efeitos" />
           <button type="button" className="g-btn sm ghost" onClick={() => { audio.unlock(); audio.sfx("confirm"); void audio.speak({ id: "teste", texto: "Teste de voz: a Upa recebeu cento e trinta mil reais para o estoque.", voz: CHARACTERS.joana.voz, personagem: "joana" }).then((h) => setQ(h.fonte === "nenhuma" ? "Sem voz disponível neste navegador: o jogo segue com legendas." : h.provisoria ? "Tocando a voz provisória do navegador. A voz natural final depende de arquivos gravados ou do serviço de voz." : "Tocando voz natural.")); }}>▶ Testar voz</button>
           {q && <p role="status" className="text-sm font-semibold">{q}</p>}
           <p className="text-xs text-[color:var(--g-ink3)]">Serviço de voz neural: {session.tts ? "ativo neste servidor" : "não configurado (pendente) — usando a voz do navegador como provisória"}.</p>
         </section>
-        <section className="grid content-start gap-3"><h3 className="text-lg font-bold">📲 Aplicativo</h3>
+        <section className="grid content-start gap-3"><h3 className="text-lg font-bold">⚖️ Regras do jogo</h3>
+          <Toggle k="exigirBoaGestao" label="Exigir boa administração para passar de fase" desc={c.exigirBoaGestao ? "Ligado: só passa quem cumpre os critérios de promoção ou sobe pelas conexões." : "Desligado: você passa de fase com qualquer resultado. Ligue para valer só com boa administração."} />
+          <h3 className="text-lg font-bold">📲 Aplicativo</h3>
           <div><InstallShortcut className="g-btn sm" label="📲 Criar atalho na tela inicial" /></div>
           <h3 className="text-lg font-bold">🎮 Imagem e acessibilidade</h3>
           <Toggle k="reduzirMovimento" label="Reduzir movimento" desc="Desliga paralaxe, flutuações e animações longas. Cenas 3D ficam estáticas." />

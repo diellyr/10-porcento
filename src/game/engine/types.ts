@@ -234,7 +234,7 @@ export type Action =
   | { type: "advance" }
   | { type: "repair"; valor: number }
   | { type: "favorite"; entryId: string }
-  | { type: "promote" }
+  | { type: "promote"; /** ligado nas configurações: só passa de fase quem cumpre os critérios (ou sobe pelas conexões) */ exigirCriterios?: boolean }
   /** joga de novo a fase que acabou de terminar (volta ao início dela; fases anteriores e histórico ficam) */
   | { type: "replay" }
   | { type: "abandon" };

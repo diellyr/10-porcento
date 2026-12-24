@@ -5,6 +5,7 @@ import { CASE_BY_NUM, DECISION_BY_ID } from "../content/cases";
 import { levelOf } from "../content/levels";
 import { CONV_BY_ID } from "../content/conversations";
 import { LOCATIONS } from "../content/locations";
+import { viaPromocao } from "../engine/endings";
 import { makeCtx, txt } from "../engine/rules";
 import { worldView } from "../engine/scoring";
 import type { CharId, Consequence, GameState, LocationId, PenGesture } from "../engine/types";
@@ -112,7 +113,7 @@ export function Play({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1320px] flex-col gap-2 p-2 sm:p-3" data-estado-jogo={s.version}>
-      {transicao !== null && <TransicaoNivel nivel={transicao} viaRede={!!s.historico[s.historico.length - 1]?.ending.promocao?.viaRede && !s.historico[s.historico.length - 1]?.ending.promocao?.elegivel} reduzir={settings.reduzirMovimento} onFim={fimTransicao} />}
+      {transicao !== null && <TransicaoNivel nivel={transicao} via={s.historico.length ? viaPromocao(s.historico[s.historico.length - 1]!.ending) : "merito"} reduzir={settings.reduzirMovimento} onFim={fimTransicao} />}
       <Hud s={s} onOpenDados={() => setOv({ t: "panel", p: "dados" })} onOpenConta={() => setOv({ t: "panel", p: "conta" })} />
       <section className="g-card overflow-hidden" aria-label={`Local: ${LOCATIONS[s.location].nome}`}>
         <header className="flex flex-wrap items-center gap-2 border-b-2 border-[color:var(--g-line)] bg-[#fff6e3] px-3 py-2">

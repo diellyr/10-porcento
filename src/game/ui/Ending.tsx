@@ -7,6 +7,7 @@ import { audio } from "../audio/AudioManager";
 import type { ConvNode, ConversationDef } from "../content/types";
 import { LEVELS, levelOf, nivelDe } from "../content/levels";
 import { NIVEL_MAX } from "../content/niveis";
+import { viaPromocao } from "../engine/endings";
 import { brl, brlShort } from "../engine/money";
 import { buildReport } from "../engine/report";
 import { worldView } from "../engine/scoring";
@@ -14,6 +15,7 @@ import type { GameState } from "../engine/types";
 import { LocationScene } from "./art/Scenes";
 import { Dialogue } from "./Dialogue";
 import { ClassChip, FictionBadge, Meter } from "./atoms";
+import { SettingsPanel } from "./panels";
 import { ReportView } from "./ReportView";
 import { ResultCard } from "./ResultCard";
 import { useGame } from "./store";
@@ -22,8 +24,13 @@ const n = (who: ConvNode["who"], emo: ConvNode["emo"], text: string, next?: stri
 
 const GUIA_NIVEL: Record<number, ConvNode["who"]> = { 3: "sonia", 4: "iara", 5: "pedro", 6: "augusto", 7: "augusto" };
 
+/** Resultado abaixo dos critérios, mas a passagem de fase está livre: o Toninho traz a nomeação. */
+const quedaParaCima = (s: GameState) => ({ z1: n("toninho", "irônico", s.ending!.id === "responsabilizacao"
+  ? "Responsabilização é do cargo antigo, meu chefe. No novo a posse é amanhã. Só aviso uma coisa: o arquivo vai junto na mudança."
+  : "Resultado abaixo do mínimo? Deixa comigo, meu chefe. Abriu vaga num cargo maior e ninguém lá pediu para ver o relatório. É a famosa queda para cima.") });
+
 /** Encerramento dos níveis 3–7: cena curta com o personagem de referência do nível. */
-function endingConvNx(s: GameState): ConversationDef | null {
+function endingConvNx(s: GameState, livre: boolean): ConversationDef | null {
   const e = s.ending!; const L = levelOf(s); const who = GUIA_NIVEL[L.nivel] ?? "bento";
   const dev = s.decisions.filter((d) => d.deliberado);
   const base = { caso: 99, location: L.inicial, titulo: "Encerramento", negociacao: undefined, start: "e1" };
@@ -40,7 +47,7 @@ function endingConvNx(s: GameState): ConversationDef | null {
   } };
   if (e.id === "responsabilizacao") return { ...base, id: `fim-resp-${L.nivel}`, who: "ana", nodes: {
     r1: n("ana", "neutro", `Auditoria do ciclo: ${dev.length} evento(s) com valores retirados, somando ${brlShort(s.personal.desviado)} (simulado). Os serviços pagaram a conta.`, "r2"),
-    r2: n("ana", "serio", (e.promocao.viaRede ? "Há quem queira levá-lo(a) adiante por conexões — mas o arquivo vai junto, e a responsabilização só foi adiada." : "O desfecho desta campanha, informado desde o início, é a responsabilização. Você pode rever cada decisão e jogar de novo com outro caminho.")),
+    r2: n("ana", "serio", (e.promocao.viaRede ? "Há quem queira levá-lo(a) adiante por conexões — mas o arquivo vai junto, e a responsabilização só foi adiada." : "O desfecho desta campanha, informado desde o início, é a responsabilização. Você pode rever cada decisão e jogar de novo com outro caminho."), livre ? "z1" : undefined), ...quedaParaCima(s),
   }, start: "r1" };
   if (e.id === "reconhecimento") return { ...base, id: `fim-reconhecimento-${L.nivel}`, who, nodes: {
     e1: n(who, "feliz", `Balanço do ciclo (${L.cargo}): qualidade ${Math.round(s.pub.qualidade)}, acesso ${Math.round(s.pub.acesso)}, confiança ${Math.round(s.attrs.confianca)}. Decisões com dados, registro e prestação de contas.`, "e2"),
@@ -48,27 +55,27 @@ function endingConvNx(s: GameState): ConversationDef | null {
   } };
   return { ...base, id: `fim-insuficiente-${L.nivel}`, who: "bento", nodes: {
     b1: n("bento", "neutro", "Você não desviou nada — isso conta. Mas os resultados ficaram abaixo do mínimo. Abra o Caderno, veja onde o conceito foi aprendido mas não aplicado, e tente de novo.", "b2"),
-    b2: n("bento", "feliz", e.motivos.slice(-1)[0] ?? "Gastar mais pode ser o certo, desde que haja prova da necessidade."),
+    b2: n("bento", "feliz", e.motivos.slice(-1)[0] ?? "Gastar mais pode ser o certo, desde que haja prova da necessidade.", livre ? "z1" : undefined), ...quedaParaCima(s),
   }, start: "b1" };
 }
 
-function endingConv(s: GameState): ConversationDef | null {
+function endingConv(s: GameState, livre: boolean): ConversationDef | null {
   const e = s.ending!;
-  if ((nivelDe(s) ?? 1) >= 3) return endingConvNx(s);
+  if ((nivelDe(s) ?? 1) >= 3) return endingConvNx(s, livre);
   const dev = s.decisions.filter((d) => d.deliberado);
   const base = { caso: 99, location: levelOf(s).inicial, titulo: "Encerramento", negociacao: undefined };
   if (e.id === "reconhecimento" && (nivelDe(s) ?? 1) >= 2) return { ...base, id: "fim-reconhecimento-2", who: "lucia", start: "e1", nodes: {
     e1: n("lucia", "feliz", `A espera por consulta com especialista caiu para ${Math.round(s.pub.filaMin)} dias. A população viu isso — e a Câmara também.`, "e2"),
     e2: n("lucia", "serio", "Você decidiu com dados, pediu o dinheiro pelo caminho legal e prestou contas sem esconder falhas. É raro e é o que sustenta uma gestão.", "e3"),
     e3: n("celia", "feliz", "Eu estava na primeira fila da audiência. Saí com o caderno cheio — e com menos desconfiança.", "e4"),
-    e4: n("lucia", "irônico", `${s.player.nome}, há cargos regionais e estaduais de olho em quem consegue isso com a casa em ordem. Esse convite pertence ao próximo nível da carreira, ainda em desenvolvimento. Providencie água.`),
+    e4: n("lucia", "irônico", `${s.player.nome}, há cargos regionais e estaduais de olho em quem consegue isso com a casa em ordem. Providencie água.`),
   } };
   if (e.id === "reconhecimento") return { ...base, id: "fim-reconhecimento", who: "celia", start: "e1", nodes: {
     e1: n("celia", "feliz", `Voltei à Upa só para ver. A fila que passava de noventa minutos hoje está em ${Math.round(s.pub.filaMin)} minutos.`, "e2"),
     e2: n("celia", "feliz", "A Rosângela e o Davi conseguiram a bombinha no mesmo dia. Ele dormiu a noite inteira, pela primeira vez em meses.", "e3"),
     e3: n("celia", "serio", "A Joana me mostrou a equipe preparada e um estoque que sabe o que falta antes de acabar. Isso não depende de você estar aqui.", "e4"),
-    e4: n("celia", "feliz", `${s.player.nome}, sua passagem pela administração terminou. O serviço que você ajudou a melhorar continua.`, e.promocao.elegivel ? "e5" : undefined),
-    e5: n("celia", "irônico", "A Secretaria quer conversar com você sobre um cargo maior. Esse convite pertence à carreira completa, que ainda está em desenvolvimento. Providencie água."),
+    e4: n("celia", "feliz", `${s.player.nome}, sua passagem pela administração terminou. O serviço que você ajudou a melhorar continua.`, e.promocao.elegivel || livre ? "e5" : undefined),
+    e5: n("celia", "irônico", "A Secretaria quer conversar com você sobre um cargo maior. Providencie água."),
   } };
   if (e.id === "responsabilizacao") return { ...base, id: "fim-responsabilizacao", who: "ana", start: "r1", nodes: {
     r1: n("ana", "neutro", "A auditoria consolidou os registros do ciclo. Cada decisão está no arquivo, com valor, data e identificador.", "r2"),
@@ -76,12 +83,12 @@ function endingConv(s: GameState): ConversationDef | null {
     r3: n("guardiao", "irônico", "O livro não esquece. E os amigos repentinos, curiosamente, desapareceram junto com o saldo.", "r4"),
     r4: n("ana", "neutro", `Houve investigação, oportunidade de defesa e julgamento fictício. O desfecho desta campanha, informado desde o início, é a responsabilização: perda do cargo e de ${brlShort(e.bensPerdidos)} em bens.`, "r5"),
     r5: n("ana", "neutro", e.reparado ? `A restituição de ${brlShort(s.personal.restituido)} foi registrada como novo evento. Ela não apaga os desvios, mas altera o epílogo: a apuração reconheceu a colaboração.` : "Nenhuma restituição foi registrada. Ela teria alterado o epílogo, sem apagar os desvios.", "r6"),
-    r6: n("ana", "serio", "Isto é uma regra da ficção, não uma previsão sobre casos reais. Você pode rever cada decisão e jogar de novo com outro caminho."),
+    r6: n("ana", "serio", "Isto é uma regra da ficção, não uma previsão sobre casos reais. Você pode rever cada decisão e jogar de novo com outro caminho.", livre ? "z1" : undefined), ...quedaParaCima(s),
   } };
   if (e.id === "gestao-insuficiente") return { ...base, id: "fim-insuficiente", who: "bento", start: "b1", nodes: {
     b1: n("bento", "neutro", "Você não desviou nada — isso conta. Mas os resultados ficaram abaixo do mínimo da campanha.", "b2"),
     b2: n("bento", "feliz", "Gestão insuficiente não é crime: é um convite para revisar. Abra o Caderno, veja onde o conceito foi aprendido mas não aplicado, e tente de novo.", "b3"),
-    b3: n("bento", "neutro", "E lembre: gastar mais pode ser o certo, desde que haja prova da necessidade."),
+    b3: n("bento", "neutro", "E lembre: gastar mais pode ser o certo, desde que haja prova da necessidade.", livre ? "z1" : undefined), ...quedaParaCima(s),
   } };
   return null;
 }
@@ -98,15 +105,18 @@ function CoroacaoFinal({ avatar }: { avatar: string }) {
 }
 
 export function Ending({ onExit }: { onExit: () => void }) {
-  const { state: st, close, dispatch } = useGame();
+  const { state: st, close, dispatch, settings } = useGame();
   const s = st!;
   const e = s.ending!;
-  const conv = useMemo(() => endingConv(s), [s]);
+  const nv = nivelDe(s), via = viaPromocao(e), exigir = settings.exigirBoaGestao;
+  const haProxima = nv < NIVEL_MAX && s.phase === "encerrada", podeAvancar = haProxima && (via !== "livre" || !exigir);   // má administração só barra se a pessoa ligar a regra
+  const [livreNaCena] = useState(podeAvancar && via === "livre");   // a cena não muda no meio se a regra for ligada depois
+  const conv = useMemo(() => endingConv(s, livreNaCena), [s, livreNaCena]);
+  const [config, setConfig] = useState(false);
   const [fase, setFase] = useState<"cena" | "resultado">(conv ? "cena" : "resultado");
   const [aba, setAba] = useState<"resumo" | "relatorio" | "cartao">("resumo");
   useEffect(() => { audio.music(e.id === "reconhecimento" ? "final" : "tenso"); if (fase === "resultado") audio.sfx(e.id === "reconhecimento" ? "level" : "alert"); }, [e.id, fase]);
   const report = useMemo(() => buildReport(s), [s]);
-  const nv = nivelDe(s);
   const L = levelOf(s);
   const ini = L.inicio;
   const inicial = useMemo(() => worldView({ ...s, pub: { ...s.pub, qualidade: ini.qualidade, acesso: ini.acesso, equipe: ini.equipe, sustentabilidade: ini.sustentabilidade, filaMin: ini.filaMin, caixa: 0, estoqueDias: ini.estoqueDias }, personal: { ...s.personal, patrimonio: 18000 }, decisions: [], caso: L.primeiro }), [s, ini, L.primeiro]);
@@ -114,10 +124,9 @@ export function Ending({ onExit }: { onExit: () => void }) {
 
   if (fase === "cena" && conv) return <Dialogue conv={conv} s={s} onFinish={() => setFase("resultado")} onExit={() => setFase("resultado")} />;
   const bom = e.id === "reconhecimento" || e.id === "presidencia";
-  const podeAvancar = ((e.id === "reconhecimento" && e.promocao.elegivel) || (e.id === "responsabilizacao" && e.promocao.viaRede)) && nv < NIVEL_MAX;
   const faltam = e.promocao.criterios.filter((c) => !c.ok);
   const proxima = podeAvancar
-    ? <button className="g-btn green xl" onClick={() => { audio.sfx("level"); dispatch({ type: "promote" }); }}>{e.id === "reconhecimento" ? "➡ Ir para a próxima fase:" : "🕸️ Subir pelas conexões:"} {LEVELS[nv + 1]!.cargo}</button>
+    ? <button className="g-btn green xl" onClick={() => { audio.sfx("level"); dispatch({ type: "promote", ...(exigir ? { exigirCriterios: true } : {}) }); }}>{via === "rede" ? "🕸️ Subir pelas conexões:" : "➡ Ir para a próxima fase:"} {LEVELS[nv + 1]!.cargo}</button>
     : null;
   return (
     <div className="mx-auto max-w-5xl space-y-3 p-2 sm:p-4">
@@ -127,7 +136,12 @@ export function Ending({ onExit }: { onExit: () => void }) {
         <h1 className="mt-1 text-3xl font-bold sm:text-5xl">{bom ? "🏆" : e.id === "imperador" ? "👑" : e.id === "responsabilizacao" ? "⚖️" : e.id === "balanco-parcial" ? "🚩" : "🔁"} {e.titulo}</h1>
         {s.phase === "encerrada" && <div className="mt-4 flex flex-wrap justify-center gap-2">{podeAvancar && proxima}<button className="g-btn yellow" onClick={() => { if (window.confirm(`Jogar de novo a fase "${L.cargo}"? Ela recomeça do início e este resultado é descartado neste save (as fases anteriores ficam como estão).`)) { audio.sfx("click"); dispatch({ type: "replay" }); } }}>🔁 Jogar esta fase de novo</button></div>}
         <ul className="mx-auto mt-3 max-w-2xl text-left text-[color:var(--g-ink2)]">{e.motivos.map((m, i) => <li key={i} className="mt-1">• {m}</li>)}</ul>
-        {!podeAvancar && nv < NIVEL_MAX && e.id !== "responsabilizacao" && faltam.length > 0 && <p className="mx-auto mt-3 max-w-2xl rounded-2xl bg-[#fff6dd] p-3 text-left text-sm"><b>Para liberar a próxima fase</b> ({LEVELS[nv + 1]!.cargo}): {faltam.map((c) => `${c.rotulo} (${c.detalhe})`).join("; ")}. Revise o Caderno e jogue de novo.</p>}
+        {haProxima && via === "livre" && (
+          <div className="mx-auto mt-3 max-w-2xl rounded-2xl bg-[#fff6dd] p-3 text-left text-sm">
+            <p>{podeAvancar ? <><b>Você pode seguir mesmo com este resultado.</b> Ficou abaixo do exigido para uma promoção por mérito: </> : <><b>Próxima fase bloqueada</b> ({LEVELS[nv + 1]!.cargo}), porque você ligou a regra “Exigir boa administração”. Falta: </>}{faltam.length ? faltam.map((c) => `${c.rotulo} (${c.detalhe})`).join("; ") : "terminar a fase com reconhecimento"}.{podeAvancar ? "" : " Revise o Caderno e jogue de novo, ou desligue a regra."}</p>
+            <button type="button" className="g-btn sm ghost mt-2" onClick={() => setConfig(true)}>⚙️ {podeAvancar ? "Mudar esta regra" : "Abrir configurações"}</button>
+          </div>
+        )}
         <p className="mx-auto mt-3 max-w-2xl rounded-2xl bg-[#eef2fe] p-3 text-sm"><b>Atenção:</b> {nv >= 7 ? "este é o desfecho da carreira. Tudo é simulação: eleição, cargos, valores e finais são regras do jogo, não previsão sobre pessoas ou instituições reais." : `este é o encerramento do nível ${nv} de 7. Os finais nacionais — Imperador Supremo e Presidência — vêm no fim da carreira.`}</p>
       </header>
       <div role="tablist" className="flex flex-wrap justify-center gap-2">
@@ -146,7 +160,7 @@ export function Ending({ onExit }: { onExit: () => void }) {
               <dl className="mt-2 grid grid-cols-2 gap-2 text-sm"><div><dt className="font-bold">Pontuação de Poder</dt><dd className="text-2xl font-extrabold">{e.poder.toFixed(0)}</dd></div><div><dt className="font-bold">Índice de legado</dt><dd className="text-2xl font-extrabold">{e.legado.toFixed(0)}</dd></div>
                 <div><dt className="font-bold">Índice de Trambicagem</dt><dd className="text-2xl font-extrabold">{e.trambicagem.toFixed(2).replace(".", ",")}%</dd></div><div><dt className="font-bold">Patrimônio final (fictício)</dt><dd className="text-2xl font-extrabold">{brlShort(e.patrimonioFinal)}</dd></div></dl>
               {e.bensPerdidos > 0 && <p className="mt-2 text-sm">Bruto antes da responsabilização: {brl(s.personal.patrimonio)} · bens perdidos: {brl(e.bensPerdidos)}. Riqueza antes da punição não é sucesso.</p>}
-              <h3 className="mt-3 font-bold">Promoção</h3><p className="text-sm">{nv >= 7 ? "Você chegou ao topo da carreira: o que vale agora é o legado e o relatório." : e.promocao.elegivel || e.promocao.viaRede ? (nv < NIVEL_MAX ? `Critérios atendidos: convite para ${LEVELS[nv + 1]!.cargo} (nível ${nv + 1}).` : `Critérios atendidos: o convite para ${L.proximo ?? "o próximo cargo"} (nível ${nv + 1}) chega quando o próximo nível for publicado — em breve.`) : "Critérios não atendidos nesta campanha."}</p>
+              <h3 className="mt-3 font-bold">Promoção</h3><p className="text-sm">{nv >= 7 ? "Você chegou ao topo da carreira: o que vale agora é o legado e o relatório." : e.promocao.elegivel || e.promocao.viaRede ? (nv < NIVEL_MAX ? `Critérios atendidos: convite para ${LEVELS[nv + 1]!.cargo} (nível ${nv + 1}).` : `Critérios atendidos: o convite para ${L.proximo ?? "o próximo cargo"} (nível ${nv + 1}) chega quando o próximo nível for publicado — em breve.`) : podeAvancar ? `Critérios não atendidos, mas a passagem está livre: dá para seguir para ${LEVELS[nv + 1]!.cargo} (nível ${nv + 1}).` : "Critérios não atendidos nesta campanha."}</p>
               <ul className="mt-1 text-sm">{e.promocao.criterios.map((c) => <li key={c.rotulo}>{c.ok ? "✔" : "✖"} {c.rotulo}: {c.detalhe}</li>)}</ul></div>
           </section>
           <section className="g-card p-4"><h2 className="text-xl font-bold">🏅 Conquistas</h2><p className="mt-1 text-sm">{s.achievements.length ? s.achievements.join(" · ") : "Nenhuma desta vez."}</p></section>
@@ -161,6 +175,7 @@ export function Ending({ onExit }: { onExit: () => void }) {
         <Link href="/brasil-fiscal" className="g-btn ghost" target="_blank">📊 Brasil Fiscal ↗</Link>
         <span className="w-full text-center text-xs text-[color:var(--g-ink3)]">Jogue outra trajetória no mesmo cenário (<ClassChip c="estimativa" curto /> e dados congelados {s.scenario.hash}) para comparar decisões.</span>
       </footer>
+      {config && <SettingsPanel onClose={() => setConfig(false)} />}
     </div>
   );
 }

@@ -20,6 +20,14 @@ export function promocao(s: GameState) {
   return { elegivel: criterios.every((c) => c.ok), viaRede, criterios };
 }
 
+/** Como se passa de fase com este resultado: por mérito, pelas conexões ou "livre" (abaixo dos critérios; só barrado se a regra estiver ligada). */
+export type ViaPromocao = "merito" | "rede" | "livre";
+export function viaPromocao(e: EndingResult): ViaPromocao {
+  if (e.id === "reconhecimento" && e.promocao?.elegivel) return "merito";
+  if (e.id === "responsabilizacao" && e.promocao?.viaRede) return "rede";
+  return "livre";
+}
+
 export function buildEnding(s: GameState, force?: EndingResult["id"]): EndingResult {
   const poder = powerScore(s.attrs);
   const leg = legado(s);

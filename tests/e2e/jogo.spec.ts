@@ -166,6 +166,28 @@ test("campanha com desvio confirmado termina em responsabilização e o relatór
   await expect(page.getByText(/6,5% = R\$/).first()).toBeVisible();
   await expect(page.getByText(/desvio de 6,5%/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /Desvios, alternativa de gestão e controles/ })).toBeVisible();
+  // por padrão, má administração não barra: a próxima fase está liberada, com o motivo escrito
+  const seguir = page.getByRole("button", { name: /Ir para a próxima fase/ });
+  await expect(seguir.first()).toBeVisible();
+  await expect(page.getByText("Você pode seguir mesmo com este resultado.")).toBeVisible();
+  // ligar a regra ali mesmo bloqueia; desligar libera de novo
+  const regra = page.getByLabel(/Exigir boa administração para passar de fase/);
+  await page.getByRole("button", { name: /Mudar esta regra/ }).click();
+  await expect(regra).not.toBeChecked();
+  await regra.check();
+  await page.getByRole("button", { name: "Pronto" }).click();
+  await expect(seguir).toHaveCount(0);
+  await expect(page.getByText(/Próxima fase bloqueada/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("meus10:config") ?? "{}").exigirBoaGestao)).toBe(true);
+  await page.getByRole("button", { name: /Abrir configurações/ }).click();
+  await regra.uncheck();
+  await page.getByRole("button", { name: "Pronto" }).click();
+  await seguir.first().click();
+  const transicao = page.getByRole("dialog", { name: /Nível 2: Secretário/ });
+  await expect(transicao).toBeVisible({ timeout: 20000 });
+  await expect(transicao.getByText("Caindo para cima")).toBeVisible();
+  await transicao.getByRole("button", { name: /Começar/ }).click();
+  await expect(page.getByText("Episódio 1 de 8").first()).toBeVisible({ timeout: 20000 });
 });
 
 test("cancelar a confirmação não registra decisão", async ({ page }) => {

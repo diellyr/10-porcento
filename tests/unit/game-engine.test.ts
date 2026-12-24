@@ -5,7 +5,9 @@ import { CONVERSATIONS } from "@/game/content/conversations";
 import { LOCATIONS } from "@/game/content/locations";
 import { LEVELS } from "@/game/content/levels";
 import { fictionalScenario } from "@/game/content/scenario";
+import { viaPromocao } from "@/game/engine/endings";
 import { apply, optionLock } from "@/game/engine/rules";
+import { ActionSchema } from "@/game/engine/schema";
 import { legado, powerScore, trambicagem } from "@/game/engine/scoring";
 import type { ConvNode } from "@/game/content/types";
 import { buildReport } from "@/game/engine/report";
@@ -290,10 +292,34 @@ describe("carreira — nível 2 (Secretário Municipal de Saúde)", () => {
     // sem estar encerrado, promover é recusado
     expect(apply(r.state, "p2", { type: "promote" }).ok).toBe(false);
   });
-  it("quem foi responsabilizado não é promovido", () => {
+  it("por padrão, má administração não impede passar de fase — e o histórico vai junto", () => {
     const l1 = play(byKind("desvio"));
     expect(l1.ending?.id).toBe("responsabilizacao");
-    expect(apply(l1, "p3", { type: "promote" }).ok).toBe(false);
+    expect(viaPromocao(l1.ending!)).toBe("livre");
+    const r = apply(l1, "p3", { type: "promote" }); if (!r.ok) throw new Error(r.error);
+    expect(r.state.nivel).toBe(2);
+    expect(r.state.historico[0]!.ending.id).toBe("responsabilizacao");
+    expect(r.state.personal.desviado).toBe(l1.personal.desviado);
+    expect(r.state.decisions).toHaveLength(l1.decisions.length);
+  });
+  it("gestão insuficiente, sem desvio, também passa por padrão", () => {
+    const l1 = play(byKind("comodo"));
+    expect(l1.ending?.id).toBe("gestao-insuficiente");
+    expect(apply(l1, "p3b", { type: "promote" }).ok).toBe(true);
+    expect(apply(l1, "p3c", { type: "promote", exigirCriterios: true }).ok).toBe(false);
+  });
+  it("com a regra ligada nas configurações, quem não cumpre os critérios não é promovido e quem cumpre passa", () => {
+    const ruim = play(byKind("desvio")), bom = play(best);
+    const r = apply(ruim, "p3d", { type: "promote", exigirCriterios: true });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/critérios/);
+    expect(viaPromocao(bom.ending!)).toBe("merito");
+    expect(apply(bom, "p3e", { type: "promote", exigirCriterios: true }).ok).toBe(true);
+  });
+  it("a API aceita a ação de promoção com e sem a regra, e recusa valor estranho", () => {
+    expect(ActionSchema.parse({ type: "promote" })).toEqual({ type: "promote" });
+    expect(ActionSchema.parse({ type: "promote", exigirCriterios: true })).toEqual({ type: "promote", exigirCriterios: true });
+    expect(ActionSchema.safeParse({ type: "promote", exigirCriterios: "sim" }).success).toBe(false);
   });
   it("trajetória competente chega ao reconhecimento no nível 2, sem desvio, e o nível 3 já pode ser aberto", () => {
     const l1 = play(best);
