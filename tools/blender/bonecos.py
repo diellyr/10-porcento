@@ -24,12 +24,13 @@ ANIMS = {"Idle_Loop": "Parado", "Idle_Talking_Loop": "Falando", "Dance_Loop": "C
 # a biblioteca anima o punho fechado; aqui a mão fica relaxada, menos quando precisa segurar algo ou comemorar
 FECHA = {"Parado": 0.38, "Sentado": 0.38, "Andar": 0.42, "Falando": 0.22, "Derrota": 0.25, "Susto": 0.10, "Comemorar": 0.9, "Coletar": 0.8, "Interagir": 0.6}
 
+LABIO = 523                                                                # ponto mais alto do lábio de baixo na malha base
 # expressões: mesmas chaves que o jogo já usa, compostas com as unidades faciais CC0
 EXPR = {
     "piscar": {"eyeBlink*": 1.0},
     "olhos_abertos": {"eyeWide*": 1.0, "browOuterUp*": 0.15},
     "sorriso": {"mouthSmile*": 1.0, "cheekSquint*": 0.55, "mouthUpperUp*": 0.95, "mouthLowerDown*": 0.6, "mouthDimple*": 0.3},
-    "boca_aberta": {"jawOpen": 0.68, "mouthUpperUp*": 0.45, "mouthLowerDown*": 0.05},
+    "boca_aberta": {"jawOpen": 0.78, "mouthFunnel": 0.10, "mouthUpperUp*": 0.35},
     "boca_triste": {"mouthFrown*": 1.0, "mouthShrugLower": 0.5, "browInnerUp": 0.2},
     "sobrancelha_raiva": {"browDown*": 1.0, "noseSneer*": 0.6, "eyeSquint*": 0.45},
     "sobrancelha_surpresa": {"browInnerUp": 2.0, "browOuterUp*": 0.95},
@@ -207,8 +208,10 @@ def construir(nome, tmp, com_anim=True):
             if rot == "Barba":
                 v = H.esculpir(v, [(o, c, r, np.asarray(z) * car["cabeca"] if o == "mover" else z) for o, c, r, z in cfg.get("barba_esc", ())], neutra)
             if rot == "Sobrancelhas" and "sobrancelha_esc" in cfg:                 # engrossa cada sobrancelha em torno do próprio centro
+                v0 = pe.ajustar(p); d = v - v0; v = v0.copy()
                 for s in (1, -1):
-                    m = neutra[:, 0] * s > 0; c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03] + np.array(cfg.get("sobrancelha_mover", (0, 0, 0))) * k_ * car["cabeca"]
+                    m = neutra[:, 0] * s > 0; x = neutra[m, 0]; w = np.exp(-((x[:, None] - x[None]) / (0.12 * np.ptp(x))) ** 2)   # na expressão ela se move
+                    c = v[m].mean(0); v[m] = c + (v[m] - c) * cfg["sobrancelha_esc"] + [0, 0, 0.03] + np.array(cfg.get("sobrancelha_mover", (0, 0, 0))) * k_ * car["cabeca"] + (w / w.sum(1, keepdims=True)) @ d[m]   # inteira na altura: não estica
                 bv = BVHTree.FromPolygons([Vector(x) for x in q[:13380]], [C.f[i] for i in rosto])             # assenta na testa: a ponta não fica no ar
                 for i in range(len(v)):
                     lc, nn, _, _ = bv.find_nearest(Vector(v[i])); v[i] = np.array(lc) + np.array(nn) * 0.035 * k_ * car["cabeca"]
@@ -231,8 +234,16 @@ def construir(nome, tmp, com_anim=True):
         else:
             m = material(rot.lower(), tinta, rug)
         mf = {k: ajuste(q) for k, q in EX.items() if k != "iris_grande"} if rot != "Cabelo" else None
-        if rot == "Dentes":                                                # boca aberta: a arcada de baixo desce com o queixo e não tampa a boca
-            baixo = neutra[:, 1] < (neutra[:, 1].min() + neutra[:, 1].max()) / 2; q = mf["boca_aberta"]; y0 = q[baixo, 1].min(); q[baixo, 1] = y0 + (q[baixo, 1] - y0) * 0.60; q[baixo, 2] -= 0.05 * k_ * car["cabeca"]
+        if rot == "Dentes":                                                # a arcada de baixo acompanha o lábio de baixo em toda expressão: nunca sobe na frente da boca
+            ilha = np.asarray(T.cartas(pe.f)); baixo = np.zeros(len(v), bool); mordida = lambda q: 6.614 + (1.44 - q[..., 2]) * 0.26   # o plano de mordida sobe para o fundo
+            for n in range(ilha.max() + 1):                                # cada dente vai inteiro para uma arcada; a gengiva é uma peça só e se divide no plano
+                vv = np.unique(np.concatenate([np.asarray(f) for f, m_ in zip(pe.f, ilha) if m_ == n])); q = neutra[vv]
+                baixo[vv] = q[:, 1] < mordida(q) if len(vv) > 200 else q[:, 1].mean() < mordida(q.mean(0))
+            e_ = k_ * car["cabeca"]; topo = v[baixo & (neutra[:, 2] > 1.36), 1].max()
+            for k, q in mf.items():
+                d = EX[k][LABIO] - p[LABIO]; q[baixo] = v[baixo] + [0, d[1], min(d[2], 0)]
+            q = mf["boca_aberta"]; q[baixo, 1] += p[LABIO, 1] - topo + 0.03 * e_                       # boca aberta: aparece só a ponta dos dentes de baixo
+            fundo = H.suave(1.44 - neutra[:, 2], 0.0, 0.30); q[:, 0] *= 1 - 0.26 * fundo                 # e os do lado entram: a bochecha fecha por dentro e eles a furavam
         mf = {k: B(q) for k, q in mf.items()} if mf else None
         partes.append(H.malha(f"{rot}_{N}", B(v), pe.f, pe.vt, pe.ft, [m], pesos=np.repeat(so_cab, len(v), 0) if rot != "Cabelo" else pe.pesos(), ossos=OS, morfos=so_o_que_mexe(B(v), mf)))
     if cfg.get("oculos"):
