@@ -10,6 +10,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.sparse import csr_matrix, vstack
 
 import humano as H
+import pintura as T
 
 PALETA = ["#0f7a3d", "#f4c81e", "#0b5c2d", "#1b1b22", "#e9e4d8", "#7a1f2a", "#2b2350", "#c9a227",                # 0–7 (bandeira, faixa, crachá)
           "#f5f3ee", "#2f6fb5", "#e8701a", "#c5262e", "#1c9c8c", "#6b4226", "#8fd0ff", "#d94a8c",                # 8 branco, 9 azul, 10 laranja, 11 vermelho, 12 verde-água, 13 marrom, 14 tela, 15 rosa
@@ -70,21 +71,24 @@ def faixa(ex, vr, fr, wr, p, C, k0=1.0, medalha=True, cores=(0, 1)):
     ok = (braco < 0.55) & (perna < 0.3); fs = [f for f in fr if ok[f].all()]; bvh = BVHTree.FromPolygons([Vector(q) for q in vr], fs)
     J = lambda n: p[C.grupo[n]].mean(0)
     om, pe = J("joint-r-shoulder"), J("joint-pelvis"); esp = J("joint-spine-2") if "joint-spine-2" in C.grupo else (om + pe) / 2
-    S = np.array([om[0] * 0.80, om[1] + 0.55 * k0, 0]); Q = np.array([-om[0] * 0.95, pe[1] + 0.72 * k0, 0]); d = (Q - S) / np.linalg.norm(Q - S); z = np.array([0, 0, 1.0]); nn = np.cross(d, z); O = (S + Q) / 2; O[2] = esp[2]
-    th = np.linspace(0, 2 * math.pi, 96, endpoint=False); larg = 0.56 * k0; col = np.array([-0.5, -0.47, -0.40, -0.17, 0.17, 0.40, 0.47, 0.5]) * larg; R = np.zeros((len(col), len(th)))
-    for i, k in enumerate(col):
-        for j, t in enumerate(th):
-            di = math.cos(t) * d + math.sin(t) * z; h = bvh.ray_cast(Vector(O + k * nn + di * 12), Vector(-di)); R[i, j] = 12 - h[3] if h[0] else np.nan
-    m = np.nanmedian(R); R = np.where(np.isnan(R), m, R); R = np.stack([gaussian_filter1d(maximum_filter1d(r, 5, mode="wrap"), 1.6, mode="wrap") for r in R]); R = gaussian_filter1d(R, 0.8, axis=0, mode="nearest")
-    alt = np.array([-0.02, 0.045, 0.055, 0.06, 0.06, 0.055, 0.045, -0.02]) * k0; V = np.array([[O + k * nn + (math.cos(t) * d + math.sin(t) * z) * (R[i, j] + alt[i]) for j, t in enumerate(th)] for i, k in enumerate(col)]); n = len(th)
+    S = np.array([om[0] * 0.68, om[1] + 0.55 * k0, 0]); Q = np.array([-om[0] * 0.95, pe[1] + 0.72 * k0, 0]); d = (Q - S) / np.linalg.norm(Q - S); z = np.array([0, 0, 1.0]); nn = np.cross(d, z); O = (S + Q) / 2; O[2] = esp[2]
+    n = 120; larg = 0.56 * k0; col = np.array([-0.5, -0.47, -0.40, -0.285, -0.17, 0, 0.17, 0.285, 0.40, 0.47, 0.5]) * larg; th = np.arange(n) / n * 2 * math.pi
+    # o paletó é medido três vezes mais fino que a faixa: cada ponto dela passa por cima de tudo o que existe até os vizinhos (gola, ombro e pregas não furam o pano)
+    nf, fino = n * 3, np.linspace(-0.62, 0.62, 41) * larg; M = np.full((len(fino), nf), np.nan)
+    for i, k in enumerate(fino):
+        for j in range(nf):
+            t = j / nf * 2 * math.pi; di = math.cos(t) * d + math.sin(t) * z; h = bvh.ray_cast(Vector(O + k * nn + di * 12), Vector(-di)); M[i, j] = 12 - h[3] if h[0] else np.nan
+    M = np.where(np.isnan(M), np.nanmedian(M), M); teto = maximum_filter1d(M, 7, axis=1, mode="wrap"); teto = np.stack([teto[np.abs(fino - k) <= 0.105 * larg].max(0) for k in col])
+    R = gaussian_filter1d(gaussian_filter1d(maximum_filter1d(teto, 11, axis=1, mode="wrap"), 5.0, axis=1, mode="wrap"), 0.8, axis=0, mode="nearest"); R = np.maximum(R, teto)[:, ::3]
+    alt = np.array([-0.02, 0.045, 0.055, 0.06, 0.06, 0.06, 0.06, 0.06, 0.055, 0.045, -0.02]) * k0; V = np.array([[O + k * nn + (math.cos(t) * d + math.sin(t) * z) * (R[i, j] + alt[i]) for j, t in enumerate(th)] for i, k in enumerate(col)])
     from scipy.spatial import cKDTree
     ids = np.nonzero(ok)[0]; ds, vi = cKDTree(vr[ids]).query(V.reshape(-1, 3), k=6); pw = 1 / (ds + 0.05); W = (wr[ids][vi] * pw[..., None]).sum(1) / pw.sum(1)[:, None]
     for a in range(len(col) - 1):                                        # verde com miolo amarelo e friso dourado
-        ma, cor = ("ouro", 0) if a in (0, 1, 5, 6) else ("paleta", cores[1] if a == 3 else cores[0]); vs = np.concatenate([V[a], V[a + 1]]); w2 = np.concatenate([W[a * n:(a + 1) * n], W[(a + 1) * n:(a + 2) * n]])
+        ma, cor = ("ouro", 0) if a in (0, 1, 8, 9) else ("paleta", cores[1] if a in (4, 5) else cores[0]); vs = np.concatenate([V[a], V[a + 1]]); w2 = np.concatenate([W[a * n:(a + 1) * n], W[(a + 1) * n:(a + 2) * n]])
         ex.por(ma, vs, [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)], w2, cor)
     # medalha na frente, abaixo do peito
-    fr_ = [j for j, t in enumerate(th) if math.sin(t) > 0.2]; j = min(fr_, key=lambda j: abs(V[3:5, j].mean(0)[0] - (-om[0]) * 0.42)); c = V[3:5, j].mean(0); c0 = c; tj = V[4, j] - V[3, j]; tl = V[3, (j + 1) % n] - V[3, j - 1]; nm = np.cross(tl, tj); nm /= np.linalg.norm(nm); nm = nm if nm[2] > 0 else -nm
-    u = np.array([1.0, 0, 0]); u = u - (u @ nm) * nm; u /= np.linalg.norm(u); w = np.cross(nm, u); c = c0 + nm * 0.07 * k0; wm = lambda q: np.tile(W[3 * n + j], (q, 1)); r = 0.46 * k0
+    fr_ = [j for j, t in enumerate(th) if math.sin(t) > 0.2]; j = min(fr_, key=lambda j: abs(V[5, j, 0] - (-om[0]) * 0.42)); c = V[5, j]; c0 = c; tj = V[6, j] - V[4, j]; tl = V[5, (j + 1) % n] - V[5, j - 1]; nm = np.cross(tl, tj); nm /= np.linalg.norm(nm); nm = nm if nm[2] > 0 else -nm
+    u = np.array([1.0, 0, 0]); u = u - (u @ nm) * nm; u /= np.linalg.norm(u); w = np.cross(nm, u); c = c0 + nm * 0.07 * k0; wm = lambda q: np.tile(W[5 * n + j], (q, 1)); r = 0.46 * k0
     v, f = torno([(r * 1.05, -0.03), (r * 1.18, 0.05), (r * 1.06, 0.09), (r * 0.94, 0.075), (r * 0.90, 0.10), (r * 0.84, 0.10), (r * 0.82, 0.07)], c, nm, 48, (0.045, 12, r * 1.0)); ex.por("ouro", v, f, wm(len(v)))
     v, f = torno([(r * 0.83, 0.07), (0.001, 0.075)], c, nm, 48); ex.por("paleta", v, f, wm(len(v)), 2)                 # esmalte verde
     if not medalha:
@@ -246,27 +250,28 @@ def linha_cabelo(q, alt=(7.98, 7.86, 7.42, 7.36, 6.78, 6.52)):
 
 
 def cachos(ex, p, C, k, passo=0.235, semente=11, so_cab=None):
-    """Cachinhos em rolinho espalhados pelo couro cabeludo (uma touca escura por baixo fecha as frestas)."""
+    """Cabelo cacheado curto: mechas em fita, enroladas em mola, com fios recortados; por baixo, a base escura do couro cabeludo."""
     ih = C.ossos.index("head"); fs = [f for f, g in zip(C.f, C.g) if g == "body" and C.W[f, ih].min() > 0.5]; ret = Retalho(len(C.v), fs); q = ret.em(C.v)
     orelha = (np.abs(q[:, 0]) > 0.76) & (q[:, 1] < 7.52) & (q[:, 2] > -0.35) & (q[:, 2] < 0.5); ret.cortar(np.where(orelha, -0.05, q[:, 1] - linha_cabelo(q))); q = ret.em(C.v); x = ret.em(p); n = normais(x, ret.f)
-    alto = H.suave(q[:, 1], 7.3, 8.4); v = x + n * (0.05 + 0.20 * alto)[:, None] * k; L = ret.bordas()
+    alto = H.suave(q[:, 1], 7.3, 8.4); v = x + n * (0.04 + 0.19 * alto)[:, None] * k; L = ret.bordas()
     for l in L:
-        v[l] = gaussian_filter1d(x[l] - n[l] * 0.02, 1.5, axis=0, mode="wrap")
-    v = H.alisar(v, ret.f, np.ones(len(v)) * 0.6, 3); ex.por("cachos", v, ret.f, np.repeat(so_cab, len(v), 0), uv=np.stack([q[:, 1] * 5, np.arctan2(q[:, 0], q[:, 2]) * 3], 1))
+        v[l] = gaussian_filter1d(x[l] + n[l] * 0.012 * k, 1.5, axis=0, mode="wrap")
+    v = H.alisar(v, ret.f, np.ones(len(v)) * 0.6, 3); F = T.FAIXAS_MECHA; borda = q[:, 1] - linha_cabelo(q); base = 1 / 8; zig = np.abs((np.maximum(borda - 0.14, 0) / 0.34 + 1) % 2 - 1); giro = np.abs(np.arctan2(q[:, 0], q[:, 2] - 0.15)) / math.pi
+    ex.por("cachos", v, ret.f, np.repeat(so_cab, len(v), 0), uv=np.stack([giro, np.where(borda < 0.14, 0.004 + 0.086 * np.clip(borda / 0.14, 0, 1), 0.09 + 0.13 * zig)], 1))
     g = np.random.default_rng(semente); tri = np.array([[f[0], f[i], f[i + 1]] for f in ret.f for i in range(1, len(f) - 1)]); ar = np.linalg.norm(np.cross(q[tri[:, 1]] - q[tri[:, 0]], q[tri[:, 2]] - q[tri[:, 0]]), axis=1)
-    t = g.choice(len(tri), 9000, p=ar / ar.sum()); b = g.dirichlet([1, 1, 1], 9000); Q = (q[tri[t]] * b[..., None]).sum(1); esc = []
-    for i in range(len(Q)):                                                # distribuição sem sobreposição (Poisson simples)
-        if all(np.linalg.norm(Q[i] - Q[j]) > passo for j in esc):
+    M = 14000; t = g.choice(len(tri), M, p=ar / ar.sum()); b = g.dirichlet([1, 1, 1], M); Q = (q[tri[t]] * b[..., None]).sum(1); X = (v[tri[t]] * b[..., None]).sum(1); N = (n[tri[t]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); bo = Q[:, 1] - linha_cabelo(Q); esc = []
+    for i in range(M):                                                     # distribuição sem sobreposição (Poisson simples), mais miúda na linha da testa e na nuca
+        e = passo * (0.40 + 0.16 * H.suave(bo[i], 0.02, 0.45))
+        if not esc or np.min(np.linalg.norm(Q[esc] - Q[i], axis=1)) > e:
             esc.append(i)
-    X = (v[tri[t]] * b[..., None]).sum(1); N = (n[tri[t]] * b[..., None]).sum(1); borda = Q[:, 1] - linha_cabelo(Q)
-    fr = [i for i in np.argsort(np.abs(borda - 0.04)) if abs(borda[i] - 0.04) < 0.03 and Q[i, 2] > -0.2]; esc2 = []        # fileira miúda na linha da testa: some a borda da touca
-    for i in fr:
-        if all(np.linalg.norm(Q[i] - Q[j]) > passo * 0.62 for j in esc2):
-            esc2.append(i)
-    for i in esc + esc2:
-        nn = N[i] / np.linalg.norm(N[i]) + g.normal(0, 0.22, 3); u, w, nn = eixo_para(nn); R = passo * k * g.uniform(0.60, 0.78) * (0.72 + 0.28 * H.suave(borda[i], 0.0, 0.35)) * (1 + 0.32 * H.suave(Q[i, 1], 7.7, 8.3)); lado = g.choice([-1, 1]); a0 = g.uniform(0, 2 * math.pi)
-        s = np.linspace(0, 1, 15); a = a0 + lado * s * 1.65 * 2 * math.pi; r = R * (1 - 0.72 * s); h = R * (0.15 + 0.75 * s); pts = X[i] + (r * np.cos(a))[:, None] * u + (r * np.sin(a))[:, None] * w + h[:, None] * nn
-        tr = R * 0.36 * np.sqrt(np.clip(np.minimum(s / 0.10, (1.04 - s) / 0.14), 0.05, 1)); vv, ff = tubo(pts, tr, 6, False); uv = np.stack([np.repeat(s * 2.2, 6), np.tile(np.arange(6) / 6, 15) + g.uniform()], 1); ex.por("cachos", vv, ff, np.repeat(so_cab, len(vv), 0), uv=uv)
+    S = 15; s = np.linspace(0, 1, S)
+    for i in esc:
+        nn = N[i]; perto = H.suave(bo[i], 0.0, 0.40); R = passo * k * g.uniform(0.30, 0.42) * (0.62 + 0.38 * perto) * (1 + 0.22 * H.suave(Q[i, 1], 7.7, 8.3)); lado = g.choice([-1, 1]); cai = np.array([0, -1.0, 0]) + nn * nn[1]; r = g.normal(0, 1, 3); r -= nn * (r @ nn)
+        a = 0.55 * cai + 0.85 * r / max(np.linalg.norm(r), 1e-6) + nn * g.uniform(0.10, 0.45); a /= np.linalg.norm(a); u = nn - a * (nn @ a); u /= np.linalg.norm(u); w = np.cross(a, u); th = math.pi * g.uniform(0.85, 1.15) + lado * s * g.uniform(1.25, 1.75) * 2 * math.pi
+        raio_ = R * (1.0 - 0.22 * s) * (1 - 0.30 * H.suave(s, 0.75, 1.0)); rad = np.cos(th)[:, None] * u + np.sin(th)[:, None] * w; pts = X[i] + nn * R * (0.62 + 0.25 * g.uniform()) + a * ((s - 0.32) * R * g.uniform(1.7, 2.5))[:, None] + rad * raio_[:, None]
+        tg = np.gradient(pts, axis=0); tg /= np.maximum(np.linalg.norm(tg, axis=1, keepdims=True), 1e-9); dd = np.cross(tg, rad); dd /= np.maximum(np.linalg.norm(dd, axis=1, keepdims=True), 1e-9); W = R * g.uniform(0.62, 0.80) * (0.80 + 0.30 * np.sin(math.pi * s)); fx = g.integers(0, F)
+        vv = np.concatenate([pts - dd * W[:, None], pts + rad * (0.30 * W)[:, None], pts + dd * W[:, None]]); ff = [[c * S + m, c * S + m + 1, (c + 1) * S + m + 1, (c + 1) * S + m] for c in range(2) for m in range(S - 1)]
+        topo = 1 - fx * base; uv = np.stack([np.tile(s, 3) * 0.985 + 0.0075, np.repeat([topo - 0.004, topo - base / 2, topo - base + 0.004], S)], 1); ex.por("cachos", vv, ff if lado > 0 else [f[::-1] for f in ff], np.repeat(so_cab, len(vv), 0), uv=uv)
     return Q[esc]
 
 

@@ -216,6 +216,13 @@ class Peca:
         self.v0, self.vt, self.f, self.ft, self.g = ler_obj(obj)
         n = len(self.v0); self.idx, self.w, self.d = self.idx[:n], self.w[:n], self.d[:n]
 
+    def tapar(self, dentro, volta):
+        """Fecha um recorte da malha (casa de botão): tira as faces que tocam os vértices de dentro e cobre a volta com quadriláteros."""
+        s = set(dentro); tira = [i for i, f in enumerate(self.f) if s & set(map(int, f))]; uv = {int(a): b for i in tira for a, b in zip(self.f[i], self.ft[i])}; fica = [i for i in range(len(self.f)) if i not in set(tira)]; n = len(volta)
+        novas = [[volta[0], volta[1], volta[2], volta[3]], [volta[3], volta[4], volta[5], volta[0]]] if n == 6 else [list(volta)]
+        T = type(self.f[0]); como = (lambda q: np.array(q)) if T is np.ndarray else T
+        self.f = [self.f[i] for i in fica] + [como(q) for q in novas]; self.ft = [self.ft[i] for i in fica] + [como([uv[a] for a in q]) for q in novas]
+
     def ajustar(self, p):
         e = np.ones(3)
         for k, (a, b, den) in self.esc.items():
@@ -248,8 +255,49 @@ def paleto(peca, v, W, ilhas, k=None):
     u = alisar(v, fs, np.maximum(frente * 0.8, meio), 10); d = u - v
     miudos = [i for i in range(ilhas.max() + 1) if i != k and (ilhas == i).sum() <= 60]
     for i in miudos:                                                       # botões: deslocam junto com o pano embaixo
-        q = np.unique(np.concatenate([f for f, a in zip(peca.f, ilhas) if a == i])); _, j = cKDTree(v[vj]).query(v[q].mean(0)); c = v[q].mean(0); u[q] += d[vj[j]] + (np.array([c[0], 0, c[2]]) / max(np.hypot(c[0], c[2]), 1e-6) * 0.045 if c[2] > 0.9 and abs(c[0]) < 1.2 else 0); W[q] = W[vj[j]]
+        q = np.unique(np.concatenate([f for f, a in zip(peca.f, ilhas) if a == i])); _, j = cKDTree(v[vj]).query(v[q].mean(0)); u[q] += d[vj[j]]; W[q] = W[vj[cKDTree(v[vj]).query(v[q].mean(0), k=8)[1]]].mean(0)
     return u, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+
+
+def molde(peca, v, faces, m, raio=0.26, voltas=2):
+    """Devolve às dobras de pano o desenho da peça original (o ajuste ao corpo embaralha as camadas finas perto do meio e das axilas): cada
+    vértice segue o giro e a escala médios da vizinhança. Quem destoa da vizinhança pesa menos na conta. A máscara m (0..1) vale por vértice."""
+    from scipy.spatial import cKDTree
+    n0 = peca.v0; vj = np.unique(np.concatenate(faces)); arv = cKDTree(n0[vj]); u = v.copy(); erro = np.zeros(len(v))
+    for _ in range(voltas):
+        novo = v.copy(); e2 = np.zeros(len(v))
+        for i in vj[m[vj] > 0]:
+            j = vj[arv.query_ball_point(n0[i], raio * 2.4)]; w = np.exp(-((n0[j] - n0[i]) ** 2).sum(1) / raio ** 2) / (1 + (erro[j] / 0.03) ** 2); w /= w.sum(); a, b = w @ n0[j], w @ v[j]; A, B = n0[j] - a, v[j] - b
+            U, s, Vt = np.linalg.svd((B * w[:, None]).T @ A); D = np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]); esc = (s * np.diag(D)).sum() / max((w * (A ** 2).sum(1)).sum(), 1e-9); x = b + esc * (U @ D @ Vt) @ (n0[i] - a); e2[i] = np.linalg.norm(x - v[i]); novo[i] = v[i] * (1 - m[i]) + x * m[i]
+        erro, u = e2, novo
+    return u
+
+
+def botoes(peca, v, ilhas, k=None):
+    """Botões da frente assentados no pano já pronto: viram para onde ele aponta, ficam do mesmo tamanho e nunca afundam na barriga."""
+    from adornos import normais
+    from pecas import bvh
+    from mathutils import Vector
+    from scipy.spatial import cKDTree
+    n0 = peca.ajustar(corpo().v); k = np.bincount(ilhas).argmax() if k is None else k; fs = [f for f, i in zip(peca.f, ilhas) if i == k]; vj = np.unique(np.concatenate(fs)); v = v.copy(); nu, arv, casca = normais(v, fs), cKDTree(v[vj]), bvh(v, fs); larg = lambda x: np.linalg.svd(x - x.mean(0), compute_uv=False)[0]
+    gr = [np.unique(np.concatenate([f for f, a in zip(peca.f, ilhas) if a == i])) for i in range(ilhas.max() + 1) if i != k and (ilhas == i).sum() <= 60]; gr = [q for q in gr if v[q, 2].mean() > 0.9 and abs(v[q, 0].mean()) < 1.2]
+    esc = np.median([larg(v[q]) / larg(n0[q]) for q in gr]) if gr else 1
+    for q in gr:
+        c = v[q].mean(0); viz = vj[arv.query_ball_point(c, 0.45)]; viz = viz[nu[viz, 2] > 0.3]; n = nu[viz].mean(0); n /= np.linalg.norm(n); b = (n0[q] - n0[q].mean(0)) * esc; e = np.linalg.svd(b, full_matrices=False)[2][2]; b = b @ rot_entre(e * np.sign(e[2]), n).T
+        h = [casca.ray_cast(Vector(c + x * f + n * 2), Vector(-n))[0] for x in b for f in (0, 0.5, 1)]; v[q] = c + b + n * (max((float((np.array(x) - c) @ n) for x in h if x is not None), default=0.0) - np.percentile(b @ n, 20) + 0.022)
+    return v
+
+
+def calca(peca, v, ilhas, k, forca=0.9):
+    """Perna da calça reta: tira o ondulado do joelho (pano encurtado com a perna) sem mexer no quadril nem na barra."""
+    C = corpo(); n0 = peca.ajustar(C.v); vj = np.unique(np.concatenate([f for f, i in zip(peca.f, ilhas) if i == k])); v = v.copy(); y0 = n0[vj, 1].min()
+    for s in (1, -1):
+        m = vj[(n0[vj, 0] * s > 0.05) & (n0[vj, 1] < -0.7)]; y, x = n0[m, 1], v[m]; ys = np.linspace(y0 + 0.2, -1.5, 24)
+        meio = np.array([[(x[np.abs(y - a) < 0.35][:, e].min() + x[np.abs(y - a) < 0.35][:, e].max()) / 2 for e in (0, 2)] for a in ys])
+        c = np.stack([np.polyval(np.polyfit(ys, meio[:, e], g), y) for e, g in ((0, 1), (1, 2))], 1); d = x[:, [0, 2]] - c; r = np.linalg.norm(d, axis=1); a = np.arctan2(d[:, 1], d[:, 0])
+        da = np.abs((a[:, None] - a[None] + np.pi) % (2 * np.pi) - np.pi); w = np.exp(-((y[:, None] - y[None]) / 1.15) ** 2 - (da / 0.30) ** 2); liso = (w @ r) / w.sum(1)
+        f = forca * suave(-y, 1.3, 2.3) * suave(y, y0 + 0.10, y0 + 0.55); alvo = c + d * (liso / np.maximum(r, 1e-6))[:, None]; v[np.ix_(m, [0, 2])] = x[:, [0, 2]] * (1 - f[:, None]) + alvo * f[:, None]
+    return v
 
 
 def jaleco(peca, v, W, ilhas, k, comp=2.3):

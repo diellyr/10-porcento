@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import ConvexHull
 
 import adornos as A
 import humano as H
@@ -152,20 +153,45 @@ def estetoscopio(ex, P, cor=3):
         q = np.array([o, o + np.array([0.10 * s, -0.22, 0.02]) * k, o + np.array([0.13 * s, -0.48, 0.0]) * k]); q = np.array([(lambda z: np.array([a_[0], a_[1], z[2] if z is not None else a_[2]]))(P.frente(a_[0], a_[1], 0.05)) for a_ in q]); v, f = A.tubo(q, 0.026 * k, 6, False); ex.por("prata", v, f, P.pesos(v)); v, f = esfera(q[-1], 0.05 * k, 8, 6); ex.por("paleta", v, f, P.pesos(v), cor)
 
 
-def colete(ex, P, cor, faixas=None, decote=0.62, mat="colete", folga=0.075, baixo=0.35):
-    """Colete aberto na frente, recortado da própria roupa de baixo; com faixas refletivas quando é de obra."""
-    C, p, k = P.C, P.p, P.k; n = len(P.vr); y = lambda a: A.ret_alt(p, C.v, a); ombro = p[C.grupo["joint-l-shoulder"]].mean(0); fs = [f for f in P.fs if P.vr[f, 1].min() > y(baixo) - 0.4 * k]; q0 = P.vr
-    ret = A.Retalho(n, fs); q = ret.em(q0); ret.cortar(q[:, 1] - y(baixo)); q = ret.em(q0); br = ret.em(P.br[:, None])[:, 0]; ret.cortar(np.minimum(0.34 - br, abs(ombro[0]) * 0.93 - np.abs(q[:, 0]) + 0.35 * np.clip(ombro[1] - 0.9 * k - q[:, 1], 0, 9))); q = ret.em(q0)
-    dec = np.where(q[:, 2] > P.eixo[2], np.abs(q[:, 0]) - (0.10 + decote * np.clip((q[:, 1] - y(3.3)) / (y(5.6) - y(3.3)), 0, 1)) * k, 1.0); ret.cortar(np.minimum(dec, y(5.72) - q[:, 1] + 0.0)); x = ret.em(q0); w = ret.em(P.wr); nn = A.normais(x, ret.f)
-    for _ in range(2):
-        nn = H.alisar(nn, ret.f, np.ones(len(x)), 3); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
-    x = H.alisar(x, ret.f, np.ones(len(x)) * 0.5, 4); v = x + nn * folga * k; ex.por(mat, v, ret.f, w, cor); L = ret.bordas()
+def colete(ex, P, cor, faixas=None, decote=0.62, mat="colete", folga=0.055, baixo=0.30):
+    """Colete aberto na frente: molde recortado da malha do corpo (cava, decote e barra em curvas lisas), assentado por fora da camisa; com faixas refletivas quando é de obra."""
+    C, p, k = P.C, P.p, P.k; N = len(C.v); y = lambda a: A.ret_alt(p, C.v, a); br = C.W[:, [i for i, o in enumerate(C.ossos) if o[:-2] in ("lowerarm", "hand") or o.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky")]].sum(1)
+    fs = [f for f, g in zip(C.f, C.g) if g == "body" and C.v[f, 1].min() > baixo - 0.6 and C.v[f, 1].max() < 6.4 and np.abs(C.v[f, 0]).max() < 2.7 and br[f].max() < 0.1]; ret = A.Retalho(N, fs).dividir(); q = lambda: ret.em(C.v)
+    maior = lambda a, b, r=0.22: r * np.logaddexp(a / r, b / r); menor = lambda a, b, r=0.22: -maior(-a, -b, r); a = q(); ax = np.abs(a[:, 0]); lado = -((ax - 1.50) * 0.96 - (a[:, 1] - 5.5) * 0.28)
+    ret.cortar(maior(lado, np.minimum(3.78 - a[:, 1], 2.02 - ax))); a = q(); ret.cortar(a[:, 1] - baixo); a = q(); ax = np.abs(a[:, 0]); frente = H.suave(a[:, 2], -0.05, 0.30); abre = 0.115 + decote * np.clip((a[:, 1] - 3.3) / 2.3, 0, 1)
+    ret.cortar(menor((ax - abre) * frente + (1 - frente) * 1.0, np.hypot(ax, a[:, 2] + 0.05) - 0.80 + 3 * np.clip(5.35 - a[:, 1], 0, 9), 0.12)); x = ret.em(p); L = ret.bordas(); livre = np.ones(len(x))
     for l in L:
-        m = len(l); ex.por(mat, np.concatenate([v[l], x[l] - nn[l] * 0.02 * k]), [[(i + 1) % m, i, m + i, m + (i + 1) % m] for i in range(m)], np.concatenate([w[l], w[l]]), cor)
+        x[l] = gaussian_filter1d(x[l], 1.6, axis=0, mode="wrap"); livre[l] = 0
+    um = np.ones(len(x)); a = q(); saia = H.suave(-a[:, 1], -1.5, -baixo); eixo = np.array([0, P.eixo[2]]); m = H.suave(-a[:, 1], -4.5, -3.7); ys = np.linspace(baixo, baixo + 1.4, 8); reta = np.interp(a[:, 1], ys, [y(b) for b in ys]); h = H.suave(-a[:, 1], -baixo - 1.2, -baixo - 0.2)
+    x[:, 1] = x[:, 1] * (1 - h) + reta * h; costas = 0.03 + 0.07 * H.suave(-a[:, 2], -0.4, 0.2); saia = saia * costas / 0.03; novo = x.copy()     # barra na horizontal
+    for i in np.nonzero(m > 0)[0]:                                         # o pano estica em volta do tronco (envoltória de cada altura): não entra no peito nem nas costas
+        b = x[np.abs(x[:, 1] - x[i, 1]) < 0.16 * k][:, [0, 2]] - eixo; h = ConvexHull(b).equations; u = x[i, [0, 2]] - eixo; u = u / max(np.linalg.norm(u), 1e-6); c = h[:, :2] @ u; r = np.min(-h[c > 1e-6, 2] / c[c > 1e-6]); novo[i, [0, 2]] += (eixo + u * r - x[i, [0, 2]]) * m[i]
+    x = H.alisar(novo, ret.f, livre * (0.4 + 0.6 * m), 12)
+    for l in L:
+        x[l] = gaussian_filter1d(x[l], 1.6, axis=0, mode="wrap")
+    nn = A.normais(x, ret.f)
+    for _ in range(3):
+        nn = H.alisar(nn, ret.f, um, 3); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+    viz = [set() for _ in x]
+    for f in ret.f:
+        for i in f:
+            viz[i].update(f)
+    def fora(v):                                                           # quanto falta para a peça passar por cima da camisa em cada ponto
+        return np.array([-1 if h is None else (h - c) @ n for h, c, n in ((raio(P.b, c, n, 0.6 * k), c, n) for c, n in zip(v, nn))])
+    d = np.maximum(fora(x), 0)
+    for _ in range(2):
+        d = np.array([d[list(s)].max() for s in viz])
+    v = x + nn * (H.alisar(d[:, None], ret.f, um, 10) + (folga + 0.03 * saia[:, None]) * k)
+    for _ in range(2):                                                     # depois de alisar, o que ainda ficar por baixo sobe
+        v = H.alisar(v, ret.f, livre, 4); f = np.maximum(fora(v) + (folga * 0.6 + 0.03 * saia) * k, 0); f = np.maximum(f, H.alisar(f[:, None], ret.f, um, 5)[:, 0]); v = v + nn * f[:, None]
+    w = H.alisar(ret.em(C.W), ret.f, um, 3); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); ex.por(mat, v, ret.f, w, cor)
+    for l in L:                                                            # beirada com viés arredondado e virada para dentro
+        m = len(l); ex.por(mat, np.concatenate([v[l], v[l] - nn[l] * (folga + 0.05) * k]), [[(i + 1) % m, i, m + i, m + (i + 1) % m] for i in range(m)], np.concatenate([w[l], w[l]]), cor)
+        g, j = A.reamostrar(v[l], 0.13 * k); a, f = A.tubo(gaussian_filter1d(g, 0.8, axis=0, mode="wrap"), 0.030 * k, 6); ex.por(mat, a, f, np.repeat(w[np.array(l)[j]], 6, 0), cor)
     for (y0, y1, xs) in faixas or ():
-        r2 = A.Retalho(len(v), ret.f); q = r2.em(v); g = np.minimum(q[:, 1] - y(y0), y(y1) - q[:, 1]) if xs is None else np.minimum(np.minimum(np.abs(q[:, 0]) - xs[0] * k, xs[1] * k - np.abs(q[:, 0])), q[:, 1] - y(y0)); r2.cortar(g)
+        r2 = A.Retalho(len(v), ret.f); a = r2.em(v); g = np.minimum(a[:, 1] - y(y0), y(y1) - a[:, 1]) if xs is None else np.minimum(np.minimum(np.abs(a[:, 0]) - xs[0] * k, xs[1] * k - np.abs(a[:, 0])), a[:, 1] - y(y0)); r2.cortar(g)
         if r2.f:
-            x2 = r2.em(v); n2 = r2.em(nn); n2 /= np.maximum(np.linalg.norm(n2, axis=1, keepdims=True), 1e-9); ex.por("refletivo", x2 + n2 * 0.022 * k, r2.f, r2.em(w))
+            x2 = r2.em(v); n2 = r2.em(nn); n2 /= np.maximum(np.linalg.norm(n2, axis=1, keepdims=True), 1e-9); ex.por("refletivo", x2 + n2 * 0.020 * k, r2.f, r2.em(w))
 
 
 def suspensorios(ex, P, cor):

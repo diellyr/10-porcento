@@ -184,11 +184,11 @@ def tecido(t, modo):
     return np.clip(r * (1 - b) + (r * [0.86, 0.45, 0.45]) * b, 0, 1)
 
 
-def fios(t, tinta, contraste=1.0):
-    """Cabelo/barba: recolore mantendo as mechas da textura e deriva o relevo dos fios (mapa normal)."""
+def fios(t, tinta, contraste=1.0, piso=None):
+    """Cabelo/barba: recolore mantendo as mechas da textura e deriva o relevo dos fios (mapa normal). `piso`: quanto a mecha mais escura guarda da cor (cabelo branco com 0,25 parece sujo)."""
     ped, _ = label(t[..., 3] > 0.1); area = np.bincount(ped.ravel()); t = t.copy(); t[..., 3][(area[ped] < 150) & (ped > 0)] = 0   # restos de fio soltos viram pontinhos na testa
     op = t[..., 3] > 0.5; lum = t[..., :3].mean(-1); med = float(np.median(lum[op])) if op.any() else 0
-    rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, 0.25 if contraste >= 0.3 else 0.86, 3.2 if contraste >= 1 else 1 + 2.2 * contraste ** 2)
+    rel = np.where(op, lum / med, 1.0) if med > 0.02 else np.ones_like(lum); rel = np.clip(1 + (rel - 1) * 1.7 * contraste, piso or (0.25 if contraste >= 0.3 else 0.86), 3.2 if contraste >= 1 else 1 + 2.2 * contraste ** 2)
     cor = hexrgb(tinta) * rel[..., None]; h = gaussian_filter(rel.astype(np.float32), 0.7); gy, gx = np.gradient(h); k = 1.35
     n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     return np.concatenate([np.clip(cor, 0, 1), t[..., 3:]], -1), n * 0.5 + 0.5
@@ -262,6 +262,28 @@ def gravata(cor, listra=None, lado=128):
     y, x = np.mgrid[0:lado, 0:lado] / lado; t = np.ones((lado, lado, 1)) * hexrgb(cor); k = ((x + y) * 3 % 1 < 0.34)[..., None] if listra else 0; t = t * (1 - k) + hexrgb(listra or cor) * k; return np.clip(t * (1 + 0.05 * np.sin(2 * np.pi * 32 * (x - y)))[..., None], 0, 1)
 
 
-def mecha(cor, lado=128):
-    """Fios ao longo de um cacho (u = comprimento, v = volta)."""
-    g = np.random.default_rng(5); f = gaussian_filter(g.random((lado, lado)), (0.55, 22), mode="wrap"); f = (f - f.mean()) / f.std(); t = hexrgb(cor) * np.clip(1 + 0.15 * f, 0.5, 1.45)[..., None]; return np.clip(t, 0, 1), relevo(f, 0.20)
+FAIXAS_MECHA = 6
+
+
+def mechas(cor, contraste=1.0, lado=1024, semente=5):
+    """Mechas cacheadas com recorte: seis faixas (raiz à esquerda, ponta à direita) e, embaixo, a base escura do couro cabeludo (linha do cabelo no pé). Devolve cor+recorte e relevo."""
+    g = np.random.default_rng(semente); E = 2; L = lado * E; A = L // 8; tom = np.zeros((L, L), np.float32); op = np.zeros((L, L), np.float32); col = np.arange(L); x = col / (L - 1); forma = np.interp(x, np.linspace(0, 1, 60), gaussian_filter(np.interp(np.linspace(0, 1, 60), [0, 0.12, 0.45, 0.8, 1], [0.60, 0.84, 1.0, 0.80, 0.30]), 4, mode="nearest"))
+
+    def fio(y, w, lum, ate=1.0):                                           # um fio ao longo de x, com brilho no meio da espessura
+        m = x < ate; w = w * np.clip((ate - x) / 0.10, 0.35, 1); r = int(np.ceil(np.max(w) / 2)) + 1
+        for o in range(-r, r + 1):
+            yi = np.floor(y).astype(int) + o; dist = np.abs(yi + 0.5 - y) / (w / 2); k = m & (dist < 1) & (yi >= 0) & (yi < L); tom[yi[k], col[k]] = (lum * (1.12 - 0.50 * dist ** 2))[k]; op[yi[k], col[k]] = 1
+    for k in range(FAIXAS_MECHA):
+        cy = A * (k + 0.5)
+        for n in range(150):                                               # primeiro o miolo escuro, depois os fios claros por cima
+            miolo = n < 55; o = g.uniform(-0.60, 0.60) if miolo else np.clip(g.normal(0, 0.46), -1, 1); y = cy + A * 0.43 * (o * forma + (0.04 if miolo else 0.06) * np.sin(2 * np.pi * (g.uniform(0.5, 1.6) * x + g.uniform())) + (0 if miolo else 0.12 * g.normal()) * x ** 2)
+            fio(y, g.uniform(5, 8) if miolo else g.uniform(2.4, 5.0), (g.uniform(0.34, 0.52) if miolo else np.clip(g.normal(0.98, 0.20), 0.55, 1.45)) * (0.42 + 0.58 * np.clip(x / 0.38, 0, 1) ** 0.8), g.uniform(0.80, 1.0))
+    im = Image.fromarray(np.uint8(np.clip(tom / 1.6, 0, 1) * 255)); al = Image.fromarray(np.uint8(op * 255)); d, da = ImageDraw.Draw(im), ImageDraw.Draw(al); y0, y1 = A * FAIXAS_MECHA + 10, L; caixa_ = [0, y0, L, int(y1 - A * 0.55)]; d.rectangle(caixa_, fill=int(0.27 * 159)); da.rectangle(caixa_, fill=255)
+    for n in range(5200):                                                  # base: escura e crespa; na linha do cabelo os fios rareiam
+        a, b, r, t0, e = g.uniform(0, L), g.uniform(y0, y1 - A * 0.10), g.uniform(0.05, 0.16) * A, g.uniform(0, 360), int(g.integers(2, 4)); cx = [a - r, b - r, a + r, b + r]; t1 = t0 + g.uniform(90, 250)
+        if b - r > y0:
+            d.arc(cx, t0, t1, fill=int(g.uniform(0.18, 0.60) * 159), width=e); da.arc(cx, t0, t1, fill=255, width=e)
+    red = lambda i: np.asarray(i.resize((lado, lado), Image.BOX), np.float32) / 255; a = red(al); m = red(Image.fromarray(np.uint8(np.asarray(im, np.float32) * (np.asarray(al) > 0)))) / np.maximum(a, 1e-3) * 1.6; m = np.where(a > 0.05, m, 0)
+    for s in (2, 8, 30):                                                   # a cor escorre para fora do recorte: sem halo na borda dos fios
+        q = gaussian_filter((m > 0).astype(np.float32), s); m = np.where((m <= 0) & (q > 1e-3), gaussian_filter(m, s) / np.maximum(q, 1e-3), m)
+    rel = np.clip(1 + (m - 1) * contraste, 0.18, 1.6); n = relevo(gaussian_filter(m, 0.6), 2.2); return np.concatenate([np.clip(hexrgb(cor) * rel[..., None], 0, 1), a[..., None]], -1), n

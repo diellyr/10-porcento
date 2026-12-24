@@ -67,7 +67,7 @@ BONECOS = {
             ((0, 6.45, 1.35), (0.62, 0.22, 0.6), "#6d5a55", 0.30), ((0, 6.80, 1.55), (0.30, 0.06, 0.2), "#6d5a55", 0.22)]),
         olho="#38200f", roupa=TERNOS / "toigo_male_suit_3" / "toigo_male_suit_3.mhclo", roupa_tex=("NewSuit3.png", "NewSuit3-norm.png"), roupa_cor="#2b3049",
         sapato="shoes03", cabelo="short04", cabelo_cor="#1d130f", cabelo_esc=[("mover", (0, 8.35, 0.95), (0.75, 0.55, 0.60), (0, 0.34, 0.22)), ("mover", (0, 8.5, 0.2), (0.8, 0.5, 0.8), (0, 0.16, 0))],
-        sobrancelha="eyebrow009", sobrancelha_esc=(1.12, 1.45, 1.0), abre_bracos=6, paleto=True, faixa=True, cifrao=True, anel=True, relogio=True,
+        sobrancelha="eyebrow009", sobrancelha_esc=(1.12, 1.45, 1.0), abre_bracos=6, paleto=True, calca=12, faixa=True, cifrao=True, anel=True, relogio=True,
     ),
     "celia": dict(                                                       # Dona Célia: cabelo cacheado grisalho, óculos redondos, blusa laranja (ficha do jogo)
         receita={
@@ -85,7 +85,7 @@ BONECOS = {
         pele=dict(arq="old_african_female/old_darkskinned_female_diffuse.png", tom="#93614a", detalhe=0.6, teto=1.22, tintas=[
             ((0.52, 6.95, 1.25), (0.25, 0.20, 0.4), "#a2402f", 0.24), ((0, 6.62, 1.55), (0.27, 0.085, 0.3), "#8e2f30", 0.42), ((0, 6.93, 1.65), (0.16, 0.13, 0.3), "#9a4231", 0.15)]),
         olho="#2f1b10", roupa=SYS / "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", roupa_tex=("female_elegantsuit01_diffuse.png", "female_elegantsuit01_normal.png"),
-        roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": "#7f523d", "couro": "#5a2a22"},
+        roupa_partes={1: ("#d85c08", "#ffe9d2"), 0: ("#33284a", None)}, saia=0, sapato="shoes04", sapato_partes={"meia": None, "couro": "#5a2a22"},
         cachos=dict(passo=0.215), cabelo_cor="#a9a59e", sobrancelha="eyebrow003", sobrancelha_cor="#4a423d", sobrancelha_esc=(1.05, 1.25, 1.0),
         sem_anims=("Derrota",), ajustes={"Sentado": {"joelhos": 0.062, "maos_no_colo": 26}}, oculos=dict(arq="toigo_round_glasses_leopard", lentes=(13, 23), armacao="#7a2f1d", lente="#9fb3bd", alfa=0.04, escala=1.10), abre_bracos=5, brincos=True, colar=True, cracha="CONSELHO DE SAÚDE",
     ),
@@ -116,7 +116,7 @@ def ficha(nome):
     import elenco
     c = dict(BONECOS.get(nome) or elenco.ELENCO[nome])
     if "roupas" not in c:
-        c["roupas"] = [dict(arq=c["roupa"], tex=c["roupa_tex"], cor=c.get("roupa_cor"), partes=c.get("roupa_partes", {}), **({"paleto": True} if c.get("paleto") else {}), **({"saia": c["saia"]} if "saia" in c else {}))] if c.get("roupa") else []
+        c["roupas"] = [dict(arq=c["roupa"], tex=c["roupa_tex"], cor=c.get("roupa_cor"), partes=c.get("roupa_partes", {}), **({"paleto": True} if c.get("paleto") else {}), **({"saia": c["saia"]} if "saia" in c else {}), **({"calca": c["calca"]} if "calca" in c else {}))] if c.get("roupa") else []
     return c
 
 
@@ -132,15 +132,29 @@ def envolver(v, faces, il, ilha, onde, folga):
     m = np.zeros(len(v)); m[vj] = 1; liso = H.alisar(falta[:, None], f1, m, 8)[:, 0]; k = np.maximum(liso, falta)[vj]; v[vj, 0] += d[:, 0] * k; v[vj, 2] += d[:, 1] * k; return v
 
 
+CASAS = {"toigo_male_suit_3": (range(8515, 8527), (3347, 8514, 3355, 3354, 8513, 3362))}      # casa de botão aberta na lapela esquerda: de perto parecia um rasgo
+
+
 def vestir(r, p, C, n, tmp):
     """Uma roupa no corpo: ajusta, corrige o caimento, repinta as partes e tira as que esta ficha não usa."""
-    pe = H.Peca(r["arq"]); il = T.cartas(pe.f); pasta = Path(r["arq"]).parent; v, w = pe.ajustar(p), pe.pesos(); q = pe.ajustar(C.v)
+    pe = H.Peca(r["arq"]); pasta = Path(r["arq"]).parent
+    if Path(r["arq"]).stem in CASAS:
+        pe.tapar(*CASAS[Path(r["arq"]).stem])
+    il = T.cartas(pe.f); v, w = pe.ajustar(p), pe.pesos(); q = pe.ajustar(C.v)
     if r.get("paleto") is not None and r["paleto"] is not False:
         v, w = H.paleto(pe, v, w, il, None if r["paleto"] is True else r["paleto"])
+    if type(r.get("paleto")) is int or r.get("paleto") is True:            # lapela, beira da frente e axila: o ajuste ao corpo embaralha as camadas finas
+        k = np.bincount(il).argmax() if r["paleto"] is True else r["paleto"]; fs = [f for f, i in zip(pe.f, il) if i == k]; ax = np.abs(q[:, 0]); axila = H.suave(ax, 1.0, 1.3) * H.suave(-ax, -2.9, -2.4) * H.suave(q[:, 1], 2.9, 3.4) * H.suave(-q[:, 1], -5.2, -4.7)
+        v = H.molde(pe, v, fs, np.maximum(axila, H.suave(q[:, 2], 0.35, 0.7) * H.suave(-ax, -1.8, -1.4) * H.suave(q[:, 1], 0.6, 1.4)))
+        no = np.zeros(len(v)); no[np.unique(np.concatenate(fs))] = 1; w = H.alisar(w, fs, axila * no, 10); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+    if r.get("calca") is not None:
+        v = H.calca(pe, v, il, r["calca"])
     if r.get("jaleco") is not None:
         v, w = H.jaleco(pe, v, w, il, *r["jaleco"]); v = envolver(v, pe.f, il, r["jaleco"][0], q[:, 1] < 1.3, 0.10 * np.ptp(p[:13380, 1]) / 14.6); vj = np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == r["jaleco"][0]])); r["sob"] = np.percentile(v[vj, 1], 2) + 0.75 * np.ptp(p[:13380, 1]) / 14.6
     elif n == 0 and r.get("paleto") not in (None, True, False):
         v = envolver(v, pe.f, il, r["paleto"], q[:, 1] < 1.3, 0.035 * np.ptp(p[:13380, 1]) / 14.6)
+    if r.get("paleto") is not None and r["paleto"] is not False:
+        v = H.botoes(pe, v, il, None if r["paleto"] is True else r["paleto"])
     if "toigo_female_suit_2" in str(r["arq"]):                              # esta calça desce até o peito do pé: a barra é alisada e segue a canela
         m = H.suave(-q[:, 1], 6.0, 6.7); v = H.alisar(v, pe.f, m, 14)
         for l in ("l", "r"):
@@ -152,6 +166,8 @@ def vestir(r, p, C, n, tmp):
     fora = set(pe.apagar)
     if "cobre" in r:                                                       # só a faixa de altura que a parte usada realmente cobre
         fora = {i for i in fora if r["cobre"][0] <= C.v[i, 1] <= r["cobre"][1]}
+    if "female_double-breasted" in str(r["arq"]) and 12 in r.get("tirar", ()):   # sem a gravata, o vão entre as pontas do colarinho mostra o pescoço (e não o forro do paletó)
+        fora = {i for i in fora if not (abs(C.v[i, 0]) < 0.5 and 5.0 < C.v[i, 1] < 6.0 and C.v[i, 2] > 0.4)}
     if "saia" in r:                                                        # a coxa só começa um palmo acima da barra da saia
         b = q[np.unique(np.concatenate([f for f, i in zip(pe.f, il) if i == r["saia"]])), 1].min(); fora |= set(np.nonzero((C.v[:13380, 1] > b + 0.45) & (C.v[:13380, 1] < 0.8))[0].tolist())
     if r.get("solta"):                                                     # afasta a peça do corpo (dm), para vestir por cima de outra
@@ -223,7 +239,7 @@ def construir(nome, tmp, com_anim=True, base=None):
     roupas = [vestir(r, p, C, i, tmp) for i, r in enumerate(cfg["roupas"])]; sap = H.Peca(SYS / "clothes" / cfg["sapato"] / f"{cfg['sapato']}.mhclo"); vs = sap.ajustar(p); chao = vs[:, 1].min()
     B = lambda q: H.para_blender(q, chao)
     # ── pele visível (o que a roupa cobre sai da malha)
-    fora = (set().union(*(r["fora"] for r in roupas)) if roupas else set(np.nonzero(C.v[:, 1] < 5.45)[0].tolist())) | set(sap.apagar)
+    fora = (set().union(*(r["fora"] for r in roupas)) if roupas else set(np.nonzero(C.v[:, 1] < 5.45)[0].tolist())) | {i for i in sap.apagar if C.v[i, 1] < -7.5 or cfg.get("sapato_partes", {}).get("meia", 1) is not None}
     if nome not in BONECOS and roupas:
         fora |= pele_coberta(p, C, roupas)
     vis = [i for i, g in enumerate(C.g) if g == "body" and not all(k in fora for k in C.f[i])]; k_ = np.ptp(p[:13380, 1]) / 14.6
@@ -248,7 +264,9 @@ def construir(nome, tmp, com_anim=True, base=None):
         k = np.cumsum([0] + [len(r["v"]) for r in roupas]); vr, wr = np.concatenate([r["v"] for r in roupas]), np.concatenate([r["w"] for r in roupas]); fr = [[j + int(k[i]) for j in f] for i, r in enumerate(roupas) for f in r["f"]]
     if "sapato_partes" in cfg:                                             # meia da cor da pele (ou de outra cor) e couro separados pela altura
         q = sap.ajustar(C.v); ws = sap.pesos(); isl = T.cartas(sap.f); alto = [k for k in range(isl.max() + 1) if q[np.unique(np.concatenate([f for f, i in zip(sap.f, isl) if i == k])), 1].max() > -6.9]
-        ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=cfg["sapato_partes"].get("rug", 0.3)), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"]), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
+        ms = [material("sapato", T.hexrgb(cfg["sapato_partes"]["couro"]), rug=cfg["sapato_partes"].get("rug", 0.3)), material("meia", T.hexrgb(cfg["sapato_partes"]["meia"] or "#7f523d"), rug=0.6)]; mf = [1 if i in alto else 0 for i in isl]
+        if cfg["sapato_partes"]["meia"] is None:                           # sem meia: a perna entra direto no sapato
+            sap.f, mf = [f for f, a in zip(sap.f, mf) if a == 0], [0] * mf.count(0); ms = ms[:1]
         if "sola" in cfg["sapato_partes"]:                                 # tênis: solado claro
             sl = cfg["sapato_partes"]["sola"]; ms += [material("sola", T.hexrgb(sl), rug=0.7), material("cadarco", T.hexrgb(cfg["sapato_partes"].get("cadarco", sl)), rug=0.8)]
             vs, q, ws, sap.f, mf = Q.tenis(vs, q, ws, sap.f, mf, k_)
@@ -317,7 +335,7 @@ def construir(nome, tmp, com_anim=True, base=None):
                 b = np.clip((t[..., 1:2] / np.maximum(t[..., :1], 0.05) - 0.62) / 0.2, 0, 1); t = t * (1 - b) + np.clip(t * 1.5, 0, 1) * [1.0, 0.985, 0.93] * b
             nm = None
             if alfa:
-                t, n = T.fios(t, tinta, {"Sobrancelhas": 0.35, "Barba": 0.6, "Cilios": 0.1}.get(rot, cfg.get("contraste_fios", 1.0))); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
+                t, n = T.fios(t, tinta, {"Sobrancelhas": 0.35, "Barba": 0.6, "Cilios": 0.1}.get(rot, cfg.get("contraste_fios", 1.0)), cfg.get("piso_fios") if rot == "Cabelo" else None); nm = T.salvar(n, f"{tmp}/{rot.lower()}_n.jpg", 90) if rot in ("Cabelo", "Barba") else None
             m = material(rot.lower(), rug=rug, tex=T.salvar(t, f"{tmp}/{rot.lower()}.{'png' if alfa else 'jpg'}"), alfa=alfa, normal=nm, espec=0.35 if rot in ("Cabelo", "Barba") else None)
             if rot == "Dentes":                                            # um pouco de luz própria: a boca fica na sombra do nariz e dos lábios
                 nt = m.node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.28
@@ -416,7 +434,7 @@ def construir(nome, tmp, com_anim=True, base=None):
             "gravata": material("gravata", rug=0.42, tex=T.salvar(T.gravata(gr["cor"], gr.get("listra")), f"{tmp}/gravata.png"))}
     mats["lente"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = oc.get("alfa", 0.07); nt = mats["tela"].node_tree; b = nt.nodes["Principled BSDF"]; nt.links.new(next(n for n in nt.nodes if n.type == "TEX_IMAGE").outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 0.8
     if "cachos" in ex.d:
-        t, n = T.mecha(cfg["cabelo_cor"]); mats["cachos"] = material("cachos", rug=0.62, tex=T.salvar(t, f"{tmp}/cachos.png"), normal=T.salvar(n, f"{tmp}/cachos_n.jpg", 90))
+        t, n = T.mechas(cfg["cabelo_cor"], cfg.get("contraste_fios", 1.0)); mats["cachos"] = material("cachos", rug=0.62, tex=T.salvar(t, f"{tmp}/cachos.png"), normal=T.salvar(n, f"{tmp}/cachos_n.jpg", 90), alfa=True)
     if "malha" in ex.d:
         mats |= {"metal": material("metal", T.hexrgb(cfg["armadura"]["metal"]), rug=0.34, metal=0.85), "couro": material("couro", T.hexrgb(cfg["armadura"]["couro"]), rug=0.55),
                  "malha": material("malha", T.hexrgb(cfg["armadura"]["malha"]), rug=0.72, normal=T.salvar(T.acolchoado(), f"{tmp}/acolchoado.jpg", 92))}
@@ -469,7 +487,7 @@ def finalizar(arq):
     import otimizar_glb as O
     j, b = O.ler(arq)
     for m in j["materials"]:
-        if m["name"].startswith(("cabelo", "barba")):
+        if m["name"].startswith(("cabelo", "barba", "cachos")):
             m["alphaMode"] = "MASK"; m["alphaCutoff"] = 0.38; m["doubleSided"] = True
     t = json.dumps(j, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); b = bytes(b) + b"\0" * (-len(b) % 4)
     open(arq, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(t) + len(b)) + struct.pack("<II", len(t), 0x4E4F534A) + t + struct.pack("<II", len(b), 0x004E4942) + b); O.otimizar(str(arq), str(arq))

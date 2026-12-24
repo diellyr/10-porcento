@@ -161,9 +161,9 @@ async function dobras(buf, x, y, w, h, W, H, forca) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = at(i + 1, j, 0) - at(i - 1, j, 0) - (at(i, j + 1, 1) - at(i, j - 1, 1)); r[j * W + i] = Math.min(1.18, Math.max(0.62, 1 + d * 1.1 * forca - (1 - at(i, j, 2)) * 0.55 * forca)); }
   return r;
 }
-const DENSIDADE = { pele: 0.80, terno: 0.60, roupa2: 0.60, cabelo: 0.42, barba: 0.55, cachos: 0.5, olho: 1.0, dentes: 0.22, sobrancelhas: 0.45, gravata: 0.5, paleta: 0.25, plastico: 0.25, louca: 0.25, colete: 0.25, tela: 0.25 };
+const DENSIDADE = { pele: 0.80, terno: 0.60, roupa2: 0.60, cabelo: 0.42, barba: 0.55, cachos: 0.25, olho: 1.0, dentes: 0.22, sobrancelhas: 0.45, gravata: 0.5, paleta: 0.25, plastico: 0.25, louca: 0.25, colete: 0.25, tela: 0.25 };
 /** No figurante o atlas é pequeno: o rosto fica com a maior parte dele. */
-const DENSIDADE_FIGURA = { ...DENSIDADE, pele: 0.85, terno: 0.30, roupa2: 0.30, cabelo: 0.26, barba: 0.30, cachos: 0.3, olho: 0.5, dentes: 0.10, sobrancelhas: 0.25 };
+const DENSIDADE_FIGURA = { ...DENSIDADE, pele: 0.85, terno: 0.30, roupa2: 0.30, cabelo: 0.26, barba: 0.30, cachos: 0.22, olho: 0.5, dentes: 0.10, sobrancelhas: 0.25 };
 /** Empacota as texturas usadas num atlas único. Devolve as partes com UV novo e as imagens (cor+recorte e aspereza/metal). */
 async function atlas(m, lado, densidade = 1, tabela = DENSIDADE) {
   const blocos = new Map();
@@ -264,26 +264,26 @@ const tri = (ps) => ps.reduce((s, p) => s + p.idx.length / 3, 0);
 // ───────────────────────── as duas versões ─────────────────────────
 const DEDO = /^(index|middle|pinky|ring|thumb)_/, PERNA = /^(thigh|calf|foot|ball)_/;
 /** Quanto cada parte pode se afastar da malha original na sala, em metros. */
-const ERRO = [[/^(armacao|prata)$/, 0.0011], [/^(pele|olho)$/, 0.0016], [/^(cabelo|barba)$/, 0.0030], [/^cachos$/, 0.0060], [/^(dentes)$/, 0.0024], [/^(sobrancelhas)$/, 0.0008], [/^cadarco$/, 0.0010], [/^(terno|roupa)/, 0.0030], [/^(capa|metal|malha|couro)$/, 0.0045], [/^ouro$/, 0.0026], [/./, 0.0026]];
+const ERRO = [[/^(armacao|prata)$/, 0.0011], [/^(pele|olho)$/, 0.0016], [/^(cabelo|barba)$/, 0.0030], [/^cachos$/, 0.0062], [/^(dentes)$/, 0.0024], [/^(sobrancelhas)$/, 0.0008], [/^cadarco$/, 0.0010], [/^(terno|roupa)/, 0.0030], [/^(capa|metal|malha|couro)$/, 0.0045], [/^ouro$/, 0.0026], [/./, 0.0026]];
 
 async function sala(m, nome, saida) {
   const figura = nome.startsWith("fig_"), fe = figura ? 1.7 : 1, parado = m.clipes.find((c) => c.nome === "Parado"), sx = jeito(nome);
   let v = { ...m, partes: m.partes.filter((p) => !/^(lingua|cilios|cifrao)$/.test(p.mat.name) && !(p.mat.name === "lente" && p.mat.pbrMetallicRoughness.baseColorFactor[3] < 0.5)) };
   v = fundirOssos(v, (n) => !DEDO.test(n), parado, 0);
-  v.partes = v.partes.map((p) => simplificar(assar(p, sx), ERRO.find(([r]) => r.test(p.mat.name))[1] * fe, { morfos: AVATAR.test(nome) ? morfosDaSala(nome) : ["piscar"], uv: /^(pele|cabelo|barba)$/.test(p.mat.name) ? 0.25 : /^(cachos|ouro|metal|capa|malha)$/.test(p.mat.name) ? 0.0005 : 0.10, normal: /^(cachos|ouro|metal)$/.test(p.mat.name) ? 0.0007 : 0.004 }));
+  v.partes = v.partes.map((p) => simplificar(assar(p, sx), ERRO.find(([r]) => r.test(p.mat.name))[1] * fe, { morfos: AVATAR.test(nome) ? morfosDaSala(nome) : ["piscar"], uv: /^(pele|cabelo|barba|cachos)$/.test(p.mat.name) ? 0.25 : /^(ouro|metal|capa|malha)$/.test(p.mat.name) ? 0.0005 : 0.10, normal: /^(ouro|metal)$/.test(p.mat.name) ? 0.0007 : 0.004 }));
   const at = await atlas(v, figura ? 512 : 1024, 1, figura ? DENSIDADE_FIGURA : DENSIDADE), corpo = juntar(at.partes, morfosDaSala(nome)), q = grade([corpo]), g = new Glb();
   g.esqueleto(v.ossos, q, nome); g.j.materials.push({ name: "elenco", alphaMode: "MASK", alphaCutoff: 0.42, doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: g.textura(at.cor, "cor") }, metallicRoughnessTexture: { index: g.textura(at.rm, "aspereza", true) } } });
   g.no(g.malha(corpo, 0, q), "Corpo"); const usa = clipesDaSala(nome); g.animacoes(v.clipes.filter((c) => usa.includes(c.nome)).map((c) => reamostrar(c, c.nome === "Andar" ? 20 : 12)));
   return { bytes: g.gravar(saida), tri: tri([corpo]), ossos: v.ossos.length, fator: at.fator };
 }
 
-const QUALIDADE = { pele: [1024, 86], cabelo: [1024, 78], barba: [768, 78], cachos: [512, 80], sobrancelhas: [512, 80], cilios: [256, 80], dentes: [256, 80], olho: [512, 90] };
+const QUALIDADE = { pele: [1024, 86], cabelo: [1024, 78], barba: [768, 78], cachos: [1024, 74], sobrancelhas: [512, 80], cilios: [256, 80], dentes: [256, 80], olho: [512, 90] };
 /** Com `inteiro`, não corta no quadril: é o avatar sentado no trono da coroação, visto de perto e de corpo todo. */
 async function busto(m, nome, saida, inteiro = false) {
   const pel = m.ossos.findIndex((o) => o.nome === "pelvis"), yc = mundo(m.ossos)[pel][13] - 0.02, perna = m.ossos.map((o) => PERNA.test(o.nome)), braco = m.ossos.map((o) => /arm_|hand_|clavicle/.test(o.nome) || DEDO.test(o.nome));
   let v = inteiro ? { ...m, partes: m.partes.map((p) => ({ ...p, alvos: Object.fromEntries(Object.entries(p.alvos).filter(([k]) => morfosDaSala(nome).includes(k))) })) } : { ...m, partes: m.partes.map((p) => { const solta = (i) => { let b = 0; for (let k = 0; k < 4; k++) if (braco[p.jo[i * 4 + k]]) b += p.we[i * 4 + k]; return p.pos[i * 3 + 1] < yc && b < 0.5; }; return filtrar(p, (a, b, c) => !(solta(a) && solta(b) && solta(c))); }).filter((p) => p.idx.length && !/^(sapato|meia|sola|cadarco)$/.test(p.mat.name)) };
   if (!inteiro) v = fundirOssos(v, (n) => !PERNA.test(n), null, 0);
-  const erro = { terno: 0.0007, roupa2: 0.0007, dentes: 0.0005, cabelo: 0.0005, barba: 0.0006, lingua: 0.001, ouro: 0.0003, armacao: 0.0003, metal: 0.0008, malha: 0.001, capa: 0.0015, couro: 0.0008, cachos: 0.0006 };
+  const erro = { terno: 0.0007, roupa2: 0.0007, dentes: 0.0005, cabelo: 0.0005, barba: 0.0006, lingua: 0.001, ouro: 0.0003, armacao: 0.0003, metal: 0.0008, malha: 0.001, capa: 0.0015, couro: 0.0008, cachos: 0.0006, colete: 0.0006, refletivo: 0.0006 };
   v.partes = v.partes.map((p) => (p.nome.startsWith("Pele_") ? simplificar(p, 0.0004, { borda: true }) : erro[p.mat.name] ? simplificar(p, erro[p.mat.name], { morfos: Object.keys(p.alvos).slice(0, 5), uv: 0.35, normal: 0.006 }) : p));
   const q = grade(v.partes), g = new Glb(), mats = new Map(), tex = new Map(); g.esqueleto(v.ossos, q, nome);
   const textura = async (i, chave, normal) => { const k = `${i}`; if (!tex.has(k)) { const [lado, ql] = QUALIDADE[chave] ?? [1024, 82]; const b = m.imagem(i), md = await sharp(b).metadata(), alfa = md.hasAlpha, L = normal ? Math.min(lado, 768) : lado; let s = sharp(b); if (md.width > L) s = s.resize(L, Math.round((md.height * L) / md.width)); const w = await s.webp({ quality: normal ? 78 : ql, alphaQuality: alfa ? 62 : 100, effort: 6, exact: true }).toBuffer(); tex.set(k, g.textura(w.length < b.length ? w : b, `${chave}${normal ? "_n" : ""}`)); } return tex.get(k); };
