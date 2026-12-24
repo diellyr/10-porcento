@@ -140,3 +140,17 @@ test("sem diferença de versão, nenhum aviso", async ({ page }) => {
   await page.waitForTimeout(3000);
   await expect(page.getByText("Nova versão disponível")).toHaveCount(0);
 });
+
+test("página inicial: “Compartilhar com amigos” envia o convite com o link do jogo, ou copia o link", async ({ page, context }) => {
+  type Janela = { enviado?: ShareData; semNativo?: boolean };
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => { const w = window as unknown as Janela; Object.defineProperty(navigator, "share", { get: () => (w.semNativo ? undefined : async (d: ShareData) => { w.enviado = d; }) }); });
+  const botao = page.getByRole("button", { name: "Compartilhar com amigos" });
+  for (const largura of [1280, 390]) {
+    await page.setViewportSize({ width: largura, height: 844 }); await page.goto("/?utm_source=x#como-funciona"); await expect(botao).toHaveCount(1); // um só, em cada tamanho de tela
+    await page.evaluate(() => { delete (window as unknown as Janela).enviado; });
+    await expect(async () => { await botao.click(); expect(await page.evaluate(() => (window as unknown as Janela).enviado)).toMatchObject({ title: "MEUS 10%", text: expect.stringContaining("grátis"), url: "http://localhost:3120/" }); }).toPass({ timeout: 30_000 });
+  }
+  await page.evaluate(() => { (window as unknown as Janela).semNativo = true; }); await botao.click();
+  await expect(page.getByText("Link copiado!")).toBeVisible(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("http://localhost:3120/");
+});

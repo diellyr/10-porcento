@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.12.1**
+**Versão atual: 0.12.2**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,11 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.12.2 — 2026-12-24
+
+- **Botão “Compartilhar com amigos” na página inicial**, antes do login: no celular abre o compartilhamento do aparelho (WhatsApp e outros) com um convite e o link do jogo; no
+  computador copia o link. No alto da página em telas largas; no menu, em celulares.
 
 ### 0.12.1 — 2026-12-24
 
