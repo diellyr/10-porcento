@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { rowToFact, type ImportRow } from "@/server/core/csv-import";
+import { rowToFact } from "@/server/core/csv-import";
+import type { ImportRow } from "@/server/core/csv-import-schema";
 import { DATASETS } from "@/server/core/datasets";
 import { AppError } from "@/server/core/errors";
 import { MemoryImports, memoryStack } from "@/server/dev/memory";
@@ -133,6 +134,7 @@ describe("ImportService — CSV tem prioridade sobre a API", () => {
     expect(r.saved).toBe(2);
     expect(r.rejected).toBe(2);
     expect(r.reasons.join(" | ")).toMatch(/ente não cadastrado/);
+    expect(r.reasons).toContain("ano: Entrada inválida: esperava um número, recebeu um texto (1×)"); // aparece na tela: tem de estar em português
     const done = await s.svc.finish("siconfi", imp.id, actor);
     expect(done).toMatchObject({ status: "DONE", rowsSaved: 2, rowsRejected: 2 });
     // importação inexistente / de outra fonte

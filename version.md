@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.1**
+**Versão atual: 0.15.2**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,15 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.2 — 2026-12-25
+
+- **Alerta de segurança resolvido**: `zod` (confere o que chega ao servidor) foi da 3.25 para a 4.6, e `semver` (usada pela ferramenta de imagens) para a 7.8.6. A falha do `zod` alcançava o site: um pedido de
+  2 MB com uma lista gigante, vindo de uma conta de jogador, ocupava 263 MB no servidor. Agora é recusado na hora, sem gastar memória, e um teste confere isso.
+- **Mesmo comportamento**: 390 pedidos às rotas e duas campanhas gravadas no servidor (1.161 ações, uma delas com as sete fases) deram a mesma resposta nas duas versões, fora o que está abaixo.
+- Importação de CSV: o motivo de cada linha recusada aparece em português, e a tela não baixa mais o `zod` (54 KB antes de compactar).
+- Ano ou página com número absurdo é recusado com aviso; antes, virava uma consulta sem resultado. Nome de jogador passa a contar emoji como um caractere, como o banco já fazia.
+- Sem mudança no banco: nenhuma migration nova.
 
 ### 0.15.1 — 2026-12-25
 

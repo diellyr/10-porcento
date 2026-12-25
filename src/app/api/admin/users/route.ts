@@ -24,7 +24,7 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   return adminHandle(req, async (actor) => {
     assertSameOrigin(req);
-    const p = z.object({ id: z.string().uuid(), role }).parse(await req.json());
+    const p = z.object({ id: z.guid(), role }).parse(await req.json());
     await container().accountAdmin.setRole(actor, p.id, p.role);
     return { ok: true };
   }, 20);

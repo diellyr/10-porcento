@@ -152,6 +152,7 @@ describe("contas: o que cada administrador alcança", () => {
 });
 
 import { errorResponse, isZodError } from "@/server/http-api";
+import { ActionLogSchema } from "@/game/engine/schema";
 import { isBadPlacePath } from "@/middleware";
 
 describe("regressões encontradas pelo E2E", () => {
@@ -161,6 +162,9 @@ describe("regressões encontradas pelo E2E", () => {
     expect(isZodError(new Error("x"))).toBe(false);
     expect(isZodError({ name: "ZodError" })).toBe(false);
     expect(isZodError(null)).toBe(false);
+  });
+  it("lista muito maior que o limite é recusada de uma vez, sem conferir item por item (esgotava a memória do servidor)", () => {
+    expect(ActionLogSchema.safeParse(Array(20_000).fill(0)).error?.issues).toHaveLength(1);
   });
   it("erro previsto criado por outra cópia do módulo mantém o código e a mensagem (antes virava 500)", async () => {
     vi.resetModules();

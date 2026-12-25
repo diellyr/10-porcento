@@ -1,8 +1,9 @@
 import { AppError } from "../core/errors";
 import {
-  CSV_COVERAGE_YEARS, ChunkSchema, ImportRowSchema, MAX_ROWS_PER_CHUNK, StartSchema, periodRange, rowToFact, templateRow,
+  CSV_COVERAGE_YEARS, MAX_ROWS_PER_CHUNK, periodRange, rowToFact, templateRow,
   type ImportFieldKey,
 } from "../core/csv-import";
+import { ChunkSchema, StartSchema, conferirLinha } from "../core/csv-import-schema";
 import { DATASETS, type DatasetDef } from "../core/datasets";
 import type { ICacheRepository, IDataRepository, IImportRepository, ImportRecord, ISourceRegistry } from "../core/interfaces";
 import type { FactInput, SourceRecord } from "../core/types";
@@ -76,7 +77,7 @@ export class ImportService {
     const reasons = new Map<string, number>();
     let rejected = 0;
     rows.forEach((raw, i) => {
-      const parsed = ImportRowSchema.safeParse(raw);
+      const parsed = conferirLinha(raw);
       const why = !parsed.success ? `${parsed.error.issues[0]?.path.join(".") || "linha"}: ${parsed.error.issues[0]?.message}` : null;
       const res = parsed.success ? rowToFact(parsed.data, ds, { importId, index: imp.rowsSaved + imp.rowsRejected + i + 1, now }) : null;
       if (res?.ok) { facts.push(res.fact); return; }

@@ -8,7 +8,7 @@ const Body = z.union([z.object({ disabled: z.boolean() }).strict(), z.object({ p
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return superadminHandle(req, async (actor) => {
     assertSameOrigin(req);
-    const id = z.string().uuid().parse((await ctx.params).id);
+    const id = z.guid().parse((await ctx.params).id);
     const body = Body.parse(await req.json());
     const { accountAdmin } = container();
     if ("disabled" in body) await accountAdmin.setDisabled(actor, id, body.disabled);

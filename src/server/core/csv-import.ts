@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { ImportRow } from "./csv-import-schema";
 import type { DatasetDef } from "./datasets";
 import { CODE_BY_UF } from "./geo";
 import { normalizeText } from "./text";
@@ -28,27 +28,6 @@ export const MAX_ROWS_PER_CHUNK = 4000;
 export const MAX_FILE_ROWS = 300_000;
 /** Cobertura do que veio de CSV: 10 anos. Para voltar a consultar a API, desfaça a importação. */
 export const CSV_COVERAGE_YEARS = 10;
-
-export const ImportRowSchema = z.object({
-  ente_tipo: z.string().max(40).optional().nullable(),
-  ente_codigo: z.string().min(1).max(40),
-  ano: z.number().int().min(1990).max(new Date().getUTCFullYear() + 1),
-  periodo: z.number().int().min(0).max(12).optional().nullable(),
-  metrica: z.string().max(60).optional().nullable(),
-  categoria_tipo: z.string().max(40).optional().nullable(),
-  categoria_codigo: z.string().max(80).optional().nullable(),
-  categoria_rotulo: z.string().max(300).optional().nullable(),
-  valor: z.number().finite(),
-});
-export type ImportRow = z.infer<typeof ImportRowSchema>;
-
-export const ChunkSchema = z.object({ rows: z.array(z.unknown()).min(1).max(MAX_ROWS_PER_CHUNK) });
-
-export const StartSchema = z.object({
-  dataset: z.string().min(1).max(80),
-  filename: z.string().min(1).max(200),
-  totalRows: z.number().int().min(1).max(MAX_FILE_ROWS),
-});
 
 const ENTITY_ALIASES: Record<string, EntityType> = {
   country: "COUNTRY", pais: "COUNTRY", uniao: "COUNTRY", brasil: "COUNTRY", federal: "COUNTRY",

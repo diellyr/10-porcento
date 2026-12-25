@@ -58,7 +58,7 @@ export const SettingsSchema = z.object({
   cacheTtlMinutes: z.number().int().min(0).max(525_600).optional(),
   rateLimitPerMinute: z.number().int().min(1).max(600).optional(),
   baseUrl: z.string().max(300).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 }).strict();
 
 export const NewSourceSchema = z.object({
@@ -76,7 +76,7 @@ export const NewSourceSchema = z.object({
   rateLimitPerMinute: z.number().int().min(1).max(600).default(30),
   cacheTtlMinutes: z.number().int().min(0).max(525_600).default(1440),
   healthPath: z.string().regex(/^\/[\w\-./?=&%]*$/, "caminho inválido (comece com /)").optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 }).strict();
 
 export function deriveStatus(r: ConnectionTestResult, hasCredential: boolean, requiresAuth: boolean): SourceStatus {
