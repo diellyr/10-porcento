@@ -60,6 +60,8 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
   export MEUS10_MODELOS=<saída> MEUS10_SAIDA=<trabalho> PW_CHROMIUM_PATH=<chromium>
   .venv-blender/bin/python tools/blender/salas/fazer.py recepcao                    # a sala pronta, em 3 a 5 minutos (com --previa, só a imagem de conferência)
   ```
+- Versão leve de salas e personagens (`leve.mjs`): uma segunda lista de triângulos sobre os mesmos vértices, para a qualidade Baixa, para o que está longe e para as sombras. `gravar.mjs` e
+  `versoes.mjs` já a gravam; para refazer a de arquivos prontos (a versão em cache é trocada junto): `node tools/blender/leve.mjs public/jogo/3d/salas/*.glb public/jogo/3d/elenco/*-sala.glb`.
 - Cenários do modo 2D, com o servidor de desenvolvimento ligado: `node tools/cenas2d/fotografar.mjs http://localhost:3120 <fotos>` e `python -I tools/cenas2d/recortar.py <fotos>`.
 - Capturas de QA: `node tools/capturas/capturar.mjs <pasta> <porta> <prefixo> [vistas]` (Chromium sem GPU).
 
@@ -348,3 +350,95 @@ Compilação de produção (`npm run build`, OpenNext) concluída sem erro; paco
 prévia que a Cloudflare faz desta branch falha desde antes desta etapa, inclusive em versões que publicaram bem na `main`; o motivo só aparece no painel dela.
 
 **Pendente na 0.12.0**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (feitos na 0.14.0); vozes gravadas (chaves e vozes por personagem).
+
+### Salas novas em todo o jogo (0.14.0)
+Autorizado em 2026-12-24 ("Agora renderize as demais salas e tudo o que falta"), com a Recepção da UPA como padrão. **36 salas**, a do pátio também com a obra entregue, mais corredor,
+fachada, jardim, árvores e rua. Banco, RLS e APIs não mudaram. A única regra alterada foi pedida à parte: má administração não impede mais de passar de fase, a menos que a opção
+"Exigir boa administração para passar de fase" esteja ligada em Configurações → Regras do jogo.
+
+**O que mudou no jogo**
+- **Salas**: arquitetura, móveis, objetos, cartazes, telas e documentos próprios de cada uma, todos em português. A luz é calculada no Cycles (sol, céu e luz rebatida) e gravada nos vértices;
+  as sombras das pessoas e das portas são ao vivo.
+- **A sala acompanha a partida**: fila, falta de remédio, tamanho da equipe, obra parada ou entregue, luxo do Gestor (até o carro na vaga da ambulância quebrada), lixo e rachaduras do abandono,
+  painel de espera com o número do momento.
+- **Mapa**: todas as salas do nível cabem na tela, no computador e no celular, e as placas desviam dos botões.
+- **Modo 2D**: as mesmas salas e personagens, em fotos com camadas recortadas (`tools/cenas2d`). Cada estado da partida é uma camada, e no mapa cada sala é um botão no seu contorno. Os desenhos SVG
+  antigos dos cenários saíram.
+- **Elenco**: 27 personagens com roupas, cabelos e retratos refeitos (lapelas, coletes, barras de paletó, cachos, meias, calça e faixa do Gestor).
+- **Página inicial**: seis imagens refeitas com as salas e o elenco novos (`tools/capturas/promo.mjs`, que agora espera todas chegarem).
+
+**Tamanho dos arquivos e primeira visita**
+
+| | 0.13.0 | 0.14.0 |
+|---|---|---|
+| Sala (média de 37 arquivos) | desenhada por código | 443 KB (278 a 675); 40 mil triângulos (24 a 51 mil), 27 mil na versão leve |
+| Corredor, jardim e rua (2 arquivos) | desenhados por código | 1,2 e 1,3 MB; 104 e 118 mil triângulos, 71 e 80 mil na versão leve |
+| O que a cena 3D baixa na primeira visita à UPA, Alta | 7,73 MB | 8,80 MB |
+| idem, Média (padrão no celular) | 7,73 MB | 8,00 MB |
+| idem, Baixa | 1,66 MB | **6,24 MB** |
+
+A hospedagem não comprime modelo 3D ao enviar; as salas passaram a ser guardadas com gzip (`.glbz`, aberto por `src/game/ui/three/glbz.ts`), o que tirou 32% do que se baixa delas. Depois da
+primeira visita, o navegador guarda modelos, retratos e cenários por um dia sem perguntar se mudaram (`public/_headers`); o endereço de cada um leva a versão do arquivo.
+
+**Custo por quadro, antes (0.13.0) → depois (0.14.0)** — as duas versões rodando lado a lado, mesma câmera, 1280×720, média de 12 quadros contada no WebGL (`tools/capturas/medir.mjs`), Chromium
+sem placa de vídeo. "Pico" é o quadro que também refaz as sombras. Quadros por segundo **não** foram medidos em aparelho real.
+
+| Vista | Chamadas de desenho | Triângulos | Triângulos no pico |
+|---|---|---|---|
+| Mapa da UPA, Alta | 947 → 138 (−85%) | 816 → 552 mil (−32%) | 1.088 → 743 mil (−32%) |
+| Cofre, Alta | 707 → 110 (−84%) | 678 → 501 mil (−26%) | 840 → 648 mil (−23%) |
+| Gabinete, Alta | 778 → 88 (−89%) | 533 → 378 mil (−29%) | 717 → 515 mil (−28%) |
+| Gabinete com luxo 3, Alta | 841 → 122 (−85%) | 578 → 403 mil (−30%) | 778 → 557 mil (−28%) |
+| Recepção, Alta | 243 → 79 (−67%) | 468 → 327 mil (−30%) | 624 → 454 mil (−27%) |
+| Assembleia, Alta | 199 → 75 (−62%) | 480 → 406 mil (−15%) | 632 → 533 mil (−16%) |
+| Mapa da UPA, Média | 540 → 138 (−74%) | 454 → 395 mil (−13%) | 726 → 586 mil (−19%) |
+| Mapa do Estado, Média | 154 → 94 (−39%) | 293 → 349 mil (+19%) | 469 → 507 mil (+8%) |
+| Gabinete com luxo 3, Média | 480 → 122 (−75%) | 322 → 366 mil (+14%) | 522 → 520 mil (0%) |
+| Recepção, Média | 146 → 79 (−46%) | 260 → 296 mil (+14%) | 416 → 423 mil (+2%) |
+| Mapa da UPA, Baixa | 109 → 104 (−5%) | 166 → **331 mil** (2 vezes) | igual: não há sombra ao vivo |
+| Gabinete com luxo 3, Baixa | 69 → 88 (+28%) | 86 → **249 mil** (2,9 vezes) | igual |
+
+As chamadas de desenho caíram porque cada sala tem um material só e poucas malhas. Na Média o quadro mais pesado ficou parecido com o de antes, com bem menos chamadas. **Na Baixa o custo subiu**, como já tinha
+subido na 0.12.0: agora ela mostra as mesmas salas, com menos resolução, sem relevo e sem sombra das pessoas. Para aparelho que não dá conta, há o modo 2D.
+
+**Ajuste automático na Média** (menos de 24 quadros por segundo em três medidas seguidas): saem primeiro os efeitos de câmera; se não bastar, entram a versão leve em tudo e a resolução simples. Quem
+escolhe a Alta nunca perde nada sozinho.
+
+Imagens, na mesma câmera: `docs/capturas/0.14.0-antes-depois-1.webp` e `-2.webp`; as 36 salas: `0.14.0-salas.webp`.
+
+**Defeitos encontrados e corrigidos nesta etapa**
+- *Cantos, prateleiras e cadeiras pretos*: o ponto onde a luz de cada vértice é medida caía dentro da própria peça. Ele agora desliza só ao longo da face.
+- *Bandeirinhas e cartazes pretos ou piscando*: frente e verso no mesmo plano; as faces ficaram separadas por pelo menos 1 mm.
+- *Bordas serrilhadas e linhas pontilhadas nas quinas*: a suavização de bordas (MSAA) não chegava à imagem em que a cena é desenhada quando há efeitos de câmera; e o brilho das quinas finas
+  cintilava de longe. A suavização passou para a imagem certa, e o brilho fica mais fosco onde a superfície vira rápido.
+- *Pontos inválidos nos feixes de sol*: raiz de número negativo na borda do feixe.
+- *Lado de fora pesado demais*: de 243 mil para 104 a 118 mil triângulos, trocando folhas modeladas por cachos recortados.
+- *Qualidade Baixa pesada demais*: com as salas novas, ela tinha 3 a 4 vezes mais triângulos que na 0.13.0. Daí a versão leve (`tools/blender/leve.mjs`). As primeiras tentativas estragavam o que se
+  via: pilhas de papel pretas, o para-brisa da ambulância atravessado pela lataria, pontos escuros na pipoca, três tapetes persas sem desenho. Duas causas: a biblioteca mede luz e desenho em relação
+  ao tamanho da peça (nas pequenas quase não contavam) e pela média em volta do ponto (uma face estreita colada a uma grande ficava errada sem acusar). A ferramenta agora corrige a escala e
+  **confere cada peça depois de simplificar**: área, luz e desenho de cada lado. Se algo mudou, tenta com menos erro; se ainda assim muda, a peça fica como era. Nas 33.936 peças das salas e do lado de
+  fora, nenhuma passa do limite (12% da área, 4% da luz, 15% do desenho).
+- *Sombra em raios no tapete redondo da UBS e na mesa da Controladoria*: a luz de um disco grande estava só no centro e na borda. Esses dois passaram a usar mapa de luz.
+- *Espera das salas*: faixa preta ao lado do pátio enquanto ele não chegava, e uma sala que travasse no download impedia as seguintes de chegar. Agora a fila segue depois de 15 segundos.
+- *Mapa do modo 2D*: a área de cada sala cobria o mapa inteiro, e o centro do botão caía em outra sala (leitor de tela e controle por voz clicavam no lugar errado). O botão agora tem o tamanho da sala.
+- *Imagens da página inicial*: duas tinham saído antes de o pátio e o cofre terminarem de carregar. A de compartilhamento (`og.jpg`) ainda tinha a Célia e o Gestor antigos.
+
+**Avaliação** (minha; a direção de arte aprovada pelo dono é a da Recepção, e as demais salas aguardam a conferência dele)
+
+| Item | Resultado | Evidência |
+|---|---|---|
+| 36 salas e o pátio com a obra entregue | **Aprovado** | todas fotografadas na Alta e na Baixa, de longe e de perto; planta de cada uma conferida por teste (ninguém dentro de móvel, pontos clicáveis dentro da sala) |
+| Corredor, fachada, jardim, árvores e rua | **Aprovado** | vistas do mapa e das salas de borda, nas três qualidades |
+| Sala acompanhando a partida | **Aprovado** | fila, falta, equipe, obra, luxo, carro e abandono fotografados; os limites são testados e iguais nos modos 3D e 2D |
+| Mapa no computador e no celular | **Aprovado** | 1280×720 e 390×844, nos dois formatos de nível (5 e 6 salas) |
+| Modo 2D | **Aprovado** | 36 salas e 7 mapas; camadas empilhadas comparadas com a foto da sala cheia |
+| Elenco | **Aprovado**, com ressalvas | bigodes de Leandro, Edu e Cornélio ainda têm uma folga pequena no canto; de óculos escuros, a emoção do Guardião depende da boca e das sobrancelhas |
+| Qualidade Baixa | **Parcialmente aprovado** | as 36 salas ficam boas de ver, mas custam de 2 a 2,9 vezes os triângulos da 0.13.0, e a primeira visita baixa quase 4 vezes mais |
+| Desempenho em aparelho real | **Não avaliado** | sem placa de vídeo neste ambiente |
+
+**Testes** (2026-12-25, versão 0.14.0, Chromium sem placa de vídeo): `tsc` sem erros; **469 testes de unidade** (48 arquivos); **45 testes de ponta a ponta** (campanhas completas pela
+interface no modo 2D, conta, acessibilidade, painel administrativo). As 36 salas abertas na Alta e na Baixa, sem erro no console. Compilação de produção rodando no motor da Cloudflare (`workerd`) com a
+política de segurança do site, também sem erro: os sete níveis na Média, as 43 telas do modo 2D com todas as imagens, e partida nova até a conversa de abertura e a volta à sala, na Alta (1280×720), na
+Média, na Baixa e no 2D (390×844). Com duas salas travadas de propósito no download, as outras chegaram. O ajuste automático cedeu em dois passos na Média e não mexeu na Alta.
+
+**Pendente**: quadros por segundo em celular e notebook reais; vozes gravadas (chave e uma voz por personagem); sincronia labial por fonema (hoje a boca acompanha o volume da voz).

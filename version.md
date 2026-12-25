@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.13.0**
+**Versão atual: 0.14.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,21 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.14.0 — 2026-12-25
+
+- **MEUS 10%, salas novas em todo o jogo**: as 36 salas dos sete níveis, o corredor, a fachada, o jardim e a rua no padrão aprovado na Recepção da UPA, com móveis, cartazes, telas e
+  documentos próprios em português e luz de sol calculada para cada uma.
+- **O cenário acompanha a partida**: fila, falta de remédio, tamanho da equipe, obra parada ou entregue, luxo do Gestor, sujeira e rachaduras do abandono, painel de espera com o número do momento.
+- **Mapa**: todas as salas do nível cabem na tela, também no celular, e as placas não ficam mais atrás dos botões.
+- **Modo 2D novo**: as mesmas salas e personagens em imagens, para aparelhos sem 3D. No mapa, cada sala é um botão.
+- **Passar de fase**: má administração não impede mais. Quem quiser a regra antiga liga **Exigir boa administração para passar de fase** em *Configurações → Regras do jogo*.
+- **Elenco**: roupas, cabelos e retratos de 27 personagens corrigidos.
+- **Página inicial** com imagens das salas novas.
+- **Desempenho**: na qualidade Alta, 62% a 89% menos chamadas de desenho e 15% a 32% menos triângulos que na 0.13.0. A Média agora reduz também a resolução e o detalhe quando o aparelho não acompanha;
+  a Alta nunca reduz nada sozinha. A Baixa mostra as mesmas salas e por isso ficou mais pesada: no celular muito antigo, prefira o modo 2D.
+- **Download**: a primeira visita à cena 3D baixa 8,0 MB na Média (eram 7,7) e 6,2 MB na Baixa (eram 1,7). Depois disso o navegador guarda os arquivos.
+- Sem mudança no banco: nenhuma migration nova.
 
 ### 0.13.0 — 2026-12-24
 

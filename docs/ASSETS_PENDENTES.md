@@ -31,7 +31,7 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 
 ## Salas 3D
 - **Concluído na 0.14.0:** 36 salas em corte (sete níveis), corredor, jardim e rua, todas modeladas no Blender no padrão aprovado da Recepção, com luz calculada. Paredes que baixam ao girar, fila, estoque, equipe,
-  obra, luxo e abandono visíveis, painel de espera ao vivo, elenco animado com sombra, câmera de conversa e clima. O acabamento é o mesmo nas qualidades Alta, Média e Baixa; mudam a resolução, o relevo das texturas, os efeitos de câmera e as sombras das pessoas.
+  obra, luxo e abandono visíveis, painel de espera ao vivo, elenco animado com sombra, câmera de conversa e clima. O acabamento é o mesmo nas qualidades Alta, Média e Baixa; mudam a resolução, o relevo das texturas, os efeitos de câmera, as sombras das pessoas e o número de triângulos (na Baixa e ao longe, um terço a menos nas salas e metade nas pessoas).
 - **Pendente:** medir quadros por segundo em celular e notebook reais.
 - **Arquivos de terceiros:** origem e licença de cada textura, objeto, paisagem, fonte e ícone em `tools/blender/base/LICENCA.md`. Fora das salas, `public/jogo/3d/` ainda tem `venice_sunset_1k.hdr` (Poly Haven, CC0; luz do
   ambiente), `hardwood2_*.jpg` (exemplos do three.js, MIT; tampo da mesa da caneta) e `GlamVelvetSofa.glb` (© 2021 Wayfair LLC, **CC BY 4.0**, com crédito na página inicial; só na página de estudo `/estudo-visual`).
