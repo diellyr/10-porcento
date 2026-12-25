@@ -49,7 +49,7 @@ def recepcao(s):
     K.cartaz(s, "W", 0.30, 1.72, 0.62, 0.86, "maos", Q.cartaz("Lave<br>as mãos", "droplets", Q.TEAL, "depois de assinar também")); K.cartaz(s, "W", -2.55, 1.72, 0.70, 0.94, "paciencia", Q.cartaz("Tenha<br>paciência", "clock", Q.LARANJA, "paciente nós já temos")); K.cartaz(s, "W", 2.85, 1.72, 0.56, 0.80, "vacina", Q.cartaz("Vacine-se", "syringe", Q.AZUL, "quando chegar"))
     K.bebedouro(s, -4.36, -0.32, PI / 2); s.modelo("cadeira_rodas", 3.75, 0, 1.75, -2.2, 1.0); K.ventilador_pe(s, 2.55, 2.55, PI + 0.6); K.lixeira(s, -1.62, 1.35, "liso#5d6670~.5"); K.vaso(s, "filodendro", -4.15, 2.95 - 0.1, 0.9)
     with s.em(no="x_melhoria"):
-        K.vaso(s, "pachira", 4.2, 2.75, 0.95); K.vaso(s, "calathea", -1.62, -2.92, 1.1); K.vaso(s, "samambaia", 4.25, 0.95, 1.0)
+        K.vaso(s, "pachira", 4.22, -1.75, 0.95); K.vaso(s, "calathea", -1.62, -2.92, 1.1); K.vaso(s, "samambaia", 4.25, 0.95, 1.0)
     with s.em(no="x_degradado"):
         s.modelo("saco_lixo", 3.05, 0, 2.75, 0.4, 1.0); s.modelo("saco_lixo", 3.55, 0, 2.85, 2.0, 0.8); s.modelo("piso_molhado", -1.55, 0, -0.55, 0.5, 1.0); s.torno("liso#5a7fb0~.4", (-1.05, 0, -1.35), [(0, 0), (0.12, 0), (0.155, 0.26), (0.165, 0.265), (0.15, 0.27), (0.13, 0.05), (0, 0.05)], 18); s.cil("liso#8fb4c4~.05", (-1.05, 0.16, -1.35), 0.138, 0.004, seg=18)
         for i, (x, z, r) in enumerate(((-1.5, -1.0, 0.36), (-1.05, -0.7, 0.24), (-1.85, -0.75, 0.2))):
@@ -263,8 +263,9 @@ def cofre(s):
             if txt:
                 with s.em(0, 0.17, 0.199):
                     s.arte("cifra", 0.17, 0.17, Q.texto_simples("R$", "#c9b48a", "#2f4a3e", "pb"), ppm=280)
-    for x, y, z, r in ((-2.95, 0.26, 2.62, 0.2), (-2.55, 0.26, 2.70, -0.3), (-2.72, 0.60, 2.66, 0.1)):
-        malote(x, y, z, r, 0.95)
+    with s.em(-2.75, 0, 2.62, PI / 2 + 0.2):                                      # tampo do carrinho a 80,5 cm, prateleira do meio a 48,5 cm
+        for x, y, z, r, e in ((-0.24, 0.806, 0.01, -0.95, 0.95), (0.24, 0.806, -0.02, -1.35, 0.88), (-0.23, 0.487, 0.0, -1.2, 0.62), (0.21, 0.487, 0.0, -0.9, 0.62)):
+            malote(x, y, z, r, e)
     malote(1.92, 0, -2.75, 0.3, 1.1); malote(4.05, 0, -1.30, -0.3, 1.2)
     s.caixa("mogno", (4.05, 0, 0.55), (0.72, 0.42, 1.15), 0.014)
     for k in range(4):
@@ -289,8 +290,50 @@ def cofre(s):
     s.info["pessoas"] = [[0.35, -0.95], [-3.35, 0.95]]; s.info["figurantes"] = [[0.35, 1.70, PI, 0.49], [-1.75, -1.95, 0.6]]
 
 
-def patio(s):
-    """Ambulâncias (uma anda) e a sala de observação, em obra, já com a faixa de inauguração."""
+def observacao(s, cx, cz):
+    """A sala de observação entregue: paredes, vidro, telhado e, desta vez, leitos dentro."""
+    par, verde, w, d, h, b = "parede#f5f8f3", "liso#2f9a5f~.4", 3.24, 2.98, 2.50, 0.13; fz, fx = cz + d / 2, cx + w / 2
+    s.caixa(par, (cx, b, cz), (w, h, d), 0.012, mapa=True, sem="b"); s.caixa("azulejo#cfe9dc", (cx, b, cz), (w + 0.02, 0.62, d + 0.02), 0.004, mapa=True, sem="tb")
+    s.caixa(verde, (cx, b + 0.62, cz), (w + 0.035, 0.05, d + 0.035), 0.006); s.caixa("liso#fbfbf8~.5", (cx, b + h, cz), (w + 0.34, 0.12, d + 0.34), 0.012, mapa=True); s.caixa(verde, (cx, b + h + 0.12, cz), (w + 0.24, 0.20, d + 0.24), 0.012); s.caixa("concreto#d9d8d0", (cx, b + h + 0.27, cz), (w + 0.10, 0.055, d + 0.10), 0.004, mapa=True)
+    # telhado: caixa-d'água e ar-condicionado
+    s.torno("liso#2f6fb0~.45", (cx - 0.95, b + h + 0.32, cz - 0.75), [(0, 0), (0.40, 0), (0.46, 0.50), (0.48, 0.52), (0.48, 0.56), (0.30, 0.66), (0.09, 0.68), (0.09, 0.71), (0, 0.71)], 26)
+    s.caixa("liso#e4e7e8~.4", (cx + 0.75, b + h + 0.36, cz - 0.55), (0.86, 0.58, 0.36), 0.02)
+    with s.em(cx + 0.60, b + h + 0.65, cz - 0.368):
+        s.torno("liso#2a2d31~.6", (0, 0, 0), [(0.22, 0), (0.22, 0.012), (0.20, 0.012), (0.20, 0.002), (0, 0.002)], 24, "z")
+        for i in range(5):
+            s.caixa("liso#c9cdd0~.4", (0, -0.17 + i * 0.085, 0.012), (0.42 - 0.16 * abs(i - 2) / 2, 0.012, 0.006), 0.002)
+    leito = lambda n, cor: f'<div class="f" style="background:linear-gradient(180deg,#fdf3dc 0 62%,#d9e6df 62%);position:relative;overflow:hidden"><div style="position:absolute;left:0;top:0;width:20%;height:100%;background:repeating-linear-gradient(90deg,{cor} 0 5cqw,#fff3 5cqw 8cqw),{cor}"></div><div style="position:absolute;left:26%;bottom:17%;width:66%;height:17%;background:#fff;border-radius:3cqw 1cqw 0 0"></div><div style="position:absolute;left:28%;bottom:31%;width:17%;height:9%;background:#e9f3ff;border-radius:2cqw"></div><div style="position:absolute;left:45%;bottom:24%;width:47%;height:13%;background:{cor};border-radius:1cqw"></div><div style="position:absolute;left:25%;bottom:10%;width:2%;height:34%;background:#8f9aa3"></div><div style="position:absolute;left:92%;bottom:10%;width:2%;height:24%;background:#8f9aa3"></div><div style="position:absolute;right:7%;top:14%;width:24%;height:20%;background:#12303a;border-radius:1cqw;color:#6ff0a6;font-weight:800;font-size:11cqh;text-align:center;line-height:20cqh">{n}</div></div>'
+    def janela(x, y, larg, alt, chave, html):                                  # caixilho com a cena de dentro
+        for q, (xx, yy, ww, hh) in enumerate(((x, y - alt / 2 - 0.05, larg + 0.16, 0.05), (x, y + alt / 2, larg + 0.10, 0.05), (x - larg / 2 - 0.025, y - alt / 2, 0.05, alt), (x + larg / 2 + 0.025, y - alt / 2, 0.05, alt), (x, y - alt / 2, 0.028, alt))):
+            s.caixa(verde if q else "marmore", (xx, yy, 0.03 if q else 0.05), (ww, hh, 0.09 if q else 0.14), 0.006)
+        with s.em(x, y, 0.004):
+            s.arte(chave, larg, alt, html, brilho=0.085, asp=0.06, ppm=150)
+    with s.em(cx, b, fz):                                                      # frente: porta de vidro, janela, marquise e letreiro
+        for xx in (-1.29, 0.07):
+            s.caixa(verde, (xx, 0, 0.03), (0.06, 2.06, 0.09), 0.006)
+        s.caixa(verde, (-0.61, 2.0, 0.03), (1.42, 0.06, 0.09), 0.006); s.caixa(verde, (-0.61, 0, 0.032), (0.035, 2.0, 0.05), 0.004)
+        with s.em(-0.61, 1.0, 0.005):
+            s.arte("dentro", 1.30, 2.0, '<div class="f" style="background:linear-gradient(180deg,#fff7e4 0 70%,#cfd9d2 70%);position:relative"><div style="position:absolute;inset:12% 14% 30% 14%;background:#fff;border-radius:2cqw"></div><div class="f c pb" style="position:absolute;left:0;top:18%;height:14%;color:#2f9a5f;font-size:13cqw">OBSERVAÇÃO</div><div style="position:absolute;left:20%;bottom:22%;width:60%;height:13%;background:#2f9a5f"></div><div style="position:absolute;left:18%;bottom:34%;width:64%;height:3%;background:#c9b48a"></div></div>', brilho=0.08, asp=0.06, ppm=110)
+        for q in (-1, 1):
+            s.caixa(K.CROMO, (-0.61 + q * 0.075, 0.80, 0.062), (0.022, 0.52, 0.022), 0.008)
+        janela(0.86, 1.36, 1.10, 1.02, "leito1", leito("72", "#5fb48a")); s.caixa("liso#fbfbf8~.5", (-0.61, 2.16, 0.30), (1.62, 0.07, 0.62), 0.012)
+        for q in (-1, 1):
+            s.tubo(K.ACO, [(-0.61 + q * 0.70, 2.46, 0.02), (-0.61 + q * 0.70, 2.23, 0.52)], 0.010, 6)
+    with s.em(cx, b + h + 0.22, fz + 0.125):
+        s.arte("letreiro", 2.55, 0.185, '<div class="f c pb" style="background:#2f9a5f;color:#fff;font-size:78cqh;letter-spacing:.03em">SALA DE OBSERVAÇÃO</div>', ppm=220)
+    with s.em(cx + 0.88, b + 2.21, fz + 0.050):
+        P.faixa_pano(s, "aberta", 1.34, 0.40, Q.faixa("ABERTA", "#e8b84a", "#2c1a06", "com leito, lençol e tudo"), 0.02)
+    with s.em(fx, b, cz, PI / 2):                                              # lado: duas janelas
+        janela(-0.72, 1.36, 0.98, 0.94, "leito2", leito("80", "#5b8fd0")); janela(0.72, 1.36, 0.98, 0.94, "leito3", leito("68", "#d9a34a"))
+    # rampa com corrimão, canteiro na porta
+    s.peca("concreto#cfcac0", [(cx - 1.31, b, fz), (cx + 0.09, b, fz), (cx + 0.09, 0.004, fz + 0.92), (cx - 1.31, 0.004, fz + 0.92), (cx - 1.31, 0, fz), (cx + 0.09, 0, fz)], [[3, 2, 1, 0], [0, 4, 3], [2, 5, 1]], mapa=True)
+    for q in (-1.27, 0.05):
+        s.tubo(K.ACO, [(cx + q, b, fz + 0.06), (cx + q, b + 0.86, fz + 0.06), (cx + q, 0.90, fz + 0.86), (cx + q, 0.02, fz + 0.86)], 0.018, 8, 0.10)
+    s.caixa("tijolo", (cx + 0.88, 0, fz + 0.34), (1.26, 0.26, 0.46), 0.01); s.caixa("terra#8a7a6a", (cx + 0.88, 0.25, fz + 0.34), (1.16, 0.02, 0.36), 0.004); V.arbusto(s, cx + 0.56, fz + 0.34, 0.20, 0.34, 0.25, flores=16); V.arbusto(s, cx + 1.18, fz + 0.34, 0.20, 0.34, 0.25, flores=16)
+
+
+def patio(s, pronta=False):
+    """Ambulâncias (uma anda) e a sala de observação: em obra, já com a faixa de inauguração, ou entregue de verdade (`pronta`)."""
     s.info["porta"] = "N"; s.ceu = 2.1; muro, W, D = "parede#e9e4d8", 9.6, 7.0
     v = [(-W / 2, 0, D / 2), (W / 2, 0, D / 2), (W / 2, 0, -D / 2), (-W / 2, 0, -D / 2)]; s.peca("asfalto#7b7e84", v, [[0, 1, 2, 3]], [[0, 1.0, 0]] * 4, uv=[((x + 4.8) / 2.6, (z + 3.5) / 2.6) for x, _, z in v], mapa=True); s.caixa("concreto#8d8a84", (0, -0.2, 0), (W, 0.195, D), 0.005, sem="tb", mapa=False)
     s.caixa("calcada#e9e4da", (0, 0, -2.86), (W - 0.56, 0.09, 1.0), 0.012, mapa=True)
@@ -307,39 +350,54 @@ def patio(s):
     for x in (-4.62, -2.70, -0.62):
         K.no_chao(s, "faixa_b", x, -0.55, 0.10, 3.5, '<div style="width:100%;height:100%;background:#efece2"></div>', ppm=40)
     K.no_chao(s, "vaga", -3.66, 2.18, 1.6, 0.42, f'<div class="f c pb" style="background:#6d7076;color:#f3efe2;font-size:52cqh">AMBULÂNCIA</div>', ppm=170)
-    P.furgao(s, -3.66, -0.52, -PI / 2); P.furgao(s, -1.66, -0.72, -PI / 2 + 0.05, cor="#ddd8c9", faixa="#a8443a", sub="AGUARDA PEÇA DESDE MARÇO", chave="amb2", rodas=False)
+    P.furgao(s, -3.66, -0.52, -PI / 2); K.no_chao(s, "vaga", -1.66, 2.18, 1.6, 0.42, None)
+    # na segunda vaga: a ambulância parada desde março ou, quando o gestor enriquece, o carro dele. O volume comum aos dois tapa a luz do chão.
+    with s.em(-1.66, 0, -0.72, -PI / 2 + 0.05):
+        with s.em(no="fantasma"):
+            s.caixa("liso#6d6f74", (0, 0.24, 0), (4.10, 0.62, 1.66), 0.02); s.caixa("liso#6d6f74", (-0.45, 0.86, 0), (2.60, 0.50, 1.50), 0.02)
+            for xx, zz in ((-1.3, -0.72), (-1.3, 0.72), (1.3, -0.72), (1.3, 0.72)):
+                s.caixa("liso#2a2b2e", (xx, 0.003, zz), (0.40, 0.24, 0.20), 0.004)
+    with s.em(no="x_semcarrao"):
+        P.furgao(s, -1.66, -0.72, -PI / 2 + 0.05, cor="#ddd8c9", faixa="#a8443a", sub="AGUARDA PEÇA DESDE MARÇO", chave="amb2", rodas=False)
+    with s.em(no="x_carrao"):
+        P.sedan(s, -1.66, -0.66, -PI / 2 + 0.03)
     s.modelo("ferramentas", -0.42, 0, 0.35, 0.5, 1.0) ; P.cone(s, -2.45, 1.95); P.cone(s, -0.85, 1.62, 0.46); s.modelo("tambor", -0.35, 0, -1.95, 0, 0.9)
     # a obra
     cx, cz = 3.05, -1.62; s.caixa("concreto#cfcac0", (cx, 0, cz), (3.25, 0.13, 3.0), 0.01, mapa=True)
-    def parede_t(x0, x1, z, hs, giro=0):                                        # alvenaria subindo em degraus
-        n = len(hs)
-        for i, h in enumerate(hs):
-            xa = x0 + (x1 - x0) * i / n; xb = x0 + (x1 - x0) * (i + 1) / n
-            with s.em(cx, 0.13, cz, giro):
-                s.caixa("tijolo", ((xa + xb) / 2, 0, z), (abs(xb - xa), h, 0.15), 0.004, mapa=True, sem="b")
-    parede_t(-1.40, 1.40, -1.30, (1.75, 1.75, 1.35, 1.35, 1.75, 1.95)); parede_t(-1.25, 1.10, 1.42, (1.95, 1.35, 0.95, 0.62), -PI / 2)
-    for x, z in ((-1.42, -1.30), (1.42, -1.30), (-1.42, 1.22), (1.42, 1.22)):
-        with s.em(0, 0.13, 0):
-            P.pilar(s, cx + x, cz + z, 2.15, 0.26, 0.36)
-    P.andaime(s, 2.35, -2.12, 0.0, 1.55, 0.72, 2.25, (1.10,)); K.caixa_papelao(s, 2.05, 1.27, -2.12, 0.3, 0.2, 0.25, 0.2, "TINTA"); P.capacete(s, 2.62, 1.27, -2.05, 0.6)
-    with s.em(cx, 2.02, cz + 1.37):
-        P.faixa_pano(s, "inaug", 2.72, 0.52, Q.faixa("INAUGURAÇÃO", Q.VERMELHO, "#ffffff", "Sala de Observação · falta só a sala"), 0.04)
-    s.tubo("liso#c8323c~.35", [(cx - 1.35, 0.98, cz + 1.40), (cx - 0.6, 0.90, cz + 1.41), (cx + 0.1, 0.87, cz + 1.41), (cx + 0.7, 0.90, cz + 1.41), (cx + 1.35, 0.98, cz + 1.40)], 0.022, 6)
-    for q in (-1, 1):
-        s.almofada("liso#c8323c~.35", (cx + 0.02 + q * 0.13, 0.80, cz + 1.44), (0.22, 0.15, 0.06), (0.5, 0.6), 14, 6)
-    P.betoneira(s, 0.95, -2.05, 0.5); P.monte(s, 3.95, 1.32, 0.62, 0.42, "asfalto#e6cb96"); s.modelo("carrinho_mao", 2.95, 0, 1.45, 2.4, 0.95); P.saco(s, 1.62, 0, 0.98, 0.4); P.saco(s, 1.66, 0.145, 0.99, 0.62); P.saco(s, 1.58, 0.29, 0.96, 0.25); P.tijolos(s, 0.98, -0.62, PI / 2, 0.85, 0.50, 0.50, 3)
+    if pronta:
+        observacao(s, cx, cz); s.caixa("tijolo", (3.55, 0, 1.52), (1.5, 0.28, 0.62), 0.01); s.caixa("terra#8a7a6a", (3.55, 0.27, 1.52), (1.40, 0.02, 0.52), 0.004); V.arbusto(s, 3.15, 1.52, 0.26, 0.46, 0.27, flores=24); V.arbusto(s, 3.95, 1.52, 0.26, 0.46, 0.27, flores=24)
+    else:
+        def parede_t(x0, x1, z, hs, giro=0):                                        # alvenaria subindo em degraus
+            n = len(hs)
+            for i, h in enumerate(hs):
+                xa = x0 + (x1 - x0) * i / n; xb = x0 + (x1 - x0) * (i + 1) / n
+                with s.em(cx, 0.13, cz, giro):
+                    s.caixa("tijolo", ((xa + xb) / 2, 0, z), (abs(xb - xa), h, 0.15), 0.004, mapa=True, sem="b")
+        parede_t(-1.40, 1.40, -1.30, (1.75, 1.75, 1.35, 1.35, 1.75, 1.95)); parede_t(-1.25, 1.10, 1.42, (1.95, 1.35, 0.95, 0.62), -PI / 2)
+        for x, z in ((-1.42, -1.30), (1.42, -1.30), (-1.42, 1.22), (1.42, 1.22)):
+            with s.em(0, 0.13, 0):
+                P.pilar(s, cx + x, cz + z, 2.15, 0.26, 0.36)
+        P.andaime(s, 2.35, -2.12, 0.0, 1.55, 0.72, 2.25, (1.10,)); K.caixa_papelao(s, 2.05, 1.27, -2.12, 0.3, 0.2, 0.25, 0.2, "TINTA"); P.capacete(s, 2.62, 1.27, -2.05, 0.6)
+        with s.em(cx, 2.02, cz + 1.37):
+            P.faixa_pano(s, "inaug", 2.72, 0.52, Q.faixa("INAUGURAÇÃO", Q.VERMELHO, "#ffffff", "Sala de Observação · falta só a sala"), 0.04)
+        s.tubo("liso#c8323c~.35", [(cx - 1.35, 0.98, cz + 1.40), (cx - 0.6, 0.90, cz + 1.41), (cx + 0.1, 0.87, cz + 1.41), (cx + 0.7, 0.90, cz + 1.41), (cx + 1.35, 0.98, cz + 1.40)], 0.022, 6)
+        for q in (-1, 1):
+            s.almofada("liso#c8323c~.35", (cx + 0.02 + q * 0.13, 0.80, cz + 1.44), (0.22, 0.15, 0.06), (0.5, 0.6), 14, 6)
+        P.betoneira(s, 0.95, -2.05, 0.5); P.monte(s, 3.95, 1.32, 0.62, 0.42, "asfalto#e6cb96"); s.modelo("carrinho_mao", 2.62, 0, 1.74, 2.4, 0.95); P.saco(s, 1.62, 0, 0.98, 0.4); P.saco(s, 1.66, 0.145, 0.99, 0.62); P.saco(s, 1.58, 0.29, 0.96, 0.25); P.tijolos(s, 0.98, -0.62, PI / 2, 0.85, 0.50, 0.50, 3)
     # placa da obra, na frente
     with s.em(0.42, 0, 1.22, 0.28):
         for q in (-1, 1):
             s.caixa("tabua#c9a272", (q * 0.62, 0, -0.03), (0.07, 1.72, 0.05), 0.005)
         s.caixa("liso#f3f0e8~.5", (0, 0.78, 0.0), (1.52, 0.98, 0.03), 0.006)
         with s.em(0, 1.27, 0.0165):
-            s.arte("placaobra", 1.48, 0.94, Q.placa_obra("SALA DE OBSERVAÇÃO", [("Início", "2019"), ("Entrega", "em breve"), ("Aditivos", "10"), ("Leitos", "0")], Q.AZUL), ppm=300)
+            s.arte("placaobra", 1.48, 0.94, Q.placa_obra("SALA DE OBSERVAÇÃO", [("Obra", "100%"), ("Leitos", "8"), ("Aditivos", "chega!"), ("Goteiras", "0")], Q.VERDE, "OBRA ENTREGUE") if pronta else Q.placa_obra("SALA DE OBSERVAÇÃO", [("Início", "2019"), ("Entrega", "em breve"), ("Aditivos", "10"), ("Leitos", "0")], Q.AZUL), ppm=300)
     # canteiros, banco, lixeira
     for x, z, e in ((-4.15, 2.98, 0.9), (4.25, 2.85, 0.9)):
         s.caixa("tijolo", (x, 0, z), (0.72, 0.30, 0.66), 0.01); s.caixa("terra#8a7a6a", (x, 0.29, z), (0.62, 0.02, 0.56), 0.004); V.arbusto(s, x, z, 0.36, 0.62, 0.28, flores=26)
     K.banco_madeira(s, 1.5, 2.95, 2.88, PI); s.modelo("lata_lixo", 1.85, 0, 2.92, 0.3, 0.9)
     s.info["pontos"] = {"obra": [3.05, 1.5, -0.9], "placa": [0.42, 1.45, 1.22]}; s.info["pessoas"] = [[-0.55, 2.35]]; s.info["figurantes"] = [[-4.05, 2.16, 0.9], [2.25, 0.42, -0.6]]; s.info["aberta"] = 1; s.info["sonda"] = [0.2, 1.7, 1.6]
+    if pronta:                                                                  # outra versão da mesma sala: os lugares são os da ficha do pátio
+        s.info["pontos"] = s.info["pessoas"] = s.info["figurantes"] = None
 
 
-SALAS = {"recepcao": recepcao, "farmacia": farmacia, "enfermagem": enfermagem, "administracao": administracao, "cofre": cofre, "patio": patio}
+SALAS = {"recepcao": recepcao, "farmacia": farmacia, "enfermagem": enfermagem, "administracao": administracao, "cofre": cofre, "patio": patio, "patio-pronto": lambda s: patio(s, True)}

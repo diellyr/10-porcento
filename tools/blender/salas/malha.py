@@ -218,7 +218,7 @@ class Sala:
             v, f, n = repartir(v, f, n)
         return s.peca(mat, v, f, n, uv=uv, mapa=mapa, desloca=desloca)
 
-    def torno(s, mat, c, perfil, seg=20, eixo="y", raio=None, ang=35, cor=None, arco=TAU):
+    def torno(s, mat, c, perfil, seg=20, eixo="y", raio=None, ang=35, cor=None, arco=TAU, mapa=False):
         """Sólido de revolução; perfil de (raio, altura), de baixo para cima. `raio(ângulo, altura)` faz gomos e caneluras."""
         p, = _passos(np.asarray(perfil, float)); fecha = arco >= TAU - 1e-6; a = np.linspace(0, arco, seg, endpoint=not fecha); m = len(a); vs = []
         for r, h in p:
@@ -227,7 +227,7 @@ class Sala:
         v = np.concatenate(vs); t = triangular(f); ar = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1); t = t[ar > 1e-10]
         if eixo != "y":
             v = v[:, (1, 0, 2)] * (1, -1, 1) if eixo == "x" else v[:, (0, 2, 1)] * (1, -1, 1)
-        v, t = _soldar(v, t); return s.peca(mat, v + np.asarray(c, float), t, ang=ang, cor=None if cor is None else cor)
+        v, t = _soldar(v, t); return s.peca(mat, v + np.asarray(c, float), t, ang=ang, cor=None if cor is None else cor, mapa=mapa)
 
     def cil(s, mat, c, r, h, r2=None, seg=20, eixo="y", bisel=0.004, oco=False):
         """Cilindro (ou tronco de cone) com as bordas quebradas; `c` é o centro da base."""
@@ -269,11 +269,11 @@ class Sala:
             mapa = abs(area) > 0.5
         return s.peca(mat, v, f, mapa=mapa, ang=46)
 
-    def almofada(s, mat, c, t, e=(0.35, 0.7), nu=20, nv=10):
-        """Estofado de cantos arredondados (superelipsoide); `c` é o centro da base."""
+    def almofada(s, mat, c, t, e=(0.35, 0.7), nu=20, nv=10, mapa=None):
+        """Estofado de cantos arredondados (superelipsoide); `c` é o centro da base. Colchão e manta recebem a luz num mapa: o meio deles fica debaixo do travesseiro, e nos vértices isso virava mancha."""
         a = np.arange(nu) / nu * TAU + math.pi / nu; b = np.linspace(-math.pi / 2, math.pi / 2, nv + 1); q = lambda x, k: np.sign(x) * np.abs(x) ** k; hx, hy, hz = np.asarray(t, float) / 2
         v = np.concatenate([np.stack([hx * q(np.cos(w), e[1]) * q(np.cos(a), e[0]), np.full(nu, hy * q(np.sin(w), e[1])), -hz * q(np.cos(w), e[1]) * q(np.sin(a), e[0])], 1) for w in b]); f = triangular([[j * nu + i, j * nu + (i + 1) % nu, (j + 1) * nu + (i + 1) % nu, (j + 1) * nu + i] for j in range(nv) for i in range(nu)])
-        v, f = _soldar(v, f); return s.peca(mat, v + (c[0], c[1] + hy, c[2]), f, ang=75)
+        v, f = _soldar(v, f); return s.peca(mat, v + (c[0], c[1] + hy, c[2]), f, ang=75, mapa=t[0] * t[2] > 0.3 if mapa is None else mapa)
 
     def grade(s, mat, P, dupla=False, mapa=False, uv=None, ang=60):
         """Superfície a partir de uma matriz de pontos (linhas × colunas × 3)."""
@@ -299,11 +299,15 @@ class Sala:
                 s.arte(chave, w, h, brilho=brilho, asp=asp)
         return s
 
-    def modelo(s, nome, x=0, y=0, z=0, ry=0, e=1.0, cor=None, rx=0, rz=0):
-        """Modelo CC0 já convertido por modelos.py (origem no centro da base)."""
-        q = np.load(MODELOS / f"{nome}.npz"); c = q["cor"] if cor is None else np.clip(q["cor"] * lin(hexa(cor.lstrip("#"))), 0, 1)
+    def modelo(s, nome, x=0, y=0, z=0, ry=0, e=1.0, cor=None, rx=0, rz=0, sem=None):
+        """Modelo CC0 já convertido por modelos.py (origem no centro da base). `sem`: caixa (x0, y0, z0, x1, y1, z1), na medida do modelo; as faces inteiras dentro dela saem."""
+        q = np.load(MODELOS / f"{nome}.npz"); c = q["cor"] if cor is None else np.clip(q["cor"] * lin(hexa(cor.lstrip("#"))), 0, 1); v, t = q["v"], q["t"]
+        if sem is not None:
+            t = t[~((v >= sem[:3]) & (v <= sem[3:])).all(1)[t].all(1)]; fica = np.unique(t); troca = np.full(len(v), -1); troca[fica] = np.arange(len(fica)); t = troca[t]
+        else:
+            fica = slice(None)
         with s.em(x, y, z, ry, rx, rz, e):
-            s.peca(Material("liso#ffffff"), q["v"], q["t"], q["n"], cor=np.clip(c / 0.8, 0, 1), asp=q["asp"], met=q["met"], uv=q["v"][:, :2])
+            s.peca(Material("liso#ffffff"), v[fica], t, q["n"][fica], cor=np.clip(c[fica] / 0.8, 0, 1), asp=q["asp"][fica], met=q["met"][fica], uv=v[fica][:, :2])
         return s
 
     def luz(s, tipo, x, y, z, forca, cor="fff1dc", tam=(0.3, 0.3), alvo=None):

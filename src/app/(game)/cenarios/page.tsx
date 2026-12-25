@@ -1,20 +1,25 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { LOCATIONS } from "@/game/content/locations";
-import { LocationScene } from "@/game/ui/art/Scenes";
+import { Suspense, useMemo } from "react";
+import { LEVELS } from "@/game/content/levels";
+import { fictionalScenario } from "@/game/content/scenario";
+import { apply } from "@/game/engine/rules";
+import { worldView } from "@/game/engine/scoring";
+import type { GameState, LocationId } from "@/game/engine/types";
 import { UpaMap } from "@/game/ui/art/UpaMap";
-import type { CharId, LocationId } from "@/game/engine/types";
+import { GameScene } from "@/game/ui/GameScene";
 
-const world = { filaNivel: 3, estoqueNivel: 1, luxoNivel: 0, degradacao: 1, melhoria: 0, equipeNivel: 1, obraConcluida: false };
-const P: Record<string, Record<string, CharId>> = {
-  recepcao: { celia: "celia" }, farmacia: { roberto: "roberto" }, enfermagem: { joana: "joana" }, administracao: { toninho: "toninho", juninho: "juninho" }, cofre: { guardiao: "guardiao" }, patio: { cornelio: "cornelio" },
-  secretaria: { "n2-marlene": "marlene", "n2-valdemar": "valdemar", "n2-roberto": "roberto" }, planejamento: { "n2-rita": "rita" }, prefeitura: { "n2-lucia": "lucia", "n2-guardiao": "guardiao" }, camara: { "n2-nelson": "nelson", "n2-cornelio": "cornelio", "n2-celia": "celia", "n2-bento": "bento" }, ubs: { "n2-edu": "edu" },
-};
+/**
+ * Galeria do modo 2D: as cenas com os botões do jogo. ?nivel=1 · ?l=sala (uma só) · ?caso=3 · ?mapa=1 · e os números que mudam a sala:
+ * qualidade, fila, estoque, equipe, patrimonio, obra=1. Só existe em desenvolvimento (ou com GAME_GALLERY=1).
+ */
 function G() {
-  const sp = useSearchParams(); const only = sp.get("l"); const lux = Number(sp.get("lux") ?? 0); const bom = sp.get("bom") === "1";
-  const w = { ...world, luxoNivel: lux, ...(bom ? { filaNivel: 0, estoqueNivel: 3, melhoria: 2, degradacao: 0, equipeNivel: 2, obraConcluida: true } : {}) };
-  if (sp.get("mapa")) return <div className="mx-auto max-w-[1200px] p-4" id="mapa"><UpaMap atual="farmacia" nome="UPA 24h Dona Esperança" onSelect={() => undefined} pins={{ recepcao: { novo: 0, objetivo: false }, farmacia: { novo: 3, objetivo: true }, enfermagem: { novo: 1, objetivo: false }, administracao: { novo: 2, objetivo: false }, cofre: { novo: 0, objetivo: false }, patio: { novo: 0, objetivo: false } }} /></div>;
-  return <div className="space-y-4 p-4">{(Object.keys(LOCATIONS) as LocationId[]).filter((l) => !only || only === l).map((l) => <div key={l} className="mx-auto aspect-video max-w-[1100px] overflow-hidden rounded-2xl"><LocationScene location={l} world={w} caso={1} pessoas={P[l] ?? {}} falando={null} filaMin={94} /></div>)}</div>;
+  const sp = useSearchParams(), num = (k: string, d: number) => Number(sp.get(k) ?? d), nivel = num("nivel", 1), L = LEVELS[nivel]!, so = sp.get("l");
+  const s = useMemo(() => {
+    const r = apply(null, "g", { type: "start", playerName: "Teste", avatar: "av1", scenario: fictionalScenario("2026-01-01T00:00:00.000Z"), seed: 7, gameId: "cenarios" }).state, n = (k: string, d: number) => Number(sp.get(k) ?? d);
+    return { ...r, nivel, caso: n("caso", L.primeiro), pub: { ...r.pub, qualidade: n("qualidade", 85), acesso: n("qualidade", 85), filaMin: n("fila", 30), estoqueDias: n("estoque", 20), equipe: n("equipe", 70) }, personal: { ...r.personal, patrimonio: n("patrimonio", 0) }, decisions: sp.get("obra") ? [{ id: "d5", optionId: "corrigir-cronograma" }] : [] } as unknown as GameState;
+  }, [sp, nivel, L]);
+  if (sp.get("mapa")) return <div className="mx-auto max-w-[1000px] p-4" id="mapa"><UpaMap atual={L.inicial} nivel={nivel} locais={L.locais} obraConcluida={worldView({ ...s, caso: 7 }).obraConcluida} nome={s.scenario.unidade} onSelect={() => undefined} pins={Object.fromEntries(L.locais.map((l, i) => [l, { novo: i % 4, objetivo: i === 1 }]))} /></div>;
+  return <div className="space-y-4 p-4">{L.locais.filter((l) => !so || so === l).map((l: LocationId) => <div key={l} id={`cena-${l}`} className="mx-auto max-w-[1280px]"><GameScene s={{ ...s, location: l }} onPick={() => undefined} reduzir /></div>)}</div>;
 }
 export default function Page() { return <Suspense><G /></Suspense>; }

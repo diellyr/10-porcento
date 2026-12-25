@@ -243,7 +243,7 @@ export function MapPanel({ onClose, onGo }: { onClose: () => void; onGo: (l: Loc
   return (
     <Modal title={`Mapa — ${s.scenario.unidade.split(" (")[0]}`} onClose={onClose} wide>
       <p className="mb-3 text-sm text-[color:var(--g-ink2)]">Toque num local para ir até lá. O número laranja mostra pistas e pessoas ainda não vistas neste caso.</p>
-      <UpaMap atual={s.location} locais={levelOf(s).locais} pins={pins} nome={s.scenario.unidade} onSelect={(l) => { audio.sfx("whoosh"); onGo(l); onClose(); }} />
+      <UpaMap atual={s.location} nivel={levelOf(s).nivel} locais={levelOf(s).locais} obraConcluida={worldView(s).obraConcluida} pins={pins} nome={s.scenario.unidade} onSelect={(l) => { audio.sfx("whoosh"); onGo(l); onClose(); }} />
       <ul className="sr-only">{levelOf(s).locais.map((k) => <li key={k}>{LOCATIONS[k].nome}: {pins[k].novo} novidades</li>)}</ul>
     </Modal>
   );

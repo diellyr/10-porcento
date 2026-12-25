@@ -131,7 +131,7 @@ void main() {
     cobre = 1.0;
   #endif
   alb *= vCor.rgb; vec3 g = max( abs( dFdx( N ) ), abs( dFdy( N ) ) ); asp = clamp( asp + max( g.x, max( g.y, g.z ) ), 0.05, 1.0 );   // quina mais fina que um ponto: brilho espalhado, sem pontilhado
-  float usa = mod( vMat.w, 2.0 ); vec3 l = usa > 0.5 ? textureLod( uMapa, vMapa, 0.0 ).rgb : vLuz.rgb; float vis = usa > 0.5 ? textureLod( uChave, vMapa, 0.0 ).r : vLuz.a; l = 3.0 * l * l;
+  float usa = mod( vMat.w, 2.0 ); vec3 l = usa > 0.5 ? textureLod( uMapa, vMapa, 0.0 ).rgb : vLuz.rgb; float vis = usa > 0.5 ? textureLod( uChave, vMapa, 0.0 ).r : vLuz.a; l = 3.0 * l * l; l /= 1.0 + 0.4 * max( l - vec3( 0.85 ), vec3( 0.0 ) );   // perto das janelas a luz passa do que a tela mostra: comprimida, a parede não vira uma mancha branca
   float nv = clamp( dot( n, V ), 0.001, 1.0 ); vec3 dif = alb * ( 1.0 - 0.7 * metal ), f0 = mix( vec3( 0.04 ), alb, metal );
   vec3 cor = dif * l * uAmbiente * ( 1.0 + 0.7 * ( n.y - N.y ) );
   // reflexo da sala
@@ -151,7 +151,7 @@ void main() {
     vec3 pv = ( viewMatrix * vec4( vPos, 1.0 ) ).xyz, nn = normalize( mat3( viewMatrix ) * n );
     for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) { vec3 r = pointLights[ i ].position - pv; float d = length( r ); cor += dif * RECIPROCAL_PI * pointLights[ i ].color * max( dot( nn, r / d ), 0.0 ) * getDistanceAttenuation( d, pointLights[ i ].distance, pointLights[ i ].decay ); }
   #endif
-  cor += alb * vMat.z * ${(BRILHO / 255).toFixed(6)};
+  vec3 aceso = alb * vMat.z * ${(BRILHO / 255).toFixed(6)}; cor += vMat.w > 1.5 ? aceso * 0.5 / ( 1.0 + 0.4 * aceso ) : aceso;   // vista da janela: ilumina a sala por inteiro no cálculo, mas aqui não pode estourar
   gl_FragColor = vec4( min( cor, vec3( 20.0 ) ), cobre );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

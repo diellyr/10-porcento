@@ -8,9 +8,9 @@ import { LOCATIONS } from "../content/locations";
 import { viaPromocao } from "../engine/endings";
 import { makeCtx, txt } from "../engine/rules";
 import { worldView } from "../engine/scoring";
-import type { CharId, Consequence, GameState, LocationId, PenGesture } from "../engine/types";
+import type { Consequence, GameState, LocationId, PenGesture } from "../engine/types";
 import { AchievementsPanel, AgendaPanel, DataPanel, DossierPanel, LedgerPanel, MapPanel, NotebookPanel, SettingsPanel } from "./panels";
-import { activeHotspots, GameScene, presentPeople, type ActiveHotspot } from "./GameScene";
+import { activeHotspots, GameScene, type ActiveHotspot } from "./GameScene";
 import { ConsequenceModal, DecisionSheet, PenModal } from "./Decision";
 import { Dialogue, Negotiation } from "./Dialogue";
 import { Modal, Toast, useHydrated } from "./atoms";
@@ -100,7 +100,6 @@ export function Play({ onExit }: { onExit: () => void }) {
   };
 
   const conv = ov?.t === "conv" ? CONV_BY_ID[ov.id]! : null;
-  const falando: CharId | null = null;
 
   if (s.phase === "encerrada" || s.phase === "abandonada") {
     return (
@@ -126,7 +125,7 @@ export function Play({ onExit }: { onExit: () => void }) {
           ? <World3D s={s} hs={hs} q={q3d} modo={modo} foco={foco} pins={pins} onPick={pick} onModo={setModo} reduzir={settings.reduzirMovimento} onFail={() => setFail3d(true)}
               onGoRoom={(l) => { audio.unlock(); audio.sfx("whoosh"); if (l !== s.location) dispatch({ type: "go", location: l }); setModo("sala"); }} />
           : <><p className="px-3 pt-1 text-xs text-[color:var(--g-ink3)] md:hidden" aria-hidden>↔ Arraste a cena para os lados ou use a lista abaixo.</p>
-            <GameScene s={s} onPick={pick} falando={falando} reduzir={settings.reduzirMovimento} /></>}
+            <GameScene s={s} onPick={pick} reduzir={settings.reduzirMovimento} /></>}
         <ul className="grid gap-2 border-t-2 border-[color:var(--g-line)] bg-[#fffaf0] p-2.5 sm:grid-cols-2 lg:grid-cols-3" aria-label="O que você pode fazer aqui">
           {hs.map((a) => (
             <li key={a.h.id}><button type="button" onClick={() => pick(a)} className="g-btn ghost sm w-full !justify-start text-left !font-semibold" data-acao={a.h.id}>

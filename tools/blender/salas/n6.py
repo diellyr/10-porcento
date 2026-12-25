@@ -13,7 +13,7 @@ PI = math.pi
 def gabinete_ministro(s):
     """Gabinete do Ministro: janela para a Esplanada, pastas do dia e uma agenda que começou sem você."""
     md, az = "nogueira", "#1f3f7a"
-    K.casca(s, "espinha#d8b48a", "parede#f3eee2", md, "S", janelas=[("W", -1.35, 1.35, 1.70, 0.75), ("W", 1.55, 1.35, 1.70, 0.75), ("N", 3.10, 2.45, 1.60, 0.85)], barra=(0.72, "liso#e9e2d2~.45"), rodape=md, vista="federal")
+    K.casca(s, "espinha#d8b48a", "parede#f3eee2", md, "S", janelas=[("W", -1.35, 1.35, 1.70, 0.75), ("W", 1.55, 1.35, 1.70, 0.75), ("N", 3.10, 2.45, 1.60, 0.85)], barra=(0.72, "liso#e9e2d2~.45"), rodape=md, vista="federal", avanco=0.05)
     for z in (-1.35, 1.55):
         with s.parede("W", z):
             K.par_cortinas(s, 1.35, 2.70, f"tecido{az}", larg=0.40)
@@ -24,7 +24,7 @@ def gabinete_ministro(s):
     with s.parede("N", 0.35):
         s.caixa(md, (0, 0.10, 0.012), (2.75, 2.62, 0.024), 0.006, mapa=True)
         for i in range(4):
-            s.caixa(md, (-1.03 + i * 0.687, 0.18, 0.030), (0.62, 2.40, 0.018), 0.010, mapa=False)
+            s.caixa(md, (-1.03 + i * 0.687, 0.18, 0.030), (0.62, 2.40, 0.018), 0.010)
         with s.em(0, 2.05, 0.042):
             s.torno(K.OURO, (0, 0, 0), [(0, 0), (0.36, 0), (0.36, 0.018), (0.33, 0.030), (0.30, 0.018), (0, 0.018)], 40, eixo="z"); s.torno(f"liso{az}~.35", (0, 0, 0.018), [(0, 0), (0.295, 0), (0.295, 0.004), (0, 0.004)], 36, eixo="z")
             for w, h in ((0.36, 0.115), (0.115, 0.36)):
@@ -119,15 +119,15 @@ def sala_crise(s):
 def casa_governo(s):
     """Gabinete presidencial: sofás para conversa difícil, bandeira atrás da cadeira e o relógio que ninguém olha."""
     md, vd, br = "mogno", "#2f5d45", "liso#f7f1e2~.42"
-    K.casca(s, "tabua#caa071", "parede#f3e9cf", br, "S", janelas=[("N", -1.55, 1.02, 2.05, 0.38), ("N", 0.35, 1.30, 2.05, 0.38), ("N", 2.25, 1.02, 2.05, 0.38), ("W", 1.75, 1.10, 1.70, 0.72)], barra=(0.86, br), rodape=br, roda="liso#e6cf8f~.4*.2", h_rodape=0.14, vista="palacio")
+    K.casca(s, "tabua#caa071", "parede#f3e9cf", br, "S", janelas=[("N", -1.55, 1.02, 2.05, 0.38), ("N", 0.35, 1.30, 2.05, 0.38), ("N", 2.25, 1.02, 2.05, 0.38), ("W", 1.75, 1.10, 1.70, 0.72)], barra=(0.86, br), rodape=br, roda="liso#e6cf8f~.4*.2", h_rodape=0.14, vista="palacio", avanco=0.05)
     for x, w in ((-1.55, 1.02), (0.35, 1.30), (2.25, 1.02)):
         with s.parede("N", x):
             K.par_cortinas(s, w, 2.74, "tecido#c9a03f", larg=0.27)
     with s.parede("W", 1.75):
         K.par_cortinas(s, 1.10, 2.74, "tecido#c9a03f", larg=0.30)
     # tapete redondo com estrela
-    for r, c, h in ((2.05, "tecido#b98f35", 0.008), (1.93, f"tecido{vd}", 0.010), (1.52, "tecido#efe3c3", 0.012), (1.46, f"tecido{vd}", 0.014)):
-        s.cil(c, (0.55, 0.0, 0.75), r, h, seg=56, bisel=0.002)
+    for r, dentro, c, h in ((2.05, 1.93, "tecido#b98f35", 0.008), (1.93, 1.52, f"tecido{vd}", 0.010), (1.52, 1.46, "tecido#efe3c3", 0.012), (1.46, 0.0, f"tecido{vd}", 0.014)):      # anéis: um disco por cima do outro deixaria a luz do meio no escuro
+        s.torno(c, (0.55, 0.0, 0.75), [(r, 0.0005), (r, h), (dentro, h)], 64, mapa=True)
     s.prisma("tecido#d9b04a", [(0.55 + (0.92 if k % 2 == 0 else 0.38) * math.sin(k * PI / 5), 0.75 - (0.92 if k % 2 == 0 else 0.38) * math.cos(k * PI / 5)) for k in range(10)], 0.017, r=0.002, mapa=False)
     # a mesa, a cadeira e as bandeiras logo atrás
     K.mesa_executiva(s, 3.0, 1.22, x=0.35, z=-1.35, mat=md, couro="couro#1f4a35~.4"); K.cadeira_giratoria(s, "couro#4a1c18~.38", alto=True, x=0.35, z=-2.42, base=K.OURO)

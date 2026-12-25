@@ -27,12 +27,11 @@ def predio(s, vagas):
     """O volume das salas, só para a luz: paredes do fundo e da esquerda em pé, as da frente rebaixadas (como o jogo mostra)."""
     with s.em(no="fantasma"):
         for x, z, porta in vagas:
-            m = "liso#e4dccb~.9"; s.caixa(m, (x, -0.2, z), (9.6, 0.19, 7.0), 0.004, mapa=False); s.caixa(m, (x - 4.66, 0, z), (0.28, 2.9, 7.0), 0.004, mapa=False)
-            for a, b, y in (((-4.51, -1.905, 0), (1.905, 4.8, 0), (-1.9, 1.9, 2.35)) if porta == "N" else ((-4.51, 4.8, 0),)):
-                s.caixa(m, (x + (a + b) / 2, y, z - 3.36), (b - a, 2.9 - y, 0.28), 0.004, mapa=False)
-            s.caixa(m, (x + 4.66, 0, z + 0.15), (0.28, 0.38, 6.69), 0.004, mapa=False)
-            for a, b in ((-4.51, -1.9), (1.9, 4.51)) if porta == "S" else ((-4.51, 4.51),):
-                s.caixa(m, (x + (a + b) / 2, 0, z + 3.36), (b - a, 0.38, 0.28), 0.004, mapa=False)
+            m = "liso#e4dccb~.9"; s.caixa(m, (x, -0.2, z), (9.6, 0.19, 7.0), 0.004, mapa=False); s.caixa(m, (x - 4.80, 0, z), (0.28, 2.9, 6.72), 0.004, mapa=False); s.caixa(m, (x + 4.80, 0, z), (0.28, 0.38, 6.72), 0.004, mapa=False)
+            for a, b, y in (((-4.8, -1.905, 0), (1.905, 4.8, 0), (-1.9, 1.9, 2.35)) if porta == "N" else ((-4.8, 4.8, 0),)):
+                s.caixa(m, (x + (a + b) / 2, y, z - 3.50), (b - a, 2.9 - y, 0.275), 0.004, mapa=False)
+            for a, b in ((-4.8, -1.9), (1.9, 4.8)) if porta == "S" else ((-4.8, 4.8),):
+                s.caixa(m, (x + (a + b) / 2, 0, z + 3.50), (b - a, 0.38, 0.275), 0.004, mapa=False)
 
 
 def terreno(s):
@@ -47,8 +46,8 @@ def terreno(s):
     for x0, x1, z0, z1, k in ((-35, 35, -24, -10.5, 1), (-35, -16.7, -10.5, 10.5, 2), (16.7, 35, -10.5, 10.5, 3), (-35, 35, 10.5, 13.4, 4)):
         plano(s, gr, x0, x1, z0, z1, Y_GRAMA, 2.3, 0.34, semente=k)
     # passeio, guia e rua
-    plano(s, "calcada#ded6c5@2.3", -35, 35, 13.6, 15.6, Y_CALCADA, 2.4, 0.12); s.caixa("pedra#cfc8b8", (0, -0.36, 13.5), (70, 0.25, 0.22), 0.012, mapa=True); s.caixa("pedra#cfc8b8", (0, -0.36, 15.72), (70, 0.24, 0.24), 0.012, mapa=True)
-    plano(s, "asfalto#7b7e84@3.4", -35, 35, 15.84, 22.4, Y_RUA, 3.2, 0.14); s.caixa("pedra#cfc8b8", (0, -0.36, 22.5), (70, 0.24, 0.24), 0.012, mapa=True); plano(s, "calcada#ded6c5@2.3", -35, 35, 22.6, 24.4, Y_CALCADA, 2.4, 0.12)
+    plano(s, "calcada#ded6c5@2.3", -35, 35, 13.6, 15.6, Y_CALCADA, 2.4, 0.12); s.caixa("pedra#cfc8b8@2.4", (0, -0.36, 13.5), (70, 0.25, 0.22), 0.012, mapa=True); s.caixa("pedra#cfc8b8@2.4", (0, -0.36, 15.72), (70, 0.24, 0.24), 0.012, mapa=True)
+    plano(s, "asfalto#7b7e84@3.4", -35, 35, 15.84, 22.4, Y_RUA, 3.2, 0.14); s.caixa("pedra#cfc8b8@2.4", (0, -0.36, 22.5), (70, 0.24, 0.24), 0.012, mapa=True); plano(s, "calcada#ded6c5@2.3", -35, 35, 22.6, 24.4, Y_CALCADA, 2.4, 0.12)
     for i in range(-5, 6):
         s.quad("liso#efece2~.7", (i * 6 - 1.1, Y_RUA + 0.004, 19.2), (i * 6 + 1.1, Y_RUA + 0.004, 19.2), (i * 6 + 1.1, Y_RUA + 0.004, 19.04), (i * 6 - 1.1, Y_RUA + 0.004, 19.04))
     for i in range(7):                                                          # faixa de pedestres diante da entrada
@@ -63,11 +62,15 @@ def terreno(s):
 
 
 def frestas(s, vagas):
-    """Entre duas salas vizinhas sobram 40 cm: uma soleira de pedra na altura das paredes rebaixadas."""
+    """Entre duas salas vizinhas sobra um vão: uma soleira de pedra na altura das paredes rebaixadas."""
     c = {(x, z) for x, z, _ in vagas}
     for x, z in sorted(c):
-        if (x + 10, z) in c:
-            s.caixa("pedra#e9e2d3~.8", (x + 5, 0.27, z), (0.396, 0.10, 7.0), 0.004, sem="b", mapa=False)
+        for q in (-1, 1):
+            if (x + 10 * q, z) in c:
+                if q > 0:
+                    s.caixa("pedra#e9e2d3~.8", (x + 5, 0.27, z), (0.396, 0.10, 7.0), 0.004, sem="b", mapa=False)
+            elif abs(x + 10 * q) < 11:                                         # do lado da praça: guia rente ao piso
+                s.caixa("pedra#d9d2c2", (x + 4.955 * q, -0.2, z), (0.306, 0.206, 7.0), 0.004, sem="b", mapa=False)
 
 
 def corredor(s):
@@ -88,8 +91,8 @@ def corredor(s):
         K.banco_madeira(s, 1.75, x, -0.70, 0.0)
     for x, t, e in ((-4.35, "ficus", 0.95), (6.35, "pachira", 0.80)):
         K.vaso(s, t, x, -0.66, e)
-    for x, t in ((-7.45, "calathea"), (7.45, "samambaia")):
-        K.vaso(s, t, x, 0.86, 1.0)
+    for x, t in ((-7.45, "calathea"), (7.45, "samambaia")):                    # folha nenhuma pode atravessar a parede (face de fora em z = 0,86)
+        K.vaso(s, t, x, 0.62, 0.8)
     K.bebedouro(s, 4.95, -0.80); K.lixeira(s, -5.35, -0.80, "liso#3f8f5a~.45"); K.lixeira(s, 5.45, -0.80, "liso#2a5be0~.45"); s.modelo("extintor", 2.35, 0, -0.86, 0, 1.0)
     for q, t, sub in ((-1, "ENTRADA", "pegue a senha e a paciência"), (1, "ENTRADA", "a saída fica do outro lado")):      # capachos e rampas
         with s.em(q * 16.35, Y_CALCADA, 0):

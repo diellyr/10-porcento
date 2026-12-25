@@ -14,7 +14,7 @@ REGIOES, CORES5 = ["Litoral", "Vale", "Serra", "Metropolitana", "Sertão"], ["#9
 def gabinete_estadual(s):
     """Gabinete da Secretaria Estadual: mapa das obras atrás da mesa, janelas altas e pastas que não param de chegar."""
     par, trim, vel = "parede#efe9dc", "nogueira", "tecido#0f6e64"
-    K.casca(s, "espinha", par, trim, "S", janelas=[("W", -1.15, 1.45, 1.55, 0.85), ("W", 1.35, 1.45, 1.55, 0.85), ("N", 3.55, 1.35, 1.45, 0.95)], barra=(0.86, "nogueira"), rodape="nogueira", roda="nogueira", vista="cidade")
+    K.casca(s, "espinha", par, trim, "S", janelas=[("W", -1.15, 1.45, 1.55, 0.85), ("W", 1.35, 1.45, 1.55, 0.85), ("N", 3.55, 1.35, 1.45, 0.95)], barra=(0.86, "nogueira"), rodape="nogueira", roda="nogueira", vista="cidade", avanco=0.05)
     K.tapete(s, 0.4, 0.15, 5.0, 3.5)
     with s.parede("W", -1.15):
         K.par_cortinas(s, 1.45, 2.62, vel)
@@ -118,7 +118,7 @@ def painel_regioes(s):
 def assembleia(s):
     """Comissão da Assembleia: ofícios em pilhas e um leito que virou palanque."""
     md, vn = "mogno", "carpete#7d3038"
-    K.casca(s, vn, "parede#f3eadb", md, "S", janelas=[("W", -1.55, 1.25, 1.45, 1.20), ("W", 1.25, 1.25, 1.45, 1.20)], barra=(1.16, md), rodape=md, roda=md, vista="avenida")
+    K.casca(s, vn, "parede#f3eadb", md, "S", janelas=[("W", -1.55, 1.25, 1.45, 1.20), ("W", 1.25, 1.25, 1.45, 1.20)], barra=(1.16, md), rodape=md, roda=md, vista="avenida", avanco=0.05)
     for z in (-1.55, 1.25):
         with s.parede("W", z):
             K.par_cortinas(s, 1.25, 2.72, "tecido#2f5a45", base=1.05, larg=0.36)
@@ -249,7 +249,7 @@ def canteiro(s):
 def tribunal(s):
     """Gabinete da Conselheira Iara: pilhas em ordem, relógio na parede e o café que não perdoa."""
     md, vd = "nogueira", "#1f5a46"
-    K.casca(s, "marmore#e4e0d6", "parede#ebece2", md, "N", janelas=[("W", -2.30, 1.25, 1.60, 0.85)], barra=(1.0, md), rodape=md, roda=md, vista="parque", cor_porta=md)
+    K.casca(s, "marmore#e4e0d6", "parede#ebece2", md, "N", janelas=[("W", -2.30, 1.25, 1.60, 0.85)], barra=(1.0, md), rodape=md, roda=md, vista="parque", cor_porta=md, avanco=0.05)
     with s.parede("W", -2.30):
         K.par_cortinas(s, 1.25, 2.70, f"tecido{vd}", larg=0.40)
     K.tapete(s, -2.95, -0.75, 3.0, 2.7, liso=f"tecido{vd}", borda="tecido#cbb684")

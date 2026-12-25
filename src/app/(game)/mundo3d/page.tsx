@@ -18,7 +18,8 @@ function G() {
     const pat = sp.get("patrimonio"); // galeria: simula o patrimônio fictício para ver a ostentação
     const fila = sp.get("fila"), qualidade = sp.get("qualidade"); // galeria: simula a UPA depois das melhorias (espera em minutos, qualidade 0–100)
     const pub = { ...r.state.pub, ...(fila ? { filaMin: Number(fila) } : {}), ...(qualidade ? { qualidade: Number(qualidade), estoqueDias: Number(sp.get("estoque") ?? 21) } : {}) };
-    return { ...r.state, pub, nivel, location: loc, caso, ...(pat ? { personal: { ...r.state.personal, patrimonio: Number(pat) } } : {}) } as typeof r.state;
+    if (sp.get("equipe")) pub.equipe = Number(sp.get("equipe"));
+    return { ...r.state, pub, nivel, location: loc, caso, ...(pat ? { personal: { ...r.state.personal, patrimonio: Number(pat) } } : {}), ...(sp.get("obra") ? { decisions: [{ id: "d5", optionId: "corrigir-cronograma" }] } : {}) } as typeof r.state;   // obra=1 (e caso > 6): sala de observação entregue
   }, [loc, caso, nivel, sp]);
   const hs = activeHotspots(s);
   const pins = Object.fromEntries((["recepcao", "farmacia", "enfermagem", "administracao", "cofre", "patio", "secretaria", "planejamento", "prefeitura", "camara", "ubs"] as LocationId[]).map((k, i) => [k, { novo: i % 3, objetivo: k === "farmacia" }])) as Record<LocationId, { novo: number; objetivo: boolean }>;

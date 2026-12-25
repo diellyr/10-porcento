@@ -44,7 +44,7 @@ const salas = Object.entries(LEVELS).flatMap(([n, l]) => l.locais.map((sala) => 
 describe("salas 3D", () => {
   it("todas as salas do jogo e os dois lados de fora existem, com ficha, planta e arquivo", () => {
     expect(salas).toHaveLength(36);
-    for (const id of [...salas.map((s) => s.sala), externo(5), externo(6)]) {
+    for (const id of [...salas.map((s) => s.sala), "patio-pronto", externo(5), externo(6)]) {
       expect(SALAS3D[id]?.v, id).toBeTruthy();
       expect(fs.existsSync(path.join(process.cwd(), `public/jogo/3d/salas/${id}.glb`)), id).toBe(true);
     }
@@ -61,11 +61,18 @@ describe("salas 3D", () => {
 describe("pessoas nas salas 3D", () => {
   it("ninguém fica dentro de um móvel; quem está sentado ou deitado tem onde", () => {
     const erros = new Set<string>();
-    for (const { nivel, sala, casos } of salas) for (const c of casos) for (const p of pessoas(nivel, sala, c)) {
-      if (p.papel === "andando") continue; const d = folga(sala, p.x, p.z), apoiado = p.papel === "sentado" || p.papel === "deitado";
-      if (apoiado ? d > 0.1 : d < 0.3) erros.add(`nível ${nivel}, ${sala}: ${p.nome} ${apoiado ? "sem assento por perto" : "encostado num móvel"} (${d.toFixed(2)} m)`);
+    // o pátio tem duas plantas: com a sala de observação em obra e com ela entregue; as pessoas são as mesmas nas duas
+    for (const { nivel, sala, casos } of salas) for (const c of casos) for (const p of pessoas(nivel, sala, c)) for (const planta of sala === "patio" ? ["patio", "patio-pronto"] : [sala]) {
+      if (p.papel === "andando") continue; const d = folga(planta, p.x, p.z), apoiado = p.papel === "sentado" || p.papel === "deitado";
+      if (apoiado ? d > 0.1 : d < 0.3) erros.add(`nível ${nivel}, ${planta}: ${p.nome} ${apoiado ? "sem assento por perto" : "encostado num móvel"} (${d.toFixed(2)} m)`);
     }
     expect([...erros]).toEqual([]);
+  });
+  it("a equipe da enfermagem aparece conforme o indicador, e o paciente continua lá", () => {
+    const quem = (equipe: number) => figurantesDoNivel(1, LEVELS[1]!.locais, 0, equipe).filter((f) => f.sala === "enfermagem").map((f) => f.id).sort();
+    expect(quem(0)).toEqual(["fig_paciente"]); expect(quem(1)).toEqual(["fig_enfermeira", "fig_paciente"]); expect(quem(2)).toEqual(["fig_enfermeira", "fig_enfermeiro", "fig_paciente"]);
+    const lugar = (equipe: number, id: string) => { const f = figurantesDoNivel(1, LEVELS[1]!.locais, 0, equipe).find((x) => x.sala === "enfermagem" && x.id === id)!; return [f.x, f.z]; };
+    expect(lugar(1, "fig_enfermeira")).toEqual(lugar(2, "fig_enfermeira"));   // chegar um colega não muda ninguém de lugar
   });
   it("ninguém ocupa o lugar de outro nem tapa o rosto de quem fala", () => {
     const erros = new Set<string>(), sx = Math.sin(0.62), cz = Math.cos(0.62);   // direção da câmera padrão (World3D)

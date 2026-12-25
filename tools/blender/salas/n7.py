@@ -202,7 +202,7 @@ def praca_comicio(s):
 def palacio_presidencial(s):
     """Palácio: tapete que abafa passos, galeria de quem já sentou ali e uma cadeira maior que o orçamento."""
     md, vm, br = "mogno", "#8f1f2a", "liso#f8f2e4~.42"
-    K.casca(s, "xadrez", "parede#f2e4c4", br, "N", janelas=[("N", -3.30, 1.45, 2.05, 0.38)], barra=(0.84, br), rodape=br, roda="liso#e3c678~.35*.3", h_rodape=0.14, vista="palacio", cor_porta=br)
+    K.casca(s, "xadrez", "parede#f2e4c4", br, "N", janelas=[("N", -3.30, 1.45, 2.05, 0.38)], barra=(0.84, br), rodape=br, roda="liso#e3c678~.35*.3", h_rodape=0.14, vista="palacio", cor_porta=br, avanco=0.05)
     with s.parede("N", -3.30):
         K.par_cortinas(s, 1.45, 2.74, f"tecido{vm}", larg=0.42)
     # passadeira da porta até a mesa

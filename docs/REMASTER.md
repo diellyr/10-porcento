@@ -6,19 +6,20 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
 
 ### Motor gráfico e arquitetura
 - **Web**: Next.js 16 (App Router) + React 19 + TypeScript, publicado na Cloudflare (OpenNext). Supabase para login e saves na nuvem (opcional; o jogo funciona como convidado com save local).
-- **3D**: three.js r186, cenas desenhadas em código (`src/game/ui/three/`):
-  - `World3D.tsx` + `world.ts` — mundo em corte (casa de bonecas): mapa geral e salas de cada nível; câmera orbital, toque/mouse/teclado; pós-processamento (AO, bloom, profundidade de campo, correção de cor) nas qualidades Alta/Média.
+- **3D**: three.js r186 (`src/game/ui/three/`); salas e elenco modelados no Blender (`tools/blender/`), abertos por um decodificador próprio (`meshopt.ts`):
+  - `World3D.tsx` + `world.ts` — mundo em corte (casa de bonecas): mapa geral e salas de cada nível; câmera orbital, toque/mouse/teclado; pós-processamento (brilho, profundidade de campo, correção de cor) nas qualidades Alta/Média.
+  - `salas3d.ts` + `salas.json` — desenha as salas: um material por sala, luz calculada no Blender e guardada no arquivo, sombras do elenco ao vivo.
+  - `elenco3d.ts` + `figurantes.ts` — quem está em cada sala, com a animação de cada um.
   - `FaceScene.tsx` — busto do personagem nas conversas (piscar, boca falando, emoção).
   - `PenScene.tsx` — a mão com a caneta que assina as decisões.
-  - `estudo/personagem.ts` — personagens procedurais de corpo inteiro (direção R2).
-  - `realismo.ts` — HDRI, piso PBR, gabinete realista; `lowpoly.ts` — móveis simples.
-- **2D equivalente**: retratos/cenários SVG (`ui/art/`) para aparelhos sem WebGL ou com 3D desligado.
+  - `realismo.ts` — luz do ambiente (HDRI) e o tampo da mesa da caneta.
+- **2D equivalente** (`GameScene.tsx`, `ui/art/`): as mesmas salas e os mesmos personagens em fotos com camadas recortadas, para aparelhos sem WebGL ou com 3D desligado.
 - **Motor de regras puro** (`src/game/engine/`): `apply(estado, id, ação)` é a única porta de mudança de estado; o servidor reexecuta o histórico. **A cena nunca calcula dinheiro: só lê o estado.**
 
 ### Inventário de mecânicas (como estão implementadas)
 | Mecânica | Onde | Estado |
 |---|---|---|
-| Níveis da carreira (1 UPA → 7 Presidência/Imperador) | `content/levels.ts`, `content/niveis/*`, `engine/rules.ts` (`promote`, `replay`) | completo; promoção por mérito ou "pelas conexões" |
+| Níveis da carreira (1 UPA → 7 Presidência/Imperador) | `content/levels.ts`, `content/niveis/*`, `engine/rules.ts` (`promote`, `replay`) | completo; por padrão toda fase terminada abre a seguinte; em Configurações dá para exigir boa administração (mérito ou "pelas conexões") |
 | Poder | `engine/scoring.ts` `powerScore` (pesos 30/20/15/15/10/5/5) | completo |
 | Índice de Trambicagem | `scoring.ts` `trambicagem` = Σ desviado ÷ Σ base, teto 10% | completo; aparece no HUD e no final |
 | Patrimônio (fictício) | `state.personal` (`patrimonio`, `desviado`, `evidencias`) | completo; separado do caixa público |
@@ -49,6 +50,17 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
   .venv-blender/bin/python tools/blender/renderizar.py <arquivo.glb> <pasta> <prefixo> tres rosto3 --amostras 28 --res 620x860
   ```
 - No jogo: `src/game/ui/three/blender.ts` carrega cada GLB uma vez, clona por uso e dá um mixer de animação a cada clone. Assets do Blender só entram nas qualidades Alta e Média; Baixa e 2D ficam como estão.
+- Salas (`tools/blender/salas/`; precisa também de `scipy`, `pillow` e `xatlas`). As fichas `n1.py` a `n7.py` descrevem as salas de cada nível e `n0.py`, o lado de fora; `kit.py`, `pecas.py`,
+  `plantas.py` e `artes.py` são os móveis, objetos, plantas e cartazes; `malha.py` monta as malhas; `assar.py` calcula a luz no Cycles; `gravar.mjs` escreve o GLB:
+  ```
+  python -I tools/blender/salas/texturas.py <downloads> public/jogo/3d/salas        # folhas de textura comuns a todas
+  python -I tools/blender/salas/baixar_modelos.py <pasta> nome…                     # objetos avulsos CC0
+  .venv-blender/bin/python tools/blender/salas/modelos.py <pasta> <saída>           # simplifica e passa a cor para os vértices
+  python -I tools/blender/salas/vistas.py <panoramas>                               # paisagem das janelas
+  export MEUS10_MODELOS=<saída> MEUS10_SAIDA=<trabalho> PW_CHROMIUM_PATH=<chromium>
+  .venv-blender/bin/python tools/blender/salas/fazer.py recepcao                    # a sala pronta, em 3 a 5 minutos (com --previa, só a imagem de conferência)
+  ```
+- Cenários do modo 2D, com o servidor de desenvolvimento ligado: `node tools/cenas2d/fotografar.mjs http://localhost:3120 <fotos>` e `python -I tools/cenas2d/recortar.py <fotos>`.
 - Capturas de QA: `node tools/capturas/capturar.mjs <pasta> <porta> <prefixo> [vistas]` (Chromium sem GPU).
 
 ## Direção de arte (Fase 3)
@@ -209,7 +221,11 @@ Custo dos objetos do Blender no gabinete (faixa 3 contra sem luxo): +56 chamadas
 
 Qualidade conferida depois da redução: renders do rosto e do corpo e capturas no three.js (expressões, animações, mãos).
 
-### Etapa D — cenário piloto: Recepção e Triagem (nível 1) · 2026-11-24 · **aguardando aprovação**
+### Etapa D — cenário piloto: Recepção e Triagem (nível 1) · 2026-11-24 · **aprovada em 2026-12-24**
+
+> **Histórico.** Aprovado o padrão ("Agora renderize as demais salas e tudo o que falta"), a Recepção foi refeita junto com as outras 35 salas, e o arquivo do piloto saiu do repositório.
+> O estado atual está em [Salas novas em todo o jogo](#salas-novas-em-todo-o-jogo-0140).
+
 - **`tools/blender/upa_recepcao.py`** → `upa_recepcao.glb` (841 KB): balcão em L (tampo, frisos, "RECEPÇÃO" e cruz da UPA, acrílico com fresta, monitor aceso no ponto "computador", teclado, campainha, fichas, carimbo, caneca e a plaquinha "ATENDIMENTO (SE DER TEMPO)"); longarinas com viga e pés nas posições exatas dos pacientes sentados; totem "RETIRE SUA SENHA"; pedestais com fita vermelha e "FILA ÚNICA"; bebedouro com "EM MANUTENÇÃO"; ventilador de parede; letreiro "UPA 24h"; mural de cortiça; barra de azulejos com rejunte; rachaduras; placa de bronze "INAUGURADA EM 2016 · 2018 · 2022 (E SEGUE EM OBRAS)".
 - **Preservado**: posições dos pontos de jogo (Célia, computador do balcão, painel de espera, portas), painel dinâmico "ESPERA MÉDIA", pacientes e degradação. Só nas qualidades Alta/Média; Baixa e 2D como antes.
 
@@ -320,7 +336,7 @@ Imagens de antes e depois, na mesma câmera: `docs/capturas/0.12.0-salas.webp`, 
 | Cenário das salas | **Parcialmente aprovado** | só Recepção, gabinete, cofre e sala do trono estão no nível novo; as outras têm móveis simples |
 | Desempenho em aparelho real | **Não avaliado** | sem placa de vídeo neste ambiente |
 
-**Ressalvas conhecidas**: calça do Gestor ondula nos joelhos e a faixa fica um pouco solta nas costas; cachos da Célia "de corda" e linha da meia no tornozelo; com
+**Ressalvas conhecidas na 0.12.0** (corrigidas na 0.14.0, menos as dos óculos e dos bigodes): calça do Gestor ondula nos joelhos e a faixa fica um pouco solta nas costas; cachos da Célia "de corda" e linha da meia no tornozelo; com
 óculos escuros, a emoção do Guardião depende da boca e das sobrancelhas (é também o modelo mais pesado); pequenas folgas no canto do bigode de Leandro, Edu e Cornélio;
 um triângulo claro na axila do avatar 4; uma fresta sob a lapela do Teodoro.
 
@@ -331,5 +347,4 @@ de ponta a ponta falharam porque o servidor de desenvolvimento recompilava tudo 
 Compilação de produção (`npm run build`, OpenNext) concluída sem erro; pacote do servidor com 3,77 MB comprimidos (3,63 MB na 0.11.0) e as mesmas dependências. A compilação de
 prévia que a Cloudflare faz desta branch falha desde antes desta etapa, inclusive em versões que publicaram bem na `main`; o motivo só aparece no painel dela.
 
-**Pendente**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (depende da aprovação do piloto, etapa D);
-vozes gravadas (chaves e vozes por personagem); as ressalvas da lista acima.
+**Pendente na 0.12.0**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (feitos na 0.14.0); vozes gravadas (chaves e vozes por personagem).

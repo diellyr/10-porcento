@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -12,9 +13,10 @@ from malha import CAMADAS, srgb
 PUB = Path(__file__).resolve().parents[3] / "public" / "jogo" / "3d" / "salas"
 
 
-def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0, baixar=("S", "E"), extras=("estoque",)):
-    """`folha`: caminho da folha de gráficos desta sala (ou None)."""
+def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0, baixar=("S", "E"), extras=None):
+    """`folha`: caminho da folha de gráficos desta sala (ou None). `extras`: peças de estado que aparecem (MEUS10_EXTRAS=carrao,degradado…)."""
     import bpy
+    extras = extras or os.environ.get("MEUS10_EXTRAS", "estoque,semcarrao").split(",")
     sc = cena.nova(bpy); col = sc.collection; cor = bpy.data.images.load(str(PUB / "texturas-cor.webp")); nx = 6; ny = -(-len(CAMADAS) // nx); px = np.empty(cor.size[0] * cor.size[1] * 4, np.float32); cor.pixels.foreach_get(px); px = px.reshape(cor.size[1], cor.size[0], 4)[::-1]; L = cor.size[0] // nx; mats = {}
 
     def material(cam, aceso):
@@ -36,7 +38,7 @@ def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0
         mats[cam, aceso] = m; return m
     grupos = {}
     for p in sala.p:
-        if p["no"].startswith("x_") and p["no"][2:] not in extras:
+        if p["no"].startswith("x_") and p["no"][2:] not in extras or p["no"] == "fantasma" and any(x["no"] == "x_carrao" for x in sala.p):
             continue
         grupos.setdefault((p["no"], p["cam"], p["bri"] > 0, bool(p.get("passa"))), []).append(p)
     for (no, cam, aceso, passa), ps in grupos.items():

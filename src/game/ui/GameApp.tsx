@@ -15,7 +15,6 @@ import { QUIZ } from "../content/concepts";
 import { fictionalScenario } from "../content/scenario";
 import { CONTENT_VERSION, RULES_VERSION, type Scenario } from "../engine/types";
 import { InstallShortcut } from "./Install";
-import { HeroArt } from "./art/HeroArt";
 import { Portrait } from "./art/Portrait";
 import { ClassChip, FictionBadge, Modal, useHydrated } from "./atoms";
 import { SettingsPanel } from "./panels";

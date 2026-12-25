@@ -76,6 +76,7 @@ function lencol(comp: number, larg: number) {
 
 export type Pose = "sentado" | "deitado" | "andando";
 export interface Vivente {
+  /** o modelo (ou o de reserva) já está em cena */ pronto: () => boolean;
   grupo: THREE.Group;
   /** troca a animação com transição; `uma`: toca uma vez e volta à anterior */
   tocar: (clipe: string, uma?: boolean) => void;
@@ -108,7 +109,7 @@ export function vivente(id: string, o: { pose?: Pose; /** altura do assento */ a
     grupo.add(c); clipes = m.clipes; mixer = new THREE.AnimationMixer(c); mixer.addEventListener("finished", () => tocar(base)); tocar(base); mixer.update(fase * 2.4);
   }).catch(() => { clearTimeout(relogio); socorro(); });
   return {
-    grupo, tocar,
+    grupo, tocar, pronto: () => !!mixer || !!reserva,
     atualizar: (dt) => {
       mixer?.update(dt); if (!olhos) return; tempo += dt; const t = tempo - proxima; if (t < 0) return;
       olhos.morphTargetInfluences![olhos.morphTargetDictionary!.piscar!] = t < 0.07 ? t / 0.07 : t < 0.12 ? 1 : Math.max(0, 1 - (t - 0.12) / 0.1);

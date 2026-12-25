@@ -21,7 +21,7 @@ import numpy as np
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
 sys.path.insert(0, str(AQUI))
-from malha import D, W, Sala, srgb  # noqa: E402
+from malha import D, W, XI, ZI, Sala, srgb  # noqa: E402
 
 TRAB = Path(os.environ.get("MEUS10_SAIDA", AQUI / "saida"))
 UV_ESC, BRILHO = 16.0, 8.0
@@ -122,6 +122,10 @@ def quantizar(sala, com, sem, pasta):
             buf.append(0)
         r = dict(tipo=tipo, de=len(buf), n=int(a.size)); buf.extend(a.astype("<" + tipo).tobytes()); return r
     u8 = lambda x: np.clip(np.round(x * 255), 0, 255)
+    for no in {"N", "S", "W", "E"} & {*nos}:                                        # as paredes são malhas soltas: cada uma passa um pouco da quina, ou aparece um risco claro nela
+        for m in (com.get(no), sem.get(no)):
+            if m is not None and len(m["v"]):
+                e, passa = (0, 0.03) if no in "NS" else (2, 0.004); canto = (np.abs(np.abs(m["v"][:, 0]) - XI) < 0.002) & (np.abs(np.abs(m["v"][:, 2]) - ZI) < 0.002); m["v"] = m["v"].copy(); m["v"][canto, e] += np.sign(m["v"][canto, e]) * passa
     for no in nos:
         L = {k: [] for k in ("v", "n", "uv", "uv2", "cor", "mat", "luz", "t")}; base = 0
         for fam, m in ((1, com.get(no)), (0, sem.get(no))):
@@ -133,7 +137,7 @@ def quantizar(sala, com, sem, pasta):
                 from scipy.sparse.csgraph import connected_components
                 _, c = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(k, k)), directed=False); lo = np.full((c.max() + 1, 2), np.inf); hi = -lo; np.minimum.at(lo, c, uv); np.maximum.at(hi, c, uv); uv = np.where(arte[:, None], uv, (uv - np.floor((lo + hi) / 2)[c]) / UV_ESC)
                 if not fam:                                                         # peça pequena e lisa: a textura não se vê; folha: uma luz só (arquivo menor)
-                    uv[m["cam"] == 0] = 0; n4 = np.bincount(c); lo3, hi3 = np.full((len(n4), 3), np.inf), np.full((len(n4), 3), -np.inf); np.minimum.at(lo3, c, m["v"]); np.maximum.at(hi3, c, m["v"]); folha = (n4 == 4) & ((hi3 - lo3).max(1) < 0.45)
+                    uv[m["cam"] == 0] = 0; n4 = np.bincount(c); lo3, hi3 = np.full((len(n4), 3), np.inf), np.full((len(n4), 3), -np.inf); np.minimum.at(lo3, c, m["v"]); np.maximum.at(hi3, c, m["v"]); folha = (n4 == 4) & ((hi3 - lo3).max(1) < 0.62)
                     for q in ("luz", "vis"):
                         s_ = np.zeros((len(n4), *m[q].shape[1:])); np.add.at(s_, c, m[q]); s_ = (s_.T / n4).T; f_ = folha[c]; m[q] = m[q].copy(); m[q][f_] = s_[c[f_]]
                 if np.abs(uv).max() > 1:
@@ -144,18 +148,24 @@ def quantizar(sala, com, sem, pasta):
     (pasta / "sala.bin").write_bytes(bytes(buf)); (pasta / "sala.json").write_text(json.dumps(dict(escala=esc, malhas=mal, extras=dict(sala=sala.nome, porta=sala.info.get("porta", "S"), uv=UV_ESC, brilho=BRILHO, luz=3.0, reflexo=6.0, sonda=sala.info.get("sonda", [0, 1.45, 0]), **({"caixa": sala.info["caixa"]} if "caixa" in sala.info else {})))))
 
 
+def feixe(s):
+    """A força dos raios de sol depende da luz calculada: sem calcular de novo, vale a que está na ficha."""
+    f = json.loads((RAIZ / "src" / "game" / "ui" / "three" / "salas.json").read_text()).get(s.nome, {}).get("feixe")
+    if f is not None:
+        s.info["feixe"] = min(f, s.info.get("feixe", 1))
+
+
 def so_ficha(nome, montar):
     """Só mudou o lugar de alguém ou de um ponto clicável: refaz a ficha e a planta, sem calcular a luz de novo."""
-    s = Sala(nome); montar(s); antes = json.loads((RAIZ / "src" / "game" / "ui" / "three" / "salas.json").read_text())[nome]
-    if "feixe" in antes:
-        s.info["feixe"] = min(antes["feixe"], s.info.get("feixe", 1))
-    anotar(s, RAIZ / "public" / "jogo" / "3d" / "salas" / f"{nome}.glb"); print(f"{nome}: ficha refeita", flush=True)
+    s = Sala(nome); montar(s); feixe(s); anotar(s, RAIZ / "public" / "jogo" / "3d" / "salas" / f"{nome}.glb"); print(f"{nome}: ficha refeita", flush=True)
 
 
 def fazer(nome, montar, previa=None, rapido=False, so_graficos=False):
     from PIL import Image
     t0 = time.time(); pasta = TRAB / nome; pasta.mkdir(parents=True, exist_ok=True); s = Sala(nome); montar(s); print(f"{nome}: {len(s.p)} peças, {sum(len(p['t']) for p in s.p)} triângulos, {len(s.artes)} gráficos, montada em {time.time() - t0:.1f}s", flush=True); av = avesso(s); av and print(f"  aviso: {len(av)} peças do avesso", av[:4], flush=True); folha, med = graficos(s, pasta)
-    if so_graficos:
+    if so_graficos:                                                                # a luz já calculada (sala.bin) continua valendo
+        if (pasta / "sala.bin").exists():
+            feixe(s); gravar(s, pasta)
         return
     if previa:
         import previa as V
@@ -163,7 +173,11 @@ def fazer(nome, montar, previa=None, rapido=False, so_graficos=False):
             V.previa(s, folha, pasta / f"previa-{v}.jpg", vista=v)
         print(f"  prévia em {time.time() - t0:.1f}s", flush=True); return
     import assar as A
-    com, sem, luz, vis, pano = A.assar(s, med, rapido, diz=lambda t: print(t, flush=True)); g = np.random.default_rng(0); r8 = lambda a, m: Image.fromarray(np.clip(np.sqrt(np.clip(a / m, 0, 1)) * 255 + g.random(a.shape) , 0, 255).astype(np.uint8)); r8(luz, 3.0).save(pasta / "luz.png"); Image.fromarray(np.clip(vis[..., 0] * 255 + g.random(vis.shape[:2]), 0, 255).astype(np.uint8)).save(pasta / "chave.png"); r8(pano, 6.0).save(pasta / "reflexo.png"); quantizar(s, com, sem, pasta); glb = RAIZ / "public" / "jogo" / "3d" / "salas" / f"{nome}.glb"; subprocess.run(["node", str(AQUI / "gravar.mjs"), str(pasta), str(glb)], check=True); anotar(s, glb); print(f"  total {time.time() - t0:.1f}s", flush=True)
+    com, sem, luz, vis, pano = A.assar(s, med, rapido, diz=lambda t: print(t, flush=True)); g = np.random.default_rng(0); r8 = lambda a, m: Image.fromarray(np.clip(np.sqrt(np.clip(a / m, 0, 1)) * 255 + g.random(a.shape) , 0, 255).astype(np.uint8)); r8(luz, 3.0).save(pasta / "luz.png"); Image.fromarray(np.clip(vis[..., 0] * 255 + g.random(vis.shape[:2]), 0, 255).astype(np.uint8)).save(pasta / "chave.png"); r8(pano, 6.0).save(pasta / "reflexo.png"); quantizar(s, com, sem, pasta); gravar(s, pasta); print(f"  total {time.time() - t0:.1f}s", flush=True)
+
+
+def gravar(s, pasta):
+    glb = RAIZ / "public" / "jogo" / "3d" / "salas" / f"{s.nome}.glb"; subprocess.run(["node", str(AQUI / "gravar.mjs"), str(pasta), str(glb)], check=True); anotar(s, glb)
 
 
 def anotar(s, glb):

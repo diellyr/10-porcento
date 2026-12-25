@@ -46,7 +46,7 @@ def parede_lisa(s, lado, mat, mat_fora, topo, buracos=(), barra=None, y1=H):
             q = [(x, 0, -E), (x, 0, 0), (x, y1, 0), (x, y1, -E)]; s.quad(mat_fora, *(q if sg < 0 else q[::-1]))
         if F > li:
             for sg in (-1, 1):                                                 # canto: a face de dentro da espessura, atrás da parede vizinha
-                q = [(sg * li, 0, 0), (sg * F, 0, 0), (sg * F, y1, 0), (sg * li, y1, 0)]; s.quad(mat_fora, *(q if sg > 0 else q[::-1]))
+                q = [(sg * li, 0, 0), (sg * F, 0, 0), (sg * F, y1, 0), (sg * li, y1, 0)]; s.quad(mat_fora, *(q if sg > 0 else q[::-1])); s.p[-1]["fixa"] = (0.50, 0.9)       # só aparece com a parede vizinha rebaixada, já no claro
         xf = sorted({*np.round(passo, 4), *(round(b[0], 4) for b in buracos), *(round(b[1], 4) for b in buracos)}); yf = sorted({0.0, round(y1 / 2, 3), y1, *(round(max(b[2], 0), 4) for b in buracos), *(round(min(b[3], y1), 4) for b in buracos)}); v, f = [], []
         for x0, x1 in zip(xf, xf[1:]):                                         # lado de fora, em quadros menores (luz nos vértices)
             for a, b in zip(yf, yf[1:]):
@@ -66,8 +66,8 @@ def _trechos(a, b, buracos):
     return r + ([(x, b)] if x < b else [])
 
 
-def casca(s, piso, parede, topo, porta="S", janelas=(), barra=None, rodape="liso#efece4~.45", fora=None, vista="jardim", teto=(3, 2, 26, "ffeeda"), roda=None, vao=3.8, altura_vao=2.35, h_rodape=0.09, portal=True, nome=None, cor_porta=None):
-    """Piso, quatro paredes, rodapé, janelas e o portal para o corredor. `janelas`: [(lado, x, largura, altura, peitoril)]."""
+def casca(s, piso, parede, topo, porta="S", janelas=(), barra=None, rodape="liso#efece4~.45", fora=None, vista="jardim", teto=(3, 2, 26, "ffeeda"), roda=None, vao=3.8, altura_vao=2.35, h_rodape=0.09, portal=True, nome=None, cor_porta=None, avanco=0.19):
+    """Piso, quatro paredes, rodapé, janelas e o portal para o corredor. `janelas`: [(lado, x, largura, altura, peitoril)]; `avanco`: quanto a pedra do peitoril entra na sala (5 cm onde há cortina)."""
     fora = fora or "parede#dcd6c8"; v = [(-W / 2, 0, D / 2), (W / 2, 0, D / 2), (W / 2, 0, -D / 2), (-W / 2, 0, -D / 2)]; m = Material(piso)
     s.peca(piso, v, [[0, 1, 2, 3]], np.tile([0, 1.0, 0], (4, 1)), uv=[((x + W / 2) / m.escala, (z + D / 2) / m.escala) for x, _, z in v], mapa=True)
     s.caixa("concreto#8d8a84", (0, -0.2, 0), (W, 0.195, D), 0.005, sem="tb", mapa=False)
@@ -85,7 +85,7 @@ def casca(s, piso, parede, topo, porta="S", janelas=(), barra=None, rodape="liso
                 s.caixa(roda, (0, H - 0.11, 0.016), (2 * L, 0.09, 0.032), 0.010, sem="a", mapa=False)
     for l, x, w, h, y in janelas:
         with s.parede(l, x, y + h / 2, 0):
-            janela(s, w, h, vista)
+            janela(s, w, h, vista, avanco=avanco)
     s.info["porta"] = porta; m = Material(parede); s.info["feixe"] = round(float(np.clip(0.35 + 4.4 * (0.8 - (m.tinta * MEDIAS[m.nome]) @ (0.2126, 0.7152, 0.0722)), 0.3, 1)), 2); s.info["sol"] = [[-x, w, h, y] for l, x, w, h, y in janelas if l == "W"]                                   # janelas por onde o sol entra: [z, largura, altura, peitoril]
     if portal:
         with s.parede(porta), s.em(no="porta"):
@@ -97,7 +97,7 @@ def casca(s, piso, parede, topo, porta="S", janelas=(), barra=None, rodape="liso
                 s.luz("area", (i + 0.5) / nx * 8.4 - 4.2, 2.86, (k + 0.5) / nz * 6 - 3, forca, cor, (1.3, 0.35), alvo=((i + 0.5) / nx * 8.4 - 4.2, 0, (k + 0.5) / nz * 6 - 3))
 
 
-def janela(s, w, h, vista="jardim", mat="liso#f1eee6~.4", folhas=None, luz=34):
+def janela(s, w, h, vista="jardim", mat="liso#f1eee6~.4", folhas=None, luz=34, avanco=0.19):
     """Caixilho com vidro claro (a paisagem é um quadro desfocado e aceso) e peitoril; o céu entra por ela no cálculo da luz."""
     n = folhas or max(1, round(w / 0.75)); z = -0.12; e = 0.05
     with s.em(z=z - 0.02):
@@ -106,7 +106,7 @@ def janela(s, w, h, vista="jardim", mat="liso#f1eee6~.4", folhas=None, luz=34):
         s.caixa(mat, (0, y - e / 2 + (0.004 if y < 0 else -0.003), z), (w - 0.004, e, 0.07), 0.008)
     for i in range(n + 1):
         s.caixa(mat, (-w / 2 + e / 2 + (w - e) * i / n, -h / 2 + 0.003, z), (e, h - 0.006, 0.07), 0.008)
-    s.caixa(mat, (0, h * 0.18, z), (w, 0.03, 0.05), 0.006); s.caixa("marmore", (0, -h / 2 - 0.026, 0.02), (w + 0.12, 0.031, 0.34), 0.008, mapa=False); s.luz("area", 0, 0, 0.02, luz * w * h, "dbe9ff", (w * 0.9, h * 0.9), alvo=(0, -0.55, 1.4))
+    s.caixa(mat, (0, h * 0.18, z), (w, 0.03, 0.05), 0.006); s.caixa("marmore", (0, -h / 2 - 0.026, avanco / 2 - 0.075), (w + 0.12, 0.031, avanco + 0.15), 0.008, mapa=False); s.luz("area", 0, 0, 0.02, luz * w * h, "dbe9ff", (w * 0.9, h * 0.9), alvo=(0, -0.55, 1.4))
     with s.em(z=-E - 0.002, ry=PI):
         s.quad("liso#31424c~.08", (-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)); s.p[-1]["passa"] = True
 
@@ -863,7 +863,7 @@ def lupa(s, x, y, z, ry=0.0, r=0.055):
 
 def investigacao(s, w, h, itens, fios, moldura="nogueira"):
     """Quadro de cortiça com fotos e notas ligadas por barbante vermelho. `itens`: [(chave, w, h, x, y, giro, html)]; `fios`: pares de índices."""
-    s.caixa(moldura, (0, -h / 2 - 0.045, 0.016), (w + 0.09, h + 0.09, 0.032), 0.010); s.caixa("cortica", (0, -h / 2, 0.030), (w, h, 0.010), 0.002, mapa=False); P = []
+    s.caixa(moldura, (0, -h / 2 - 0.045, 0.016), (w + 0.09, h + 0.09, 0.032), 0.010); s.caixa("cortica", (0, -h / 2, 0.030), (w, h, 0.010), 0.002); P = []
     for k, (chave, pw, ph, px, py, g, html) in enumerate(itens):
         with s.em(px, py, 0.0385 + 0.0012 * (k % 3), rz=g):
             s.arte(chave, pw, ph, html, ppm=330, asp=0.7)

@@ -508,11 +508,11 @@ def mastro(s, x, z, h=2.6, tipo="campanha", ry=0.0, larg=1.05, alt=0.7, y=0, bas
             s.grade("liso~.8", P if q > 0 else P[:, ::-1], uv=UV if q > 0 else UV[:, ::-1], ang=80); s.p[-1].update(cam=255, arte="bandeira_" + tipo, cor=np.ones((len(s.p[-1]["v"]), 3)))
 
 
-def roda(s, x, y, z, r=0.33, l=0.20, lado=1):
+def roda(s, x, y, z, r=0.33, l=0.20, lado=1, aro="liso#c3c8cd~.28*.8"):
     """Pneu com calota; `lado` = para onde a calota olha em z."""
     s.torno("liso#1a1b1e~.75", (x, y, z - l / 2), [(r * 0.62, 0), (r * 0.94, 0.0), (r, 0.03), (r, l - 0.03), (r * 0.94, l), (r * 0.62, l)], 26, "z"); zf = z + lado * (l / 2 - 0.035)
     with s.em(x, y, zf, 0 if lado > 0 else PI):
-        s.torno("liso#c3c8cd~.28*.8", (0, 0, 0), [(r * 0.64, 0.0), (r * 0.64, 0.022), (r * 0.54, 0.016), (r * 0.50, -0.02), (r * 0.18, 0.012), (r * 0.16, 0.03), (0, 0.034)], 22, "z")
+        s.torno(aro, (0, 0, 0), [(r * 0.64, 0.0), (r * 0.64, 0.022), (r * 0.54, 0.016), (r * 0.50, -0.02), (r * 0.18, 0.012), (r * 0.16, 0.03), (0, 0.034)], 22, "z")
         for i in range(6):
             a = i * TAU / 6; s.esfera("liso#5a6068~.4*.6", (r * 0.34 * math.cos(a), r * 0.34 * math.sin(a), 0.004), 0.018, 6)
 
@@ -580,6 +580,77 @@ def furgao(s, x, z, ry=0.0, cor="#f4f5f6", faixa="#c8323c", texto="AMBULÂNCIA",
                 s.almofada(f"liso{c}~.12!{.45 if i != 2 else .1}", (L * .09, alt + .015, (i - 2) * larg * .14), (.20, .10, larg * .135), (0.35, 0.4), 12, 6)
             s.almofada("liso#ff3b30~.12!.4", (-L * .44, alt - .01, 0), (.14, .08, larg * .5), (0.35, 0.4), 12, 6)
         s.caixa("liso#e2e5e8~.3", (-L * .20, alt - .015, 0), (.62, .07, .62), 0.03)
+
+
+def sedan(s, x, z, ry=0.0, cor="#0f1013", aro="liso#e3b257~.24*1", placa="MEU·10%", chave="sedan"):
+    """Carro de luxo de três volumes, de frente para +x: lataria e cabine contínuas, vidros escuros, cromados e rodas douradas."""
+    pint, vid, y0, zl, n = f"liso{cor}~.09", "liso#1d2a38~.03", 0.25, 0.88, 40
+    P = np.array([(-2.15, .68, .78), (-2.125, .79, .885), (-2.04, .86, .95), (-1.85, .885, .985), (-1.35, .885, 1), (-.4, .875, 1), (.5, .865, 1), (1.0, .85, 1), (1.4, .815, .985), (1.75, .765, .955), (1.98, .70, .905), (2.10, .62, .84), (2.15, .52, .76)])
+    V = np.array([(-1.50, .84, .90), (-1.40, .90, .95), (-1.18, 1.06, .98), (-.92, 1.24, 1), (-.68, 1.345, 1), (-.35, 1.395, 1), (0, 1.405, 1), (.24, 1.385, 1), (.42, 1.335, 1), (.66, 1.19, .99), (.90, 1.02, .97), (1.08, .90, .94), (1.16, .84, .90)])
+    q = lambda v, k: np.sign(v) * np.abs(v) ** k
+
+    def superficie(T, base, larg, ec, ed, tomba):                              # ponto do casco: posição no comprimento e ângulo na volta (0 = lado +z, 90° = topo)
+        def f(xx, a):
+            xx, a = np.broadcast_arrays(np.asarray(xx, float), np.asarray(a, float)); top = np.interp(xx, T[:, 0], T[:, 1]); t = (q(np.sin(a), ed) + 1) / 2
+            return np.stack([xx, base + (top - base) * t, np.interp(xx, T[:, 0], T[:, 2]) * larg * q(np.cos(a), ec) * tomba(t, base + (top - base) * t)], -1)
+        return f
+    corpo = superficie(P, y0, zl, .30, .36, lambda t, y: 1 - .09 * t ** 5 - .08 * (1 - t) ** 3); cabine = superficie(V, .74, .82, .34, .40, lambda t, y: 1 - .30 * np.clip((y - .80) / .60, 0, 1) ** 1.25)
+
+    def casco(f, T, mat, m):
+        xs = np.unique(np.concatenate([np.linspace(a, b, m) for a, b in zip(T[:-1, 0], T[1:, 0])])); a = np.arange(n) / n * TAU; G = f(xs[:, None], a[None]); v = G.reshape(-1, 3); k = len(xs); fs = [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(k - 1) for j in range(n)]
+        s.peca(mat, v, [*fs, list(range(n)), [(k - 1) * n + j for j in range(n)][::-1]], ang=50)
+
+    def pele(mat, f, X, A, fora_=0.005, sg=1):                                 # painel que acompanha o casco: X e A são grades de posição e ângulo
+        G = f(X, A); d = 1e-3; nr = np.cross(f(X, A + d) - G, f(X + d, A) - G); nr /= np.maximum(np.linalg.norm(nr, axis=-1, keepdims=True), 1e-12); G = G + nr * fora_ * np.where((nr * (G - np.array([0, .6, 0]))).sum(-1, keepdims=True) > 0, 1, -1)
+        if sg < 0:
+            G = G * np.array([1, 1, -1])
+        s.grade(mat, G, ang=80); k = s.p[-1]; return k
+
+    def ang(T, base, ed, xx, yy):                                              # ângulo em que o casco passa por aquela altura
+        top = np.interp(xx, T[:, 0], T[:, 1]); t = np.clip((yy - base) / (top - base), .5001, 1) * 2 - 1; return np.arcsin(np.clip(t, 0, 1) ** (1 / ed))
+    with s.em(x, 0, z, ry):
+        centro = (s.M @ np.array([0, .6, 0, 1]))[:3]; casco(corpo, P, pint, 4); casco(cabine, V, pint, 4); u = np.linspace(0, 1, 9)[None]; w = np.linspace(0, 1, 6)[:, None]
+        def lateral(mat, xa, xb, xa2, xb2, ya, yb, sg, fora_=0.005):           # vidro lateral: base de xa a xb, topo de xa2 a xb2
+            X = (xa + (xa2 - xa) * w) * (1 - u) + (xb + (xb2 - xb) * w) * u; pele(mat, cabine, X, ang(V, .74, .40, X, ya + (yb - ya) * w), fora_, sg); vira(s.p[-1], sg)
+
+        def vira(k, sg):                                                       # face para fora
+            c = k["n"].mean(0); alvo = k["v"].mean(0) - centro
+            if c @ alvo < 0:
+                k["t"] = k["t"][:, ::-1]; k["n"] = -k["n"]
+        for sg in (-1, 1):
+            lateral(vid, -.26, .80, -.26, .47, .925, 1.285, sg); lateral(vid, -1.06, -.32, -.80, -.32, .925, 1.285, sg); lateral(vid, -1.30, -1.12, -.90, -.86, .935, 1.23, sg)
+        for a, b, abre in ((.47, 1.05, 36), (-1.40, -.80, 40)):               # para-brisa e vidro de trás, com o friso cromado em volta
+            X, A = np.meshgrid(np.linspace(a, b, 9), np.radians(np.linspace(abre, 180 - abre, 13)), indexing="ij"); pele(vid, cabine, X, A, .005); vira(s.p[-1], 1); g_ = np.radians(abre); t_ = np.linspace(0, 1, 9)
+            beira = np.concatenate([cabine(a + (b - a) * t_, np.full(9, g_)), cabine(np.full(9, b), g_ + (PI - 2 * g_) * t_)[1:], cabine(b + (a - b) * t_, np.full(9, PI - g_))[1:], cabine(np.full(9, a), PI - g_ - (PI - 2 * g_) * t_)[1:-1]]); s.tubo(CROMO, [tuple(p + np.array([0, .007, 0])) for p in beira], .0065, 5, fecha=True)
+        alt = lambda xx, yy: ang(P, y0, .36, xx, yy)
+        for sg in (-1, 1):
+            X = np.linspace(-1.45, 1.10, 26); s.tubo(CROMO, [tuple(p * (1, 1, sg)) for p in cabine(X, ang(V, .74, .40, X, np.full(26, .905))) + np.array([0, 0, .006])], .009, 6)
+            X = np.linspace(-1.98, 1.90, 28); s.tubo(CROMO, [tuple(p * (1, 1, sg)) for p in corpo(X, np.zeros(28)) + np.array([0, -.10, .004])], .010, 6)
+            for xx in (-1.10, -.29, .82):                                      # frestas das portas
+                X, A = np.meshgrid([xx, xx + .009], np.linspace(-.9, 1.12, 9), indexing="ij"); pele("liso#050506~.7", corpo, X, A, .003, sg); vira(s.p[-1], sg)
+            for xx in (-.98, -.16):
+                p = corpo(xx, .55); s.caixa(CROMO, (xx, p[1], sg * (p[2] + .016)), (.17, .022, .022), .008)
+            for xx in (-1.36, 1.33):                                           # caixa de roda e roda dourada
+                b = np.linspace(0, PI, 20); arco = np.stack([xx + .415 * np.cos(b), .335 + .415 * np.sin(b)], 1); pts = [(px_, py_, sg * (float(corpo(px_, float(np.arcsin(np.clip(abs(((py_ - y0) / (np.interp(px_, P[:, 0], P[:, 1]) - y0)) * 2 - 1), 0, .999) ** (1 / .36))) * (1 if (py_ - y0) / (np.interp(px_, P[:, 0], P[:, 1]) - y0) > .5 else -1))[2]) + .006)) for px_, py_ in arco]
+                vv = np.array([(xx, .30, sg * (zl * .985))] + pts); ff = [[0, i, i + 1] for i in range(1, 20)]; s.peca("liso#060607~.85", vv, ff if sg > 0 else [r[::-1] for r in ff]); roda(s, xx, .335, sg * (zl - .085), .335, .22, sg, aro)
+            s.caixa("liso#141518~.5", (0, .21, sg * (zl - .035)), (2.05, .10, .06), .015)
+            with s.em(.80, .97, sg * (zl - .01), .25 * sg):                    # retrovisor
+                s.almofada(pint, (0, 0, sg * .07), (.12, .13, .21), (.45, .45), 14, 7)
+            s.almofada("liso#1a1c20~.12", (2.035, .640, sg * .585), (.15, .115, .40), (.4, .45), 16, 6); s.almofada("liso#fff3da~.06!.12", (2.062, .640, sg * .60), (.12, .052, .30), (.4, .45), 16, 6); s.almofada("liso#c4161f~.12!.22", (-2.115, .70, sg * .60), (.07, .10, .40), (.35, .4), 16, 6)
+            s.tubo(CROMO, [(1.72, .74, sg * .70), (1.72, 1.04, sg * .70)], .007, 6); s.esfera(K.OURO, (1.72, 1.05, sg * .70), .014, 8)      # bandeirinhas, como carro de chefe de Estado
+            s.artes.setdefault(chave + "_flamula", dict(w=.30, h=.17, html='<div class="f c pb" style="background:#1f7a46;color:#ffd84a;font-size:62cqh">10%</div>', ppm=260))
+            for giro in (0, PI):
+                with s.em(1.72 - .155, .945, sg * .70 + (.002 if giro == 0 else -.002), giro):
+                    s.arte(chave + "_flamula", .30, .17)
+        s.caixa(CROMO, (2.125, .40, 0), (.07, .25, .60), .03); s.caixa("liso#08090b~.4", (2.145, .422, 0), (.045, .205, .545), .018)
+        for i in range(9):
+            s.caixa(CROMO, (2.166, .43, -.24 + i * .06), (.010, .19, .010), .003)
+        s.caixa("liso#17181b~.35", (2.09, .24, 0), (.14, .13, 1.45), .04); s.caixa("liso#17181b~.35", (-2.09, .26, 0), (.12, .15, 1.5), .04); s.caixa(CROMO, (-2.135, .60, 0), (.018, .03, .62), .006)
+        s.artes.setdefault(chave, dict(w=.42, h=.14, html=f'<div class="f c col" style="background:#f7f7f2;color:#12131a"><div style="width:100%;height:24cqh;background:#20409a;flex:none"></div><div class="pb" style="flex:1;font-size:min(56cqh,{118 / max(len(placa), 6):.1f}cqw);line-height:1.25;white-space:nowrap">{placa}</div></div>', ppm=420))
+        for xx, yy, giro in ((2.172, .30, PI / 2), (-2.158, .49, -PI / 2)):
+            with s.em(xx, yy, 0, giro):
+                s.arte(chave, .42, .14)
+    return s
 
 
 def saco(s, x, y, z, ry=0.0, texto="CIMENTO", cor="#d9cdb4", faixa="#3f8f5a", sub="CP II · 50 kg"):
@@ -699,7 +770,7 @@ def conteiner(s, x, z, ry=0.0, w=2.6, d=1.8, h=2.25, cor="#2f7f6a", titulo="ENGE
         for i in range(int(d / 0.13)):
             pz = -d / 2 + 0.09 + i * 0.13; s.caixa(m, (w / 2 + 0.008, 0.18, pz), (0.022, h - 0.30, 0.06), 0.006, mapa=False)
         px = -w / 2 + 0.60; s.caixa("liso#e9e7e1~.4", (px, 0.13, d / 2 + 0.012), (0.74, 1.90, 0.03), 0.008); s.caixa("liso#4f7f94~.12", (px, 1.25, d / 2 + 0.029), (0.40, 0.52, 0.006), 0.002); s.caixa(K.CROMO, (px + 0.29, 0.98, d / 2 + 0.045), (0.03, 0.12, 0.03), 0.005)
-        px, ww = w / 2 - 0.68, 0.84; s.caixa("liso#e9e7e1~.4", (px, 1.02, d / 2 + 0.012), (ww, 0.72, 0.03), 0.008); s.caixa("liso#ffe6b0!.25", (px, 1.07, d / 2 + 0.029), (ww - 0.10, 0.62, 0.006), 0.002)
+        px, ww = w / 2 - 0.68, 0.84; s.caixa("liso#e9e7e1~.4", (px, 1.02, d / 2 + 0.012), (ww, 0.72, 0.03), 0.008); s.caixa("liso#c9a766~.2!.045", (px, 1.07, d / 2 + 0.029), (ww - 0.10, 0.62, 0.006), 0.002)
         for i in range(5):
             s.caixa("liso#e9e7e1~.4", (px, 1.14 + i * 0.11, d / 2 + 0.036), (ww - 0.10, 0.012, 0.012), 0.002)
         with s.em(px, 1.95, d / 2 + 0.025):

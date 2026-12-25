@@ -111,7 +111,7 @@ def planejamento(s):
 def prefeitura(s):
     """Bandeiras, retrato oficial e uma agenda cheia de inaugurações."""
     par, md = "parede#ead9b8", "mogno"
-    K.casca(s, "espinha", par, md, "S", janelas=[("W", -1.25, 1.35, 1.65, 0.80), ("W", 1.35, 1.35, 1.65, 0.80)], barra=(0.90, md), rodape=md, roda=md, vista="parque")
+    K.casca(s, "espinha", par, md, "S", janelas=[("W", -1.25, 1.35, 1.65, 0.80), ("W", 1.35, 1.35, 1.65, 0.80)], barra=(0.90, md), rodape=md, roda=md, vista="parque", avanco=0.05)
     for z in (-1.25, 1.35):
         with s.parede("W", z):
             K.par_cortinas(s, 1.35, 2.66, "tecido#7a1f2e", larg=0.46)
@@ -237,7 +237,7 @@ def ubs(s):
     K.cartaz(s, "W", -1.65, 1.74, 0.62, 0.88, "crianca", Q.cartaz("Pesagem<br>do bebê", "baby", "#4f9fd0", "quinta, com fé")); K.cartaz(s, "W", -2.60, 1.74, 0.62, 0.88, "idoso", Q.cartaz("Pressão<br>12 por 8", "heart-pulse", Q.LARANJA, "a sua, não a do SUS"))
     P.balanca(s, 4.15, -1.05, -PI / 2); K.bebedouro(s, -4.36, -0.30, PI / 2); K.vaso(s, "samambaia", -4.2, 2.85, 1.0); K.vaso(s, "pachira", 4.15, 0.55, 0.85); K.ventilador_pe(s, -0.55, 2.72, PI + 0.7); K.lixeira(s, -0.95, 0.55, "liso#2f8f72~.5")
     with s.em(no="x_melhoria"):
-        K.vaso(s, "pachira", 4.2, 2.9, 0.95); K.vaso(s, "samambaia", 2.35, 2.95, 1.05); P.baloes(s, -4.25, 0.15, 1.75, 5, ("#4fb596", "#e8b84a", "#2a5be0"), 5)
+        K.vaso(s, "pachira", 0.2, 3.0, 0.95); K.vaso(s, "samambaia", 1.75, 3.0, 1.05); P.baloes(s, -4.25, 0.15, 1.75, 5, ("#4fb596", "#e8b84a", "#2a5be0"), 5)
     s.info["pontos"] = {"n2-balcao": [-3.2, 1.35, -1.25]}; s.info["pessoas"] = [[1.55, 0.62]]; s.info["figurantes"] = [[-3.39, 2.44, PI, 0.46], [-2.11, 2.44, PI, 0.46], [2.75, 0.05, -1.3], [-2.90, -2.20, 0.0, 0.49]]
 
 

@@ -5,10 +5,10 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 ## Rostos e personagens 3D
 | Item | Estado | O que falta |
 |---|---|---|
-| Personagens 3D (48: 30 com fala, o Gestor, 6 avatares e 11 figurantes) | **Concluído na 0.12.0** — esculpidos no Blender sobre malha humana CC0, com esqueleto, expressões, roupas, cabelo e gestos próprios. Origem e licença: `tools/blender/base/LICENCA.md`; ressalvas: `docs/REMASTER.md`. | Sincronia labial por fonema: hoje a boca acompanha o volume da voz. |
+| Personagens 3D (48: 30 com fala, o Gestor, 6 avatares e 11 figurantes) | **Concluído na 0.12.0**, com roupas, cabelos e retratos de 27 deles refeitos na 0.14.0 — esculpidos no Blender sobre malha humana CC0, com esqueleto, expressões, roupas, cabelo e gestos próprios. Origem e licença: `tools/blender/base/LICENCA.md`; ressalvas: `docs/REMASTER.md`. | Sincronia labial por fonema: hoje a boca acompanha o volume da voz. |
 | Braço, mão e caneta 3D | **Concluído na 0.12.0** — mão modelada e com esqueleto (uma por avatar), caneta-tinteiro, mesa, papel e carimbo; quatro gestos. | — |
 | Retratos 2D | **Concluído na 0.12.0** — 317 imagens geradas do modelo 3D de cada personagem; o desenho SVG antigo fica de reserva se a imagem não carregar. | — |
-| Cenários 2D | Concluído em SVG em camadas com paralaxe e estados do mundo. | Ilustração final de estúdio, mais variações e props. |
+| Cenários 2D | **Concluído na 0.14.0** — as 36 salas e a vista aérea de cada nível em fotos das próprias salas 3D, com cada personagem e cada estado (fila, falta de remédio, obra, luxo…) numa camada recortada. | — |
 
 ## Voz e áudio
 | Item | Estado | O que falta |
@@ -30,7 +30,8 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 - **Não implementado**: mapa do Brasil jogável, garagem/imóveis, avatar evolutivo, foto/caricatura do jogador, rankings e desafios entre amigos, vídeos, monetização.
 
 ## Salas 3D
-- **Feito:** 36 salas em corte (sete níveis), paredes que baixam ao girar, fila/estoque/painel de espera dinâmicos, elenco animado, luxo e degradação visíveis, câmera de conversa, luz por clima, HDRI, sombras, oclusão, brilho e correção de cor nas qualidades Alta e Média; Baixa e 2D para aparelhos fracos.
-- **Nível novo de acabamento** (modelado no Blender): Recepção e Triagem, gabinete da administração, cofre e sala do trono.
-- **Pendente:** móveis e objetos das outras 32 salas no mesmo acabamento; medir quadros por segundo em celular e notebook reais.
-- **Arquivos de terceiros** em `public/jogo/3d/`: `venice_sunset_1k.hdr` (Poly Haven, CC0), `hardwood2_*.jpg` (exemplos do three.js, MIT) e `GlamVelvetSofa.glb` (© 2021 Wayfair LLC, **CC BY 4.0**; crédito na página inicial).
+- **Concluído na 0.14.0:** 36 salas em corte (sete níveis), corredor, jardim e rua, todas modeladas no Blender no padrão aprovado da Recepção, com luz calculada. Paredes que baixam ao girar, fila, estoque, equipe,
+  obra, luxo e abandono visíveis, painel de espera ao vivo, elenco animado com sombra, câmera de conversa e clima. O acabamento é o mesmo nas qualidades Alta, Média e Baixa; mudam a resolução, o relevo das texturas, os efeitos de câmera e as sombras das pessoas.
+- **Pendente:** medir quadros por segundo em celular e notebook reais.
+- **Arquivos de terceiros:** origem e licença de cada textura, objeto, paisagem, fonte e ícone em `tools/blender/base/LICENCA.md`. Fora das salas, `public/jogo/3d/` ainda tem `venice_sunset_1k.hdr` (Poly Haven, CC0; luz do
+  ambiente), `hardwood2_*.jpg` (exemplos do three.js, MIT; tampo da mesa da caneta) e `GlamVelvetSofa.glb` (© 2021 Wayfair LLC, **CC BY 4.0**, com crédito na página inicial; só na página de estudo `/estudo-visual`).

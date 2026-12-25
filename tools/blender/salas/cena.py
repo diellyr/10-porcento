@@ -11,7 +11,7 @@ SOL = np.array([-14, 15, 10], float) / np.linalg.norm([-14, 15, 10])            
 COR_SOL, FORCA_SOL = np.array([1.0, 0.80, 0.58]), 0.86                              # radiância de uma superfície branca de frente para ela
 B = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1)                      # jogo → Blender
 _T = np.array(list(MEDIAS.values()))
-CAMPOS = ("v", "t", "n", "uv", "cor", "asp", "met", "cam", "bri", "inset", "med", "passa")
+CAMPOS = ("v", "t", "n", "uv", "cor", "asp", "met", "cam", "bri", "inset", "med", "passa", "fixa")
 
 
 def para_dentro(v, t, n, maximo=0.02, parte=0.3):
@@ -23,13 +23,13 @@ def para_dentro(v, t, n, maximo=0.02, parte=0.3):
 
 
 def juntar(partes, medias_arte=None):
-    """Lista de peças → um conjunto de vetores; `med` é a cor média de cada vértice, para a luz rebatida."""
+    """Lista de peças → um conjunto de vetores; `med` é a cor média de cada vértice, para a luz rebatida; `fixa` é (luz, chave) dada à mão, ou −1."""
     base, r = 0, {k: [] for k in CAMPOS}
     for p in partes:
         k = len(p["v"]); m = _T[p["cam"]] * p["cor"] if p["cam"] < len(_T) else np.broadcast_to((medias_arte or {}).get(p.get("arte"), np.full(3, 0.4)), (k, 3))
         for c in ("v", "n", "uv", "cor", "asp", "met"):
             r[c].append(p[c])
-        r["t"].append(p["t"] + base); r["cam"].append(np.full(k, p["cam"])); r["bri"].append(np.full(k, p["bri"])); r["inset"].append(para_dentro(p["v"], p["t"], p["n"])); r["med"].append(m); r["passa"].append(np.full(k, bool(p.get("passa")))); base += k
+        r["t"].append(p["t"] + base); r["cam"].append(np.full(k, p["cam"])); r["bri"].append(np.full(k, p["bri"])); r["inset"].append(para_dentro(p["v"], p["t"], p["n"])); r["med"].append(m); r["passa"].append(np.full(k, bool(p.get("passa")))); r["fixa"].append(np.tile(np.array(p.get("fixa", (-1, -1)), float), (k, 1))); base += k
     return {k: np.concatenate(a) for k, a in r.items()}
 
 

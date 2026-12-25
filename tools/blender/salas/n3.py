@@ -84,7 +84,7 @@ def cir(s):
     # oito bandeiras, quatro de cada lado da janela
     for i, t in enumerate(OITO):
         K.bandeira(s, -4.32, (-3.02 + i * 0.52) if i < 4 else (1.46 + (i - 4) * 0.52), t, PI / 2 + 0.25, 1.95)
-    s.modelo("carrinho_cafe", 3.95, 0, 1.95, -PI / 2 + 0.2, 1.0); K.vaso(s, "pachira", 4.12, -2.80, 0.95)
+    s.modelo("carrinho_cafe", 3.95, 0, 1.95, -PI / 2 + 0.2, 1.0, sem=(-1.2, 0.165, -0.7, -0.285, 0.665, 0.046)); K.vaso(s, "pachira", 4.12, -2.80, 0.95)
     s.modelo("poltrona_madeira", -3.55, 0, 2.62, PI - 0.45, 0.9)
     K.caixa_papelao(s, 3.95, 0, -1.78, 0.46, 0.32, 0.36, 0.2, "ATAS 1–117"); K.caixa_papelao(s, 3.97, 0.32, -1.76, 0.42, 0.28, 0.34, -0.12, "ACORDOS"); K.lixeira(s, -2.85, 1.05, "liso#5a3a22~.5")
     s.info["pontos"] = {"painel-fluxo": [-2.70, 2.0, -3.2], "quadro-atas": [2.72, 2.0, -3.2], "caderno": [0.88, 1.08, -0.10]}
@@ -181,7 +181,10 @@ def vizinho(s):
 def transporte(s):
     """Central de Transporte: o mapa das rotas, o rádio ligado e as viagens que voltam vazias."""
     lj = "liso#e2701c~.42"
-    K.casca(s, "concreto#c4c2bb", "parede#e8edf3", lj, "N", janelas=[("W", -2.55, 1.2, 1.15, 1.20)], barra=(0.55, "liso#3a4152~.5"), rodape="liso#2a303d~.5", vista="avenida", cor_porta=lj)
+    K.casca(s, "concreto#c4c2bb", "parede#e8edf3", lj, "N", janelas=[("W", -2.55, 1.2, 1.15, 1.20)], barra=(0.55, "liso#3a4152~.5"), rodape="liso#2a303d~.5", vista="avenida", cor_porta=lj, teto=None)
+    for x, f in ((-3.1, 26), (-0.75, 28), (0.95, 9)):                            # as luminárias ficam longe da ambulância: logo acima do teto dela, estourava
+        for z in (-1.5, 1.5):
+            s.luz("area", x, 2.86, z, f, "ffeeda", (1.3, 0.35), alvo=(x, 0, z))
     # mapa de rotas na parede oeste
     rotas = [(20, 30, 50, 52), (80, 24, 50, 52), (30, 78, 50, 52), (76, 74, 50, 52), (50, 52, 58, 16)]; sv = "".join(f'<path d="M{a} {b}Q{(a + c) / 2 + 6} {(b + d) / 2 - 8} {c} {d}" fill="none" stroke="{k}" stroke-width="1.5" stroke-dasharray="{t}"/>' for (a, b, c, d), k, t in zip(rotas, ("#c8323c", "#2a5be0", "#3f8f5a", "#e2701c", "#6a4fa8"), ("0", "3 2", "0", "3 2", "3 2")))
     with s.parede("W", 0.55, 1.72):

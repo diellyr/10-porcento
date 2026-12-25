@@ -12,13 +12,16 @@ import { brl, brlShort } from "../engine/money";
 import { buildReport } from "../engine/report";
 import { worldView } from "../engine/scoring";
 import type { GameState } from "../engine/types";
-import { LocationScene } from "./art/Scenes";
+import { Cena } from "./art/Cena";
 import { Dialogue } from "./Dialogue";
 import { ClassChip, FictionBadge, Meter } from "./atoms";
 import { SettingsPanel } from "./panels";
 import { ReportView } from "./ReportView";
 import { ResultCard } from "./ResultCard";
 import { useGame } from "./store";
+
+/** o "antes e depois" mostra só a sala */
+const NINGUEM = {};
 
 const n = (who: ConvNode["who"], emo: ConvNode["emo"], text: string, next?: string): ConvNode => ({ who, emo, text, next });
 
@@ -150,8 +153,8 @@ export function Ending({ onExit }: { onExit: () => void }) {
       {aba === "resumo" && (
         <>
           <section className="grid gap-3 md:grid-cols-2" aria-label="Antes e depois">
-            {[["Antes", inicial, ini.filaMin], ["Depois", final, s.pub.filaMin]].map(([t, w, f]) => (
-              <figure key={t as string} className="g-card overflow-hidden"><div className="aspect-video"><LocationScene location={L.inicial} world={w as ReturnType<typeof worldView>} caso={L.primeiro} pessoas={{}} falando={null} filaMin={f as number} /></div><figcaption className="p-2 text-center font-bold">{t as string}: {L.rotulos.fila.nome.toLowerCase()} de {Math.round(f as number)}{L.rotulos.fila.un} · {L.nivel === 1 ? "estoque" : "insumos"} {t === "Antes" ? ini.estoqueDias : Math.round(s.pub.estoqueDias)} dias</figcaption></figure>
+            {([["Antes", inicial, ini], ["Depois", final, s.pub]] as const).map(([t, w, m]) => (
+              <figure key={t} className="g-card overflow-hidden"><div className="relative aspect-video"><Cena location={L.inicial} world={w} pessoas={NINGUEM} filaMin={m.filaMin} qualidade={m.qualidade} /></div><figcaption className="p-2 text-center font-bold">{t}: {L.rotulos.fila.nome.toLowerCase()} de {Math.round(m.filaMin)}{L.rotulos.fila.un} · {L.nivel === 1 ? "estoque" : "insumos"} {Math.round(m.estoqueDias)} dias</figcaption></figure>
             ))}
           </section>
           <section className="grid gap-3 md:grid-cols-2">

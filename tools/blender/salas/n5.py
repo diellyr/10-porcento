@@ -101,7 +101,7 @@ def sala_programas(s):
 def comissao_congresso(s):
     """Comissão do Congresso: bancadas em U, microfones demais e um canto só para a foto."""
     md, ng = "carvalho", "nogueira"
-    K.casca(s, "carpete#33704f", "parede#f1ebdc", ng, "S", janelas=[("W", 2.30, 1.2, 1.45, 1.20)], barra=(1.12, md), rodape=ng, roda=ng, vista="federal")
+    K.casca(s, "carpete#33704f", "parede#f1ebdc", ng, "S", janelas=[("W", 2.30, 1.2, 1.45, 1.20)], barra=(1.12, md), rodape=ng, roda=ng, vista="federal", avanco=0.05)
     with s.parede("W", 2.30):
         K.par_cortinas(s, 1.2, 2.72, "tecido#8a6a2a", base=1.05, larg=0.34)
     P.estrado(s, 0.30, -2.42, 4.4, 1.75, 0.20, ng, "carpete#3f835e")

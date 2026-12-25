@@ -27,7 +27,26 @@ em `tools/blender/base/makehuman/` (ignorado pelo Git). Obtida em 2026-12-23. As
   óculos, monóculo, coque, capacete, fone, estetoscópio, colete, suspensórios, gravatas, colares, crachás, broches, lenço (`pecas.py`), faixa, medalha,
   cachos, armadura, capa, volante e cifrões (`adornos.py`), as poses e gestos (`gestos.py`) e as texturas repintadas (`pintura.py`).
 
+## Salas, corredor, jardim e rua (36 salas, `tools/blender/salas/`)
+A arquitetura e a maior parte dos móveis e objetos são modelagem nossa (`kit.py`, `pecas.py`, `plantas.py` e as fichas `n0.py` a `n7.py`): paredes, portas, janelas, balcões,
+mesas, estantes, cadeiras de escritório, camas e equipamentos do hospital, plenários, estúdio de TV, veículos, obra, praça e árvores. Os cartazes, telas, placas e quadros são desenhados
+por nós (`artes.py`); pessoas, cidades, partidos e números neles são fictícios. O que veio de fora:
+
+| O quê | Origem | Licença |
+|---|---|---|
+| 11 texturas (reboco, concreto, madeiras, tijolo, asfalto, terra, OSB): `painted_plaster_wall`, `brushed_concrete`, `oak_veneer_01`, `walnut_veneer`, `rosewood_veneer1`, `wood_floor`, `herringbone_parquet`, `red_brick_03`, `clean_asphalt`, `red_laterite_soil_stones`, `oriented_strand_board` | [Poly Haven](https://polyhaven.com/license) | CC0 ("You can use our assets for any purpose, including commercial work. You do not need to give credit") |
+| 14 texturas (granilite, pisos, carpete, tecido, couro, metal, papelão, mármores, grama, cortiça, pedra): `Terrazzo005`, `Tiles107`, `Tiles133A`, `Tiles074`, `Carpet012`, `Fabric061`, `Leather037`, `Metal009`, `Cardboard004`, `Marble012`, `Marble016`, `Grass004`, `Cork004`, `PavingStones136` | [ambientCG](https://docs.ambientcg.com/license/) | CC0 1.0 |
+| 52 objetos avulsos, simplificados e com a cor passada para os vértices (`modelos.py`): `ArmChair_01`, `Barrel_01`, `binder_notebook`, `book_encyclopedia_set_01`, `calathea_orbifolia_01`, `chess_set`, `coffee_table_round_01`, `CoffeeCart_01`, `dining_chair_02`, `fern_02`, `GreenChair_01`, `hand_truck`, `industrial_storage_cart`, `korean_fire_extinguisher_01`, `ladder_sectioned_01`, `mantel_clock_01`, `marble_bust_01`, `medical_box`, `Megaphone_01`, `metal_office_desk`, `metal_stool_01`, `metal_toolbox`, `metal_trash_can`, `mid_century_lounge_chair`, `modern_arm_chair_01`, `modern_coffee_table_01`, `modern_wooden_cabinet`, `pachira_aquatica_01`, `plastic_crate_01`, `plastic_monobloc_chair_01`, `plastic_thermos`, `portable_generator`, `potted_plant_01`, `potted_plant_02`, `potted_plant_04`, `power_box_01`, `shrub_04`, `side_table_01`, `Sofa_01`, `sofa_02`, `sofa_03`, `stationery_supplies`, `street_lamp_01`, `tea_set_01`, `trashbag`, `vintage_cabinet_01`, `vintage_grandfather_clock_01`, `vintage_radio_transceiver`, `vintage_stapler`, `vintage_suitcase`, `WetFloorSign_01`, `wheelchair_01` | Poly Haven | CC0 |
+| 9 panoramas, recortados e desfocados para a vista das janelas (`vistas.py`): `construction_yard`, `docklands_02`, `golden_gate_hills`, `green_point_park`, `modern_buildings_2`, `pretoria_gardens`, `suburban_garden`, `symmetrical_garden_02`, `wide_street_01` | Poly Haven | CC0 |
+| Contorno dos estados do Brasil (`base/brasil.json`), 1:50 milhões | [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) | domínio público |
+| Fontes Archivo Black, Barlow Condensed, Caveat e Playfair Display (`base/fontes/`) | pacotes `@fontsource` 5.3.1 | SIL OFL 1.1 — autores e texto em `base/fontes/OFL.txt` |
+| 110 ícones (`base/icones.json`) | pacote `lucide-static` 1.96.0 | ISC, e MIT para os que vieram do Feather — texto em `base/icones.LICENCA.txt` |
+
+Os modelos e as texturas originais não ficam no repositório: `baixar_modelos.py` e `texturas.py` baixam dos endereços oficiais. No jogo só entram as malhas simplificadas, as folhas de textura
+já montadas (`public/jogo/3d/salas/`) e, dentro das imagens, o desenho das letras e dos ícones; nenhum arquivo de fonte vai junto com o jogo. Os cenários do modo 2D (`public/jogo/cenas/`) são
+fotos dessas mesmas salas.
+
 ## Cenários, objetos e letras
-`upa_recepcao.py`, `cofre.py`, `tesouros.py` e `sala_trono.py` são modelagem nossa. O "10%" do papel de parede do trono é desenhado com a fonte
+`cofre.py`, `tesouros.py` e `sala_trono.py` são modelagem nossa. O "10%" do papel de parede do trono é desenhado com a fonte
 **DejaVu Serif Bold** (licença livre derivada da Bitstream Vera; permite uso comercial); letras em relevo usam a fonte embutida do Blender. Nenhum
 arquivo de fonte vai junto com o jogo: só o desenho das letras, dentro da textura ou da malha.

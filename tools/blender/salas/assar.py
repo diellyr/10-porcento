@@ -178,7 +178,7 @@ def assar(sala, medias_arte=None, rapido=False, diz=print):
     luz, vis = r["alvo_mapa"]; h, w_ = luz.shape[:2]; cheio = _cobertura(guv * (w_, h), gt, w_, h); luz, vis = dilatar(luz, cheio), dilatar(vis, cheio); luz = np.maximum(sem_ruido(bpy, luz), 0); vis = np.clip(sem_ruido(bpy, np.repeat(vis, 3, 2))[..., :1], 0, 1)
     lv, vv = r["alvo_vertices"]; lv = lv[::-1].reshape(-1, 3)[:k]; vv = np.clip(vv[::-1].reshape(-1)[:k], 0, 1); o = 0
     for m in mp:
-        n = len(m["v"]); m["luz"], m["vis"] = lv[o:o + n], vv[o:o + n]; o += n
+        n = len(m["v"]); fx = m["fixa"]; m["luz"], m["vis"] = np.where(fx[:, :1] >= 0, fx[:, :1], lv[o:o + n]), np.where(fx[:, 1] >= 0, fx[:, 1], vv[o:o + n]); o += n
     diz(f"  {time.time() - t0:5.1f}s pronto; luz média {luz[cheio].mean():.2f}"); sala.info["feixe"] = round(min(float(np.clip((0.60 - luz[cheio].mean()) / 0.25, 0.12, 1)), sala.info.get("feixe", 1)), 2); return dict(zip(grandes, mg)), dict(zip(pequenas, mp)), luz, vis, pano
 
 
