@@ -1,5 +1,5 @@
 /**
- * Sala calculada (fazer.py) → um .glb pequeno, com os mapas dentro:  node tools/blender/salas/gravar.mjs <pasta da sala> <saída.glb>
+ * Sala calculada (fazer.py) → um modelo pequeno, com os mapas dentro:  node tools/blender/salas/gravar.mjs <pasta da sala> <saída.glbz>
  *
  * Um nó por parte móvel (fixo, paredes, porta), todos com o mesmo formato de vértice:
  *   POSITION int16 · NORMAL octaedro · TEXCOORD_0 textura (× uvEscala; folha de gráficos × 1) · TEXCOORD_1 mapa de luz
@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
+import { aliviar, guardar } from "../leve.mjs";
 
 const [pasta, saida] = process.argv.slice(2), P = (f) => path.join(pasta, f), meta = JSON.parse(fs.readFileSync(P("sala.json"), "utf8")), bin = fs.readFileSync(P("sala.bin"));
 await MeshoptEncoder.ready;
@@ -47,5 +48,5 @@ if (fs.existsSync(P("reflexo.png"))) mat.normalTexture = { index: await imagem("
 j.materials.push(mat); j.buffers[0].byteLength = tam; j.buffers[1].byteLength = virtual;
 const js = Buffer.from(JSON.stringify(j)), pj = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 32)]), corpo = Buffer.concat(pedacos), h = Buffer.alloc(20), hb = Buffer.alloc(8);
 h.write("glTF", 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + pj.length + corpo.length, 8); h.writeUInt32LE(pj.length, 12); h.write("JSON", 16); hb.writeUInt32LE(corpo.length, 0); hb.write("BIN\0", 4);
-fs.mkdirSync(path.dirname(saida), { recursive: true }); fs.writeFileSync(saida, Buffer.concat([h, pj, hb, corpo]));
-const kb = (x) => `${(x / 1024).toFixed(0)} KB`; console.log(`${path.basename(saida)}: ${kb(28 + pj.length + corpo.length)} (imagens ${kb(j.images.reduce((s, i) => s + j.bufferViews[i.bufferView].byteLength, 0))}), ${meta.malhas.length} malhas, ${j.accessors.filter((a) => a.type === "SCALAR").reduce((s, a) => s + a.count / 3, 0)} triângulos`);
+const { glb, cheios, leves } = aliviar(Buffer.concat([h, pj, hb, corpo])); fs.mkdirSync(path.dirname(saida), { recursive: true }); guardar(saida, glb);
+const kb = (x) => `${(x / 1024).toFixed(0)} KB`; console.log(`${path.basename(saida)}: ${kb(fs.statSync(saida).size)} (${kb(glb.length)} aberto, imagens ${kb(j.images.reduce((s, i) => s + j.bufferViews[i.bufferView].byteLength, 0))}), ${meta.malhas.length} malhas, ${cheios} triângulos (${leves} na versão leve)`);

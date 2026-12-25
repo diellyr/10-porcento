@@ -1,18 +1,22 @@
 "use client";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { abrirGlbz } from "./glbz";
+import { lerLeves, sombraLeve, usarLeve } from "./leve";
 import { MeshoptJS } from "./meshopt";
 import type { Quality } from "./support";
 import { SALAS3D } from "./fichas";
 
 /**
- * Salas produzidas por tools/blender/salas (fazer.py → public/jogo/3d/salas/<sala>.glb).
+ * Salas produzidas por tools/blender/salas (fazer.py → public/jogo/3d/salas/<sala>.glbz).
  * A luz ambiente e a rebatida vêm calculadas do Blender (mapa de luz nas superfícies grandes, vértices nas peças pequenas).
  * A luz principal é a do jogo: a sala traz só o quanto dela chega em cada ponto, e as pessoas fazem sombra de verdade por cima.
  * Um material só para a sala inteira: madeira, tecido, metal e vidro saem de uma pilha de texturas comum a todas as salas.
  * O corredor, a praça, o jardim e a rua (externo-5 e externo-6) são feitos do mesmo jeito.
  */
 const BASE = "/jogo/3d/salas/", CAMADAS = 30, RAMO = 29, UV = 16, BRILHO = 8;
+/** Versão (crc32) de cada folha de texturas: muda com o arquivo, para o navegador não ficar com a antiga. */
+export const FOLHAS = { "texturas-cor.webp": "d969cb82", "texturas-cor-p.webp": "84e86384", "texturas-relevo.webp": "db4f2d85" };
 /** Paredes que somem do lado da câmera: não fazem sombra (a luz calculada também não conta com elas). */
 const SEM_SOMBRA = new Set(["S", "E"]);
 /** Quanto a parede desce para liberar a vista: sobra um rodapé de 38 cm. */
@@ -25,8 +29,8 @@ interface Texturas { cor: THREE.DataArrayTexture; relevo: THREE.DataArrayTexture
 const texturas = new Map<string, Promise<Texturas>>();
 
 /** Lê uma folha de ladrilhos e entrega os pontos de cada um. */
-async function ladrilhos(arquivo: string, colunas: number, total: number, usar: (px: Uint8ClampedArray, largura: number, x0: number, lado: number, i: number) => void) {
-  const r = await fetch(BASE + arquivo); if (!r.ok) throw new Error(`${arquivo}: ${r.status}`);
+async function ladrilhos(arquivo: keyof typeof FOLHAS, colunas: number, total: number, usar: (px: Uint8ClampedArray, largura: number, x0: number, lado: number, i: number) => void) {
+  const r = await fetch(`${BASE}${arquivo}?v=${FOLHAS[arquivo]}`); if (!r.ok) throw new Error(`${arquivo}: ${r.status}`);
   const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   const lado = im.width / colunas, c = document.createElement("canvas"); c.width = im.width; c.height = lado; const g = c.getContext("2d", { willReadFrequently: true })!;
   for (let l = 0; l * colunas < total; l++) {
@@ -183,7 +187,8 @@ function abrir(id: string, q: Quality): Promise<Pronta> {
   const ficha = SALAS3D[id]; if (!ficha) return Promise.reject(new Error(`sem sala 3D: ${id}`));
   let p = prontas.get(id);
   if (!p) {
-    p = loader.loadAsync(`${BASE}${id}.glb?v=${ficha.v}`).then((g) => {
+    p = abrirGlbz(loader, `${BASE}${id}.glbz?v=${ficha.v}`).then(async (g) => {
+      await lerLeves(g);
       const nos = new Map<string, THREE.BufferGeometry>(); let escala = 1, mat: THREE.MeshStandardMaterial | null = null;
       g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; nos.set(m.name, m.geometry); escala = m.scale.x; mat = m.material as THREE.MeshStandardMaterial; });
       const { map, normalMap, aoMap, emissiveMap } = mat!, ex = g.scene.userData as { caixa?: [number, number, number]; sonda?: [number, number, number] };
@@ -205,6 +210,7 @@ export interface SalaPronta {
   /** partes que descem quando ficam na frente da câmera */ partes: Partial<Record<"N" | "S" | "W" | "E" | "porta", THREE.Mesh>>;
   /** peças que aparecem conforme o estado do jogo (melhoria, falta de remédio, lixo…) */ extras: Map<string, THREE.Mesh>;
   /** feixes de sol das janelas (somem com a parede oeste) */ feixes: THREE.Object3D | null;
+  /** troca entre a malha inteira e a leve */ leve: (sim: boolean) => void;
   soltar: () => void;
 }
 
@@ -219,13 +225,13 @@ export async function montarSala(id: string, q: Quality, comum: Comum, centro: T
   const [tx, s] = await Promise.all([carregarTexturas(q), abrir(id, q)]); comum.uCores.value = tx.cor; comum.uRelevo.value = tx.relevo;
   const ficha = SALAS3D[id]!, grupo = new THREE.Group(); grupo.name = `sala-${id}`; const mats = new Map<boolean, THREE.ShaderMaterial>(), daParte = (g: THREE.BufferGeometry) => { const f = temFolha(g); return mats.get(f) ?? mats.set(f, material(q, comum, f, { ...s, centro })).get(f)!; }, partes: SalaPronta["partes"] = {}, extras: SalaPronta["extras"] = new Map(), porta = ficha.porta ?? "S", fora = id.startsWith("externo");
   for (const [nome, g] of s.nos) {
-    const m = new THREE.Mesh(g, daParte(g)); m.name = nome; m.scale.setScalar(s.escala); m.receiveShadow = true; m.customDepthMaterial = fundo; m.castShadow = !fora && !SEM_SOMBRA.has(nome === "porta" ? porta : nome); grupo.add(m); if (fora || nome === "fixo") continue;   // árvore e poste não fazem sombra em ninguém: a deles no chão já vem calculada
+    const m = new THREE.Mesh(g, daParte(g)); m.name = nome; m.scale.setScalar(s.escala); m.receiveShadow = true; m.customDepthMaterial = fundo; m.castShadow = !fora && !SEM_SOMBRA.has(nome === "porta" ? porta : nome); grupo.add(m); sombraLeve(m); if (fora || nome === "fixo") continue;   // árvore e poste não fazem sombra em ninguém: a deles no chão já vem calculada
     if (nome.startsWith("x_")) { extras.set(nome.slice(2), m); m.visible = false; continue; }
     partes[nome as "N"] = m; const em = new THREE.Matrix4();   // a sombra é a da parede no lugar, mesmo quando ela desceu
-    m.onBeforeShadow = (_r, o, _c, sc) => { em.copy(o.matrixWorld); em.elements[13]! -= o.position.y; o.modelViewMatrix.multiplyMatrices(sc.matrixWorldInverse, em); };
+    sombraLeve(m, (_r, o, _c, sc) => { em.copy(o.matrixWorld); em.elements[13]! -= o.position.y; o.modelViewMatrix.multiplyMatrices(sc.matrixWorldInverse, em); });
   }
   const f = q === "baixa" || !ficha.sol?.length ? null : feixesDeSol(ficha.sol, ficha.feixe ?? 1); if (f) grupo.add(f);
-  return { grupo, partes, extras, feixes: f, soltar: () => { for (const m of mats.values()) m.dispose(); f?.geometry.dispose(); grupo.removeFromParent(); grupo.clear(); } };
+  return { grupo, partes, extras, feixes: f, leve: (sim) => { for (const g of s.nos.values()) usarLeve(g, sim); }, soltar: () => { for (const m of mats.values()) m.dispose(); f?.geometry.dispose(); grupo.removeFromParent(); grupo.clear(); } };
 }
 
 /** Direção da luz principal (World3D) dentro da sala: entra pelas janelas da parede oeste. */

@@ -14,13 +14,14 @@ for (const v of vistas) {
   const i0 = v.indexOf("="), nome = v.slice(0, i0), url = v.slice(i0 + 1);
   const pg = await b.newPage({ viewport: { width: 1280, height: 720 } }); await pg.addInitScript(contador);
   let abertos = 0, ultimo = Date.now(), modelos = 0;   // espera o elenco e os objetos terminarem de chegar: medir antes disso conta uma sala vazia
-  const conta = (r, n) => { if (/\.glb(\?|$)/.test(r.url())) { abertos += n; ultimo = Date.now(); if (n > 0) modelos++; } };
+  const conta = (r, n) => { if (/\.glbz?(\?|$)/.test(r.url())) { abertos += n; ultimo = Date.now(); if (n > 0) modelos++; } };
   pg.on("request", (r) => conta(r, 1)); pg.on("requestfinished", (r) => conta(r, -1)); pg.on("requestfailed", (r) => conta(r, -1));
   await pg.goto(`http://localhost:${port}${url}&reduzir=1`, { waitUntil: "load", timeout: 180000 });
   await pg.waitForSelector("[data-pronto]", { state: "attached", timeout: 120000 });
   const limite = Date.now() + Number(process.env.ESPERA ?? 60000), quieto = 6000;
-  while (Date.now() < limite && (abertos > 0 || Date.now() - ultimo < quieto)) await pg.waitForTimeout(500);
-  if (abertos > 0 || Date.now() - ultimo < quieto) console.error(`${nome}: ${abertos} modelos ainda chegando depois do limite; aumente ESPERA`);
+  const falta = () => pg.evaluate(() => Number(document.querySelector("[data-pronto]")?.dataset.faltam ?? 0));   // salas que o jogo ainda não montou
+  while (Date.now() < limite && (abertos > 0 || Date.now() - ultimo < quieto || (await falta()))) await pg.waitForTimeout(500);
+  if (abertos > 0 || Date.now() - ultimo < quieto || (await falta())) console.error(`${nome}: ${abertos} modelos ainda chegando depois do limite; aumente ESPERA`);
   await pg.evaluate(() => { window.__quadros.length = 0; }); await pg.waitForFunction((n) => window.__quadros.length > n, JANELA, { timeout: 60000 });
   const qs = await pg.evaluate((n) => window.__quadros.slice(1, n + 1), JANELA), media = (k) => Math.round(qs.reduce((a, x) => a + x[k], 0) / qs.length), pico = (k) => Math.round(Math.max(...qs.map((x) => x[k])));   // o primeiro quadro pode ter vindo pela metade
   console.log(JSON.stringify({ rotulo, nome, modelos, chamadas: media(0), triangulos: media(1), picoChamadas: pico(0), picoTriangulos: pico(1) }));

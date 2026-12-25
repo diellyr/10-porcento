@@ -852,8 +852,8 @@ def bandeirinhas_mesa(s, x, y, z, tipos, ry=0.0, passo=0.085):
 
 
 def mesa_redonda(s, x, z, r=0.85, h=0.75, mat="nogueira", metal=OURO):
-    """Mesa redonda de reunião com coluna torneada."""
-    s.torno(mat, (x, h - 0.045, z), [(0, 0), (r - 0.05, 0), (r - 0.01, 0.012), (r, 0.026), (r - 0.012, 0.045), (0, 0.045)], 44); s.torno(mat, (x, 0, z), [(0, 0), (r * 0.52, 0), (r * 0.52, 0.03), (r * 0.40, 0.055), (0.10, 0.10), (0.075, 0.20), (0.095, 0.40), (0.075, 0.56), (0.13, 0.66), (r * 0.42, h - 0.045)], 28); s.torno(metal, (x, 0.098, z), [(0.102, 0), (0.108, 0.010), (0.102, 0.020)], 28)
+    """Mesa redonda de reunião com coluna torneada. O tampo usa o mapa de luz: nos vértices, a sombra do que está em cima correria em raios do centro para a borda."""
+    s.torno(mat, (x, h - 0.045, z), [(0, 0), (r - 0.05, 0), (r - 0.01, 0.012), (r, 0.026), (r - 0.012, 0.045)], 44); s.torno(mat, (x, h, z), [(r - 0.012, 0), (0, 0)], 44, mapa=True); s.torno(mat, (x, 0, z), [(0, 0), (r * 0.52, 0), (r * 0.52, 0.03), (r * 0.40, 0.055), (0.10, 0.10), (0.075, 0.20), (0.095, 0.40), (0.075, 0.56), (0.13, 0.66), (r * 0.42, h - 0.045)], 28); s.torno(metal, (x, 0.098, z), [(0.102, 0), (0.108, 0.010), (0.102, 0.020)], 28)
 
 
 def lupa(s, x, y, z, ry=0.0, r=0.055):

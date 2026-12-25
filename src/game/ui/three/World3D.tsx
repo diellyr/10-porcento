@@ -49,6 +49,9 @@ function peopleAll(s: GameState): WorldDyn["people"] {
   return out;
 }
 
+/** Quanto este aparelho já cedeu na qualidade média (0 a 2): vale até a página ser recarregada, para a fase seguinte não começar lenta. */
+let cedido = 0;
+
 /** Casa de bonecas da UPA em 3D: arraste para girar, role/pinça para aproximar; toque numa sala para entrar nela. */
 export function World3D(p: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -95,7 +98,7 @@ export function World3D(p: Props) {
       renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(nada); renderer.render(scene, camNada); renderer.setRenderTarget(null);
       for (const o of some) o.visible = true; fixa = sh.map as THREE.WebGLRenderTarget; sh.map = tudo; world.comum.uSombraFixa.value = fixa.depthTexture; renderer.shadowMap.needsUpdate = true;
     };
-    let comp: EffectComposer | null = null; let bokeh: BokehPass | null = null; let posOff = false, lentas = 0, medidas = 0, quadroCalls = 0, quadroTris = 0, nQuadro = 0;
+    let comp: EffectComposer | null = null; let bokeh: BokehPass | null = null; let posOff = false, cedeu = 0, lentas = 0, medidas = 0, quadroCalls = 0, quadroTris = 0, nQuadro = 0;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     if (pos) {
       const half = renderer.extensions.has("EXT_color_buffer_half_float") || renderer.extensions.has("EXT_color_buffer_float");
@@ -116,6 +119,10 @@ export function World3D(p: Props) {
     const place = () => { const sp = Math.sin(cur.pol); cam.position.set(cur.tx + cur.dist * sp * Math.sin(cur.az), cur.ty + cur.dist * Math.cos(cur.pol), cur.tz + cur.dist * sp * Math.cos(cur.az)); cam.lookAt(cur.tx, cur.ty, cur.tz); };
     const resize = () => { const w = el.clientWidth || 800, h = el.clientHeight || 450; renderer.setSize(w, h, false); comp?.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
     resize(); const ro = new ResizeObserver(resize); ro.observe(el);
+    // Aparelho que não acompanha a média: saem primeiro os efeitos de luz; se não bastar, o detalhe que mal se vê (malhas leves em tudo e
+    // um ponto desenhado por ponto da tela). Quem usa a alta fica sempre com tudo.
+    const cede = p.q === "media" && !p.fixarEfeitos, ceder = () => { el.dataset.cedeu = String(++cedeu); if (cedeu === 1) posOff = true; else { world.economizar(); renderer.setPixelRatio(1); resize(); } };
+    while (cede && cedeu < cedido) ceder();
 
     // entrada: arrastar gira; roda/pinça aproxima
     const ptrs = new Map<number, { x: number; y: number }>(); let pinch = 0; let moved = 0;
@@ -193,8 +200,8 @@ export function World3D(p: Props) {
     };
     const stop = p.aoMontar ? () => undefined : startLoop(p.q, quadro, (fps) => {
       el.dataset.fps = String(fps); el.dataset.calls = String(quadroCalls); el.dataset.tris = String(quadroTris); el.dataset.faltam = String(world.faltam());
-      // na média, se o aparelho não aguentar os efeitos de luz (< 24 fps por 3 medições seguidas, ignorando os primeiros segundos de carga), eles são desligados
-      if (comp && !alta && !posOff && !p.fixarEfeitos && ++medidas > 5) { lentas = fps < 24 ? lentas + 1 : 0; if (lentas >= 3) { posOff = true; el.dataset.pos = "off"; } }
+      // menos de 24 quadros por segundo em 3 medições seguidas, fora a carga das salas: o aparelho não acompanha
+      if (cede && cedeu < 2 && ++medidas > (world.faltam() ? 20 : 5)) { lentas = fps < 24 ? lentas + 1 : 0; if (lentas >= 3) { lentas = 0; ceder(); cedido = cedeu; } }
     });
     p.aoMontar?.({ world, cam, canvas, desenhar: () => { nQuadro = 3; quadro(1, 0); } });   // nQuadro = 3: este é o quadro que refaz as sombras das pessoas
     el.dataset.pronto = "1";

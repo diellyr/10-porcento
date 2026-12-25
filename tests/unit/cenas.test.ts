@@ -9,6 +9,7 @@ import type { WorldView } from "@/game/engine/scoring";
 import type { GameState, LocationId } from "@/game/engine/types";
 import { CENAS, aparece, climaDaCena, montarCena, perspectiva, quemPodeEstar, recorteDaSala, type Ponto } from "@/game/ui/art/cena";
 import { activeHotspots, arrumarBotoes, presentPeople } from "@/game/ui/GameScene";
+import { MODELOS, lerModelo } from "../fixtures/modelos";
 
 /** Modo 2D: as fotos das salas (tools/cenas2d) têm de acompanhar o conteúdo do jogo — sala, personagem ou ponto novo pede foto nova. */
 const RAIZ = process.cwd(), PASTA = path.join(RAIZ, "public/jogo/cenas");
@@ -42,7 +43,7 @@ describe("cenas do modo 2D", () => {
   it("tudo o que a sala 3D mostra ou esconde também foi fotografado", () => {
     const falta: string[] = [];
     for (const { sala } of salas) for (const id of sala === "patio" ? ["patio", "patio-pronto"] : [sala]) {
-      const b = fs.readFileSync(path.join(RAIZ, `public/jogo/3d/salas/${id}.glb`)), nos = (JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: Array<{ name: string }> }).nodes.map((n) => n.name);
+      const b = lerModelo(path.join(MODELOS, `salas/${id}.glbz`)), nos = (JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: Array<{ name: string }> }).nodes.map((n) => n.name);
       for (const [no, estado] of [["x_melhoria", "melhoria"], ["x_degradado", "degradado"], ["x_falta", "falta"], ["x_luxo", "luxo1"], ["x_carrao", "carrao"]] as const) if (nos.includes(no) && !CENAS.salas[id]?.estados[estado]) falta.push(`${id}: ${estado}`);
     }
     expect(falta).toEqual([]);

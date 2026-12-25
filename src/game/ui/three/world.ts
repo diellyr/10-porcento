@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { NIVEIS } from "../../content/niveis";
 import type { CharId, LocationId } from "../../engine/types";
 import { assetEstatico, cofreBlender, pilhaDeDinheiro, type AssetAnimado } from "./blender";
-import { ELENCO, ESCALA_SALA, vivente, type Pose, type Vivente } from "./elenco3d";
+import { ELENCO, ESCALA_SALA, elencoLeve, vivente, type Pose, type Vivente } from "./elenco3d";
 import { TELA_ESPERA, desenharEspera } from "../telaEspera";
 import { SALAS3D } from "./fichas";
 import { LUGAR_DO_GESTOR, figurantesDoNivel } from "./figurantes";
@@ -32,6 +32,7 @@ export interface World {
   animate: (t: number, speaking: string | null, level: number) => void;
   /** sala em que a câmera está (null = mapa geral): dispara as animações de cada sala, como a porta do cofre */
   setSala: (sala: LocationId | null, reduzir: boolean) => void;
+  /** o aparelho não acompanha: malhas leves em tudo, daqui em diante */ economizar: () => void;
   /** valores comuns às salas (luz ambiente e mapa de sombras da parte fixa) */ comum: Comum;
   /** o que se mexe ou muda durante o jogo: fica de fora do mapa de sombras da parte fixa */ vivos: () => THREE.Object3D[];
   /** muda quando uma sala termina de carregar */ versao: () => number;
@@ -55,13 +56,14 @@ const LADOS = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] } as const; type La
 const bloco = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const malha = (partes: THREE.BufferGeometry[], cor: string) => { const g = mergeGeometries(partes)!; partes.forEach((p) => p.dispose()); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9 })); m.castShadow = m.receiveShadow = true; return m; };
 
-/** Enquanto a sala não chega: piso e paredes lisas, no mesmo lugar e com o mesmo vão da porta. */
+/** Enquanto a sala não chega: piso e paredes lisas, no mesmo lugar e com o mesmo vão da porta (na sala aberta, só uma mureta). Tapam a laje, a borda do corredor e a face de fora da parede vizinha, que não têm luz. */
 function provisoria(r: RoomDef) {
-  const grupo = new THREE.Group(), paredes = {} as Partial<Record<Lado, THREE.Mesh>>; grupo.add(malha([bloco(ROOM_W, 0.2, ROOM_D, 0, -0.2, 0)], "#cbbfa9"));
-  if (!SALAS3D[r.id]?.aberta) for (const lado of Object.keys(LADOS) as Lado[]) {
+  const grupo = new THREE.Group(), paredes = {} as Partial<Record<Lado, THREE.Mesh>>, aberta = SALAS3D[r.id]?.aberta; grupo.add(malha([bloco(ROOM_W + 0.4, 0.2, ROOM_D + 0.3, 0, -0.195, 0)], "#cbbfa9"));
+  for (const lado of Object.keys(LADOS) as Lado[]) {
+    if (aberta && lado === r.door) continue;
     const [nx, nz] = LADOS[lado], c = (nx ? ROOM_D : ROOM_W) / 2, trecho = (a: number, b: number, y0: number, h: number) => (nx ? bloco(WALL_T, h, b - a, 0, y0, (a + b) / 2) : bloco(b - a, h, WALL_T, (a + b) / 2, y0, 0));
-    const m = malha(lado === r.door ? [trecho(-c, -1.9, 0, WALL_H), trecho(1.9, c, 0, WALL_H), trecho(-1.9, 1.9, 2.35, WALL_H - 2.35)] : [trecho(-c, c, 0, WALL_H)], "#e6dece");
-    m.position.set(nx * (ROOM_W - WALL_T) / 2, 0, nz * (ROOM_D - WALL_T) / 2); grupo.add(m); paredes[lado] = m;
+    const m = malha(lado === r.door ? [trecho(-c, -1.9, 0, WALL_H), trecho(1.9, c, 0, WALL_H), trecho(-1.9, 1.9, 2.35, WALL_H - 2.35)] : [trecho(-c, c, 0, aberta ? 0.38 : WALL_H)], "#e6dece");
+    m.position.set(nx * ROOM_W / 2, 0, nz * ROOM_D / 2); grupo.add(m); if (!aberta) paredes[lado] = m;
   }
   return { grupo, paredes };
 }
@@ -91,7 +93,9 @@ export function buildWorld(q: Quality, nivel = 1): World {
     }
     return null;
   };
-  const chegou = (id: string, s: SalaPronta) => { prontas.set(id, s); versao++; if (ultimo) setDynamic(ultimo); };
+  /** Malha inteira só onde faz diferença: na alta, em tudo; na média, na sala vista e no que está em volta dela; na baixa (ou se o aparelho não acompanha), em nada. */
+  let economia = q === "baixa"; const detalhar = () => { const mapa = salaAtual === null; elencoLeve(economia || (q === "media" && mapa)); for (const [id, s] of prontas) s.leve(economia || (q === "media" && (mapa || (id !== salaAtual && id !== fora)))); }; detalhar();
+  const chegou = (id: string, s: SalaPronta) => { prontas.set(id, s); versao++; detalhar(); if (ultimo) setDynamic(ultimo); };
   /** O pátio tem duas versões: com a sala de observação em obra e com ela entregue. */
   const arquivo = (id: string) => (id === "patio" && obra ? "patio-pronto" : id), instalada = new Map<string, string>();
   const carregar = async (r: RoomDef) => {
@@ -102,11 +106,11 @@ export function buildWorld(q: Quality, nivel = 1): World {
     chegou(r.id, s);
   };
   const carregarFora = async () => { const s = await insistir(fora, new THREE.Vector3()); if (!s) return; liberar(chao); root.add(s.grupo); chegou(fora, s); };
-  /** Primeiro a sala em que o jogador está; depois o lado de fora e as outras, duas a duas. */
+  /** Primeiro a sala em que o jogador está; depois o lado de fora e as outras, duas a duas. Download que trava (rede de celular) não segura a fila: ele continua, e a próxima começa. */
   const buscar = async (fila: RoomDef[]) => {
     const proxima = () => fila.splice(Math.max(0, fila.findIndex((r) => r.id === salaAtual)), 1)[0];
-    await Promise.race([carregar(proxima()!), pausa(8000)]);                    // se essa demorar demais, as outras não esperam por ela
-    await Promise.all([carregarFora(), (async () => { for (let r = proxima(); vivo && r; r = proxima()) await carregar(r); })()]);
+    await Promise.race([carregar(proxima()!), pausa(8000)]);
+    await Promise.all([carregarFora(), (async () => { for (let r = proxima(); vivo && r; r = proxima()) await Promise.race([carregar(r), pausa(15_000)]); })()]);
   };
   void Promise.resolve().then(() => buscar([...SALAS]));                        // depois que a cena disser em que sala o jogador está
 
@@ -190,7 +194,8 @@ export function buildWorld(q: Quality, nivel = 1): World {
     root, comum, vivos: () => [dynG, genteG, ...[...prontas.values()].flatMap((s) => [...s.extras.values()])], versao: () => versao, pronta: (id) => prontas.has(id), faltam: () => SALAS.length + 1 - prontas.size, chegando: () => trocas + [...gente.values()].filter((g) => !g.v.pronto()).length, setDynamic, updateWalls, animate,
     center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); },
     altura: (hs) => alturas.get(hs) ?? 1.98, cabecas: (sala, usar) => { for (const g of gente.values()) if (g.sala === sala) { const { position: o, rotation: { y: giro } } = g.v.grupo, d = g.deitado ? 0.85 : 0; usar(o.x - Math.sin(giro) * d, g.topo, o.z - Math.cos(giro) * d); } },   // deitado: a cabeça fica no travesseiro
-    setSala: (sala, reduzir) => { reduzirMov = reduzir; salaAtual = sala; cofre?.tocar(sala === "cofre"); },
+    economizar: () => { economia = true; detalhar(); },
+    setSala: (sala, reduzir) => { reduzirMov = reduzir; if (sala !== salaAtual) { salaAtual = sala; detalhar(); } cofre?.tocar(sala === "cofre"); },
     tick: (dt) => { cofre?.atualizar(dt); animarGente(dt); },
     dispose: () => { vivo = false; for (const s of prontas.values()) s.soltar(); for (const g of gente.values()) g.v.soltar(); },
   };

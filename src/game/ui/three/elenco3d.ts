@@ -1,6 +1,7 @@
 "use client";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { lerLeves, sombraLeve, usarLeve } from "./leve";
 import { MeshoptJS } from "./meshopt";
 import { clone as clonarComEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import FICHAS from "./elenco.json";
@@ -23,9 +24,12 @@ export const ASSENTO = 0.44;
 const BASE = "/jogo/3d/elenco/";
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptJS);
 const cache = new Map<string, Promise<ModeloElenco>>();
+/** Corpos usados nas salas: todos trocam juntos entre a malha inteira e a leve. */
+const corpos = new Set<THREE.BufferGeometry>(); let leves = false;
+export function elencoLeve(sim: boolean) { if (sim === leves) return; leves = sim; for (const f of corpos) usarLeve(f, sim); }
 
 // ── fila de download: poucos por vez, primeiro quem está na sala que o jogador vê
-interface Pedido { url: string; prio: () => number; ok: (g: { scene: THREE.Group; animations: THREE.AnimationClip[] }) => void; erro: (e: unknown) => void }
+interface Pedido { url: string; prio: () => number; ok: (g: GLTF) => void; erro: (e: unknown) => void }
 const fila: Pedido[] = []; let ativos = 0, marcado = false; const SIMULTANEOS = 4;
 /** Só escolhe depois que a sala inteira fez os pedidos: senão os primeiros da lista passariam na frente de quem importa. */
 function agendar() { if (marcado) return; marcado = true; queueMicrotask(() => { marcado = false; girar(); }); }
@@ -33,7 +37,7 @@ function girar() {
   while (ativos < SIMULTANEOS && fila.length) {
     let k = 0; for (let i = 1; i < fila.length; i++) if (fila[i]!.prio() < fila[k]!.prio()) k = i;
     const p = fila.splice(k, 1)[0]!; ativos++;
-    loader.loadAsync(p.url).then(p.ok, p.erro).finally(() => { ativos--; girar(); });
+    loader.loadAsync(p.url).then(async (g) => { await lerLeves(g); p.ok(g); }).catch(p.erro).finally(() => { ativos--; girar(); });
   }
 }
 
@@ -45,6 +49,7 @@ export function carregarElenco(id: string, versao: "sala" | "busto", prio: () =>
       fila.push({ url: `${BASE}${chave}.glb?v=${ficha.v}`, prio, erro, ok: (g) => {
         g.scene.traverse((o) => {
           o.userData.keep = true; const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return;
+          if (versao === "sala") { corpos.add(m.geometry); usarLeve(m.geometry, leves); }
           m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, ficha.alt / 2, 0), ficha.alt * 0.8);   // vale para qualquer pose: dispensa recalcular
         });
         ok({ cena: g.scene, clipes: g.animations, ficha });
@@ -105,7 +110,7 @@ export function vivente(id: string, o: { pose?: Pose; /** altura do assento */ a
     if (o.pose === "sentado" && m.ficha.sentado) c.position.set(0, Math.max(-0.03, (o.assento ?? ASSENTO) - m.ficha.sentado[0]! * e), Math.max(0, -0.24 - m.ficha.sentado[1]! * e));
     if (o.pose === "deitado") { c.rotation.x = -Math.PI / 2; c.position.set(0, 0.78, m.ficha.alt * e * 0.88 - 0.7); const l = lencol(1.3, 0.94); l.position.set(0, 0.64, 0.40); grupo.add(l); }
     else grupo.add(disco(0.95, 0.75));
-    c.traverse((x) => { const k = x as THREE.Mesh; if (k.isMesh && k.morphTargetDictionary?.piscar !== undefined) olhos = k; });
+    c.traverse((x) => { const k = x as THREE.Mesh; if (!k.isMesh) return; sombraLeve(k); if (k.morphTargetDictionary?.piscar !== undefined) olhos = k; });
     grupo.add(c); clipes = m.clipes; mixer = new THREE.AnimationMixer(c); mixer.addEventListener("finished", () => tocar(base)); tocar(base); mixer.update(fase * 2.4);
   }).catch(() => { clearTimeout(relogio); socorro(); });
   return {

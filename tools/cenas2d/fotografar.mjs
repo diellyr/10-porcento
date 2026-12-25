@@ -29,7 +29,7 @@ const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--us
 for (const nivel of niveis.length ? niveis : [1, 2, 3, 4, 5, 6, 7]) {
   const mapa = !!E.MAPA, [w, h] = mapa ? [1400, 868] : [1600, 900], pg = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: DPR }), erros = [];
   pg.on("pageerror", (e) => erros.push(String(e).slice(0, 200))); pg.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/favicon|DevTools|GPU stall|swiftshader/i.test(m.text())) erros.push(m.text().slice(0, 200)); });
-  let abertos = 0; const conta = (k) => (r) => { if (/\.(glb|webp|png|jpg|hdr)(\?|$)/.test(r.url())) abertos += k; }; pg.on("request", conta(1)); pg.on("requestfinished", conta(-1)); pg.on("requestfailed", conta(-1));
+  let abertos = 0; const conta = (k) => (r) => { if (/\.(glbz?|webp|png|jpg|hdr)(\?|$)/.test(r.url())) abertos += k; }; pg.on("request", conta(1)); pg.on("requestfinished", conta(-1)); pg.on("requestfailed", conta(-1));
   await pg.goto(`${url}/cenas2d?nivel=${nivel}&w=${w}&h=${h}`, { waitUntil: "load", timeout: 120_000 });
   const chegou = async () => { do { await pausa(150); await pg.waitForFunction(() => window.__cena?.pronto(), null, { timeout: 400_000, polling: 200 }); } while (abertos > 0); await pausa(60); };
   /** `sombra`: tira também a foto só com a sombra do que entrou desde a foto de referência (nome~). */

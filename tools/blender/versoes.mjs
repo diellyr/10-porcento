@@ -1,7 +1,8 @@
 /**
  * Versões leves de um personagem, a partir do modelo completo que `bonecos.py` gera:
  *
- *   sala   – o que anda pelas salas: uma malha, um material, um atlas; dedos fundidos na mão; 2 a 4 animações
+ *   sala   – o que anda pelas salas: uma malha, um material, um atlas; dedos fundidos na mão; 2 a 4 animações; com uma lista
+ *            leve de triângulos para quem está longe, para a qualidade baixa e para as sombras (leve.mjs)
  *   busto  – o que aparece nas conversas: do quadril para cima, todas as expressões, dedos inteiros
  *
  *     node tools/blender/versoes.mjs <pasta dos modelos completos> <pasta de saída> nome…
@@ -18,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
+import { aliviar } from "./leve.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MANIFESTO = path.join(RAIZ, "src/game/ui/three/elenco.json");
@@ -274,7 +276,7 @@ async function sala(m, nome, saida) {
   const at = await atlas(v, figura ? 512 : 1024, 1, figura ? DENSIDADE_FIGURA : DENSIDADE), corpo = juntar(at.partes, morfosDaSala(nome)), q = grade([corpo]), g = new Glb();
   g.esqueleto(v.ossos, q, nome); g.j.materials.push({ name: "elenco", alphaMode: "MASK", alphaCutoff: 0.42, doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: g.textura(at.cor, "cor") }, metallicRoughnessTexture: { index: g.textura(at.rm, "aspereza", true) } } });
   g.no(g.malha(corpo, 0, q), "Corpo"); const usa = clipesDaSala(nome); g.animacoes(v.clipes.filter((c) => usa.includes(c.nome)).map((c) => reamostrar(c, c.nome === "Andar" ? 20 : 12)));
-  return { bytes: g.gravar(saida), tri: tri([corpo]), ossos: v.ossos.length, fator: at.fator };
+  g.gravar(saida); const { glb } = aliviar(fs.readFileSync(saida)); fs.writeFileSync(saida, glb); return { bytes: glb.length, tri: tri([corpo]), ossos: v.ossos.length, fator: at.fator };
 }
 
 const QUALIDADE = { pele: [1024, 86], cabelo: [1024, 78], barba: [768, 78], cachos: [1024, 74], sobrancelhas: [512, 80], cilios: [256, 80], dentes: [256, 80], olho: [512, 90] };

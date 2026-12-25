@@ -3,7 +3,7 @@
     export MEUS10_MODELOS=<saída de modelos.py>  MEUS10_SAIDA=<pasta de trabalho>  PW_CHROMIUM_PATH=<chromium>
     python tools/blender/salas/fazer.py [--previa[=vista]] [--rapido] [--so-graficos] [--so-ficha] sala [sala…]
 
-Para cada sala: monta as peças (n1.py … n7.py; o lado de fora do prédio é o n0.py), desenha a folha de gráficos, calcula a luz, grava public/jogo/3d/salas/<sala>.glb
+Para cada sala: monta as peças (n1.py … n7.py; o lado de fora do prédio é o n0.py), desenha a folha de gráficos, calcula a luz, grava public/jogo/3d/salas/<sala>.glbz
 e anota em src/game/ui/three/salas.json os lugares das pessoas e dos pontos clicáveis que mudaram.
 """
 from __future__ import annotations
@@ -157,7 +157,7 @@ def feixe(s):
 
 def so_ficha(nome, montar):
     """Só mudou o lugar de alguém ou de um ponto clicável: refaz a ficha e a planta, sem calcular a luz de novo."""
-    s = Sala(nome); montar(s); feixe(s); anotar(s, RAIZ / "public" / "jogo" / "3d" / "salas" / f"{nome}.glb"); print(f"{nome}: ficha refeita", flush=True)
+    s = Sala(nome); montar(s); feixe(s); anotar(s, RAIZ / "public" / "jogo" / "3d" / "salas" / f"{nome}.glbz"); print(f"{nome}: ficha refeita", flush=True)
 
 
 def fazer(nome, montar, previa=None, rapido=False, so_graficos=False):
@@ -177,7 +177,7 @@ def fazer(nome, montar, previa=None, rapido=False, so_graficos=False):
 
 
 def gravar(s, pasta):
-    glb = RAIZ / "public" / "jogo" / "3d" / "salas" / f"{s.nome}.glb"; subprocess.run(["node", str(AQUI / "gravar.mjs"), str(pasta), str(glb)], check=True); anotar(s, glb)
+    glb = RAIZ / "public" / "jogo" / "3d" / "salas" / f"{s.nome}.glbz"; subprocess.run(["node", str(AQUI / "gravar.mjs"), str(pasta), str(glb)], check=True); anotar(s, glb)
 
 
 def anotar(s, glb):

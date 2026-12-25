@@ -27,7 +27,7 @@ async function conversa() {
   await pg.getByRole("button", { name: /Começar a investigar/ }).click(); const d = pg.getByRole("dialog", { name: /Conversa/ }); await d.waitFor({ timeout: 40000 });
   await pg.waitForFunction(() => document.querySelector('[data-modo="3d"]'), null, { timeout: 40000 }); await pg.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Mostrar tudo"))?.click());
   await pg.waitForTimeout(Number(process.env.ESPERA || 9000)); const png = await pg.screenshot({ timeout: 40000 }); await nav.close();
-  const { size } = await sharp(png).resize(900, 600, { kernel: "lanczos3" }).webp({ quality: 84, effort: 6 }).toFile(`${SAIDA}/rosto-3d.webp`); console.log("rosto-3d 900×600", `${(size / 1024).toFixed(0)} KB`);
+  const { size } = await sharp(png).resize(900, 600, { kernel: "lanczos3" }).webp({ quality: 74, effort: 6 }).toFile(`${SAIDA}/rosto-3d.webp`); console.log("rosto-3d 900×600", `${(size / 1024).toFixed(0)} KB`);
 }
 
 /** Imagem de compartilhamento: fundo e logotipo da página inicial com três personagens do jogo na frente. */
@@ -54,11 +54,12 @@ for (const n of nomes.length ? nomes : [...Object.keys(IMAGENS), "rosto-3d", "og
   await pg.addStyleTag({ content: `nextjs-portal{display:none!important}${c.pagina ? "" : `[role=group][aria-label^="Mapa 3D"]{position:fixed!important;inset:0;width:100vw!important;height:100vh!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important;z-index:99}`}` });
   if (!c.pagina) {
     await pg.waitForSelector("[data-pronto]", { timeout: 40000 });
+    await pg.waitForFunction(() => document.querySelector("[data-pronto]")?.dataset.faltam === "0", null, { timeout: 300000, polling: 500 });   // todas as salas do nível no lugar
     for (let i = 0; i < (c.zoom ?? 0); i++) await pg.evaluate(() => document.querySelector('button[aria-label="Aproximar"]').click());
     await pg.addStyleTag({ content: `[role=group][aria-label^="Mapa 3D"] ${c.botoes ? "> :last-child, [role=group] > div:has(> .g-btn)" : "> :not(canvas)"}{visibility:hidden!important}${c.botoes ? "" : "[data-hotspot]{display:none!important}"}` });
   }
   await pg.waitForTimeout(Number(process.env.ESPERA || (c.pagina ? 16000 : 30000)));   // sem placa de vídeo o elenco demora a entrar
   const png = await pg.screenshot({ timeout: 40000 }); await nav.close();
-  const { size } = await sharp(png).resize(c.w, c.h, { kernel: "lanczos3" }).webp({ quality: 82, effort: 6 }).toFile(`${SAIDA}/${n}.webp`);
+  const { size } = await sharp(png).resize(c.w, c.h, { kernel: "lanczos3" }).webp({ quality: 72, effort: 6 }).toFile(`${SAIDA}/${n}.webp`);
   console.log(n, `${c.w}×${c.h}`, `${(size / 1024).toFixed(0)} KB`, erros.length ? "ERROS " + erros.join(" | ") : "sem erros");
 }

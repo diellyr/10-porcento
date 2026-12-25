@@ -10,6 +10,7 @@ import { SALAS3D } from "@/game/ui/three/fichas";
 import { LUGAR_DO_GESTOR, figurantesDoNivel } from "@/game/ui/three/figurantes";
 import { externo } from "@/game/ui/three/salas3d";
 import { gabineteDoNivel } from "@/game/ui/three/world";
+import { MODELOS } from "../fixtures/modelos";
 import { ANCHORS } from "@/game/ui/three/world-data";
 
 /**
@@ -46,7 +47,7 @@ describe("salas 3D", () => {
     expect(salas).toHaveLength(36);
     for (const id of [...salas.map((s) => s.sala), "patio-pronto", externo(5), externo(6)]) {
       expect(SALAS3D[id]?.v, id).toBeTruthy();
-      expect(fs.existsSync(path.join(process.cwd(), `public/jogo/3d/salas/${id}.glb`)), id).toBe(true);
+      expect(fs.existsSync(path.join(MODELOS, `salas/${id}.glbz`)), id).toBe(true);
     }
     for (const { sala } of salas) { expect(PLANTA[sala], sala).toHaveLength(70); expect(PLANTA[sala]!.join("").split("#").length, sala).toBeGreaterThan(100); }
   });
