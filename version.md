@@ -29,7 +29,7 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MEUS 10%, salas novas em todo o jogo**: as 36 salas dos sete níveis, o corredor, a fachada, o jardim e a rua no padrão aprovado na Recepção da UPA, com móveis, cartazes, telas e
   documentos próprios em português e luz de sol calculada para cada uma.
 - **O cenário acompanha a partida**: fila, falta de remédio, tamanho da equipe, obra parada ou entregue, luxo do Gestor, sujeira e rachaduras do abandono, painel de espera com o número do momento.
-- **Mapa**: todas as salas do nível cabem na tela, também no celular, e as placas não ficam mais atrás dos botões.
+- **Mapa**: todas as salas do nível cabem na tela, também no celular, e as placas não ficam mais atrás dos botões nem umas sobre as outras.
 - **Modo 2D novo**: as mesmas salas e personagens em imagens, para aparelhos sem 3D. No mapa, cada sala é um botão.
 - **Passar de fase**: má administração não impede mais. Quem quiser a regra antiga liga **Exigir boa administração para passar de fase** em *Configurações → Regras do jogo*.
 - **Elenco**: roupas, cabelos e retratos de 27 personagens corrigidos.

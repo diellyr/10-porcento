@@ -61,7 +61,7 @@ Documento vivo da remasterização. Cada fase registra o que mudou, os assets pr
   .venv-blender/bin/python tools/blender/salas/fazer.py recepcao                    # a sala pronta, em 3 a 5 minutos (com --previa, só a imagem de conferência)
   ```
 - Versão leve de salas e personagens (`leve.mjs`): uma segunda lista de triângulos sobre os mesmos vértices, para a qualidade Baixa, para o que está longe e para as sombras. `gravar.mjs` e
-  `versoes.mjs` já a gravam; para refazer a de arquivos prontos (a versão em cache é trocada junto): `node tools/blender/leve.mjs public/jogo/3d/salas/*.glb public/jogo/3d/elenco/*-sala.glb`.
+  `versoes.mjs` já a gravam; para refazer a de arquivos prontos (a versão em cache é trocada junto): `node tools/blender/leve.mjs public/jogo/3d/salas/*.glbz public/jogo/3d/elenco/*-sala.glb`.
 - Cenários do modo 2D, com o servidor de desenvolvimento ligado: `node tools/cenas2d/fotografar.mjs http://localhost:3120 <fotos>` e `python -I tools/cenas2d/recortar.py <fotos>`.
 - Capturas de QA: `node tools/capturas/capturar.mjs <pasta> <porta> <prefixo> [vistas]` (Chromium sem GPU).
 
@@ -404,7 +404,7 @@ subido na 0.12.0: agora ela mostra as mesmas salas, com menos resolução, sem r
 **Ajuste automático na Média** (menos de 24 quadros por segundo em três medidas seguidas): saem primeiro os efeitos de câmera; se não bastar, entram a versão leve em tudo e a resolução simples. Quem
 escolhe a Alta nunca perde nada sozinho.
 
-Imagens, na mesma câmera: `docs/capturas/0.14.0-antes-depois-1.webp` e `-2.webp`; as 36 salas: `0.14.0-salas.webp`.
+Imagens em `docs/capturas/`: `0.14.0-antes-depois-1.webp` e `-2.webp` (mesma câmera), `0.14.0-salas.webp` (as 36), `0.14.0-gestao.webp` (a mesma sala com boa e má administração) e `0.14.0-celular.webp`.
 
 **Defeitos encontrados e corrigidos nesta etapa**
 - *Cantos, prateleiras e cadeiras pretos*: o ponto onde a luz de cada vértice é medida caía dentro da própria peça. Ele agora desliza só ao longo da face.
@@ -421,6 +421,8 @@ Imagens, na mesma câmera: `docs/capturas/0.14.0-antes-depois-1.webp` e `-2.webp
 - *Sombra em raios no tapete redondo da UBS e na mesa da Controladoria*: a luz de um disco grande estava só no centro e na borda. Esses dois passaram a usar mapa de luz.
 - *Espera das salas*: faixa preta ao lado do pátio enquanto ele não chegava, e uma sala que travasse no download impedia as seguintes de chegar. Agora a fila segue depois de 15 segundos.
 - *Mapa do modo 2D*: a área de cada sala cobria o mapa inteiro, e o centro do botão caía em outra sala (leitor de tela e controle por voz clicavam no lugar errado). O botão agora tem o tamanho da sala.
+- *Placas do mapa no celular*: os avisos "Você está aqui" e "Caso" empurravam a placa da sala atual, que saía da imagem ou cobria as vizinhas (191 casos em 7 larguras, com o jogador em cada uma das 36 salas; agora nenhum).
+  No mapa estreito, a sala atual tem placa azul e o caso leva 📍 na placa; os avisos por extenso ficam no mapa largo.
 - *Imagens da página inicial*: duas tinham saído antes de o pátio e o cofre terminarem de carregar. A de compartilhamento (`og.jpg`) ainda tinha a Célia e o Gestor antigos.
 
 **Avaliação** (minha; a direção de arte aprovada pelo dono é a da Recepção, e as demais salas aguardam a conferência dele)

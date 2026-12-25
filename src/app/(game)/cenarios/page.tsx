@@ -19,7 +19,7 @@ function G() {
     const r = apply(null, "g", { type: "start", playerName: "Teste", avatar: "av1", scenario: fictionalScenario("2026-01-01T00:00:00.000Z"), seed: 7, gameId: "cenarios" }).state, n = (k: string, d: number) => Number(sp.get(k) ?? d);
     return { ...r, nivel, caso: n("caso", L.primeiro), pub: { ...r.pub, qualidade: n("qualidade", 85), acesso: n("qualidade", 85), filaMin: n("fila", 30), estoqueDias: n("estoque", 20), equipe: n("equipe", 70) }, personal: { ...r.personal, patrimonio: n("patrimonio", 0) }, decisions: sp.get("obra") ? [{ id: "d5", optionId: "corrigir-cronograma" }] : [] } as unknown as GameState;
   }, [sp, nivel, L]);
-  if (sp.get("mapa")) return <div className="mx-auto max-w-[1000px] p-4" id="mapa"><UpaMap atual={L.inicial} nivel={nivel} locais={L.locais} obraConcluida={worldView({ ...s, caso: 7 }).obraConcluida} nome={s.scenario.unidade} onSelect={() => undefined} pins={Object.fromEntries(L.locais.map((l, i) => [l, { novo: i % 4, objetivo: i === 1 }]))} /></div>;
+  if (sp.get("mapa")) return <div className="mx-auto max-w-[1000px] p-4" id="mapa"><UpaMap atual={(so as LocationId) ?? L.inicial} nivel={nivel} locais={L.locais} obraConcluida={worldView({ ...s, caso: 7 }).obraConcluida} nome={s.scenario.unidade} onSelect={() => undefined} pins={Object.fromEntries(L.locais.map((l, i) => [l, { novo: i % 4, objetivo: l === (sp.get("alvo") ?? L.locais[1]) }]))} /></div>;
   return <div className="space-y-4 p-4">{L.locais.filter((l) => !so || so === l).map((l: LocationId) => <div key={l} id={`cena-${l}`} className="mx-auto max-w-[1280px]"><GameScene s={{ ...s, location: l }} onPick={() => undefined} reduzir /></div>)}</div>;
 }
 export default function Page() { return <Suspense><G /></Suspense>; }
