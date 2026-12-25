@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.14.1**
+**Versão atual: 0.15.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,16 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.0 — 2026-12-25
+
+- **MEUS 10%, vozes gravadas**: os 30 personagens têm voz própria, com sotaque do Brasil, e todas as QTD falas das conversas estão gravadas. Antes o jogo usava a voz do navegador.
+  Foram feitas por computador (Chatterbox pt-BR, licença MIT), nenhuma imita uma pessoa real, e a tela de configurações diz isso.
+- **A boca acompanha a voz de verdade**, em qualquer volume, e a próxima fala já vem baixada para a conversa não ter pausas. Cada fala pesa cerca de KB KB e só baixa quando a conversa chega perto dela.
+- **A voz sempre diz o que está escrito**: se uma legenda mudar, a gravação antiga deixa de tocar, e um teste avisa qual fala refazer (`tools/vozes/LEIA.md`).
+- Se uma gravação não carregar, o jogo usa a voz do navegador e avisa. Com o áudio desligado, nada é baixado.
+- **Legendas sem “(a)”**: 70 falas que diziam “Secretário(a)” ou “Ministro(a)” agora tratam quem joga sem marcar gênero.
+- Sem mudança no banco: nenhuma migration nova.
 
 ### 0.14.1 — 2026-12-25
 

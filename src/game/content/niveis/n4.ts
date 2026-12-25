@@ -245,7 +245,7 @@ const achados: FindingDef[] = [
 const conversas: ConversationDef[] = [
   /* ───── Caso 25 ───── */
   talk("n4-teodoro-abertura", 25, "gabinete-estadual", "teodoro", "Posse na Secretaria Estadual", [
-    ["feliz", "Secretário(a)! Teodoro Lima, Governador. Bem-vindo(a) ao Palácio da Saúde. O estado é grande: cinco regiões, 3 milhões de pessoas e um mapa que parece desenhado por quem nunca viajou por ele."],
+    ["feliz", "Excelência! Teodoro Lima, Governador. Boas-vindas ao Palácio da Saúde. O estado é grande: cinco regiões, 3 milhões de pessoas e um mapa que parece desenhado por quem nunca viajou por ele."],
     ["serio", "O estado vai ganhar 300 leitos novos e todos os deputados já me ligaram. Quero que o critério seja claro, para eu poder explicar. Por onde começa?"],
     ["irônico", "E antes que pergunte: sim, tem um hospital com a obra parada, um aditivo estranho e um Tribunal de Contas que lê tudo. Bom trabalho."],
   ], [
@@ -260,7 +260,7 @@ const conversas: ConversationDef[] = [
     ["E a Serra, que também pede?", ["serio", "A Serra é carente, mas menos que as outras duas. Dá para atender depois, com o que sobrar do critério."], { rel: { rita: 2 } }],
   ]),
   talk("n4-cornelio-leitos", 25, "assembleia", "cornelio", "Leitos para a Serra", [
-    ["feliz", "Secretário(a)! Deputado Cornélio. Preciso de 120 leitos para a Serra. Lá está a minha gente e a minha palavra."],
+    ["feliz", "Excelência! Deputado Cornélio. Preciso de 120 leitos para a Serra. Lá está a minha gente e a minha palavra."],
     ["irônico", "Dados, dados... a população não come dado. Come hospital."],
   ], [
     ["Vou aplicar um critério público para todas as regiões.", ["serio", "Critério é bonito no papel. Espero que haja espaço para a Serra nele."], { attrs: { competencia: 1 }, rel: { cornelio: -2 } }],
@@ -283,7 +283,7 @@ const conversas: ConversationDef[] = [
     ["Podemos tolerar a diferença para a obra andar?", ["serio", "Tolerar sem registrar vira pagamento antecipado de nova obra. Prefiro não apostar com dinheiro do estado."], { rel: { roberto: -2 } }],
   ]),
   talk("n4-valdemar-rescisao", 26, "gabinete-estadual", "valdemar", "A rescisão “firme”", [
-    ["feliz", "Secretário(a), a solução limpa é rescindir o contrato e licitar tudo de novo. Em três meses a gente tem outro hospital, quase."],
+    ["feliz", "Excelência, a solução limpa é rescindir o contrato e licitar tudo de novo. Em três meses a gente tem outro hospital, quase."],
     ["irônico", "Rescisão tem um nome bonito: firmeza. Prazo e custo, deixa para depois."],
   ], [
     ["Quanto custa e quanto tempo leva, de fato?", ["serio", "Mais de um ano, alguma coisa perto do dobro. Mas fica a imagem de quem não negociou."], { attrs: { competencia: 1 }, rel: { valdemar: -1 } }],
@@ -306,7 +306,7 @@ const conversas: ConversationDef[] = [
     ["O aditivo de 25% é um direito da empresa, não?", ["serio", "O limite é teto, não cota. Aditivo precisa de justificativa técnica, projeto e preço."], { rel: { ana: 1 } }],
   ]),
   talk("n4-toninho-aditivo", 27, "canteiro", "toninho", "Um aditivo de amigo", [
-    ["feliz", "Secretário(a), a empreiteira é gente boa. Assina o aditivo de 25% e a gente inaugura o Bloco A antes do fim do ano."],
+    ["feliz", "Chefia, a empreiteira é gente boa. Assina o aditivo de 25% e a gente inaugura o Bloco A antes do fim do ano."],
     ["irônico", "Perguntaram se tinha parecer técnico. Eu disse que a técnica é boa vontade."],
   ], [
     ["Sem parecer técnico eu não assino.", ["serio", "Ai ai. Vai atrasar a foto, hein."], { attrs: { competencia: 1 }, rel: { toninho: -2 } }],
@@ -321,7 +321,7 @@ const conversas: ConversationDef[] = [
     ["O repasse deveria ser automático, não?", ["serio", "O repasse é de direito, mas a prestação de contas é parte do direito. As duas andam juntas."], { rel: { lucia: 1 } }],
   ]),
   talk("n4-nelson-liberar", 28, "assembleia", "nelson", "Liberar já", [
-    ["feliz", "Secretário(a), a gente não pode deixar Pedra Alta esperando. O prefeito é amigo antigo e a população merece."],
+    ["feliz", "Minha autoridade, a gente não pode deixar Pedra Alta esperando. O prefeito é amigo antigo e a população merece."],
     ["irônico", "Prestação de contas a gente resolve em ano de calma."],
   ], [
     ["Libero por parcela, com plano de regularização.", ["serio", "Parcela... Não é o que eu pedi, mas acho que o prefeito aceita."], { attrs: { competencia: 1 }, rel: { nelson: -1 } }],
@@ -337,14 +337,14 @@ const conversas: ConversationDef[] = [
 
   /* ───── Caso 29 ───── */
   talk("n4-valdemar-os", 29, "gabinete-estadual", "valdemar", "O contrato de gestão e seus termos", [
-    ["feliz", "Secretário(a), o Instituto Vida Plena é uma OS de excelência. Contrato de gestão, termo de parceria, chamamento... É tudo a mesma coisa, só muda o nome."],
+    ["feliz", "Veja bem: o Instituto Vida Plena é uma OS de excelência. Contrato de gestão, termo de parceria, chamamento... É tudo a mesma coisa, só muda o nome."],
     ["irônico", "E em linguagem simples: a gente aprova a proposta, o Instituto cuida, e a gente se livra do problema do hospital."],
   ], [
     ["Quero chamamento público e metas de qualidade.", ["serio", "Burocracia... mas está certo. Dá mais trabalho e menos amigo."], { attrs: { competencia: 1 }, rel: { valdemar: -1 } }],
     ["Pode fechar com o Instituto, então.", ["feliz", "Feito! Já mando a minuta, com cláusula de renovação automática."], { rel: { valdemar: 6 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("n4-teodoro-os", 29, "gabinete-estadual", "teodoro", "A solução rápida do Governador", [
-    ["serio", "Secretário(a), preciso de um hospital funcionando em Vale Azul antes da campanha de vacinação. O Instituto pode começar já."],
+    ["serio", "Vou direto ao ponto: preciso de um hospital funcionando em Vale Azul antes da campanha de vacinação. O Instituto pode começar já."],
     ["preocupado", "Mas não quero ver o nome do Governo numa reportagem sobre parceria suspeita. Dá para fazer rápido e bem feito?"],
   ], [
     ["Dá: chamamento público rápido, metas e fiscalização.", ["feliz", "Então faça. Eu assumo o prazo e você assume as metas."], { attrs: { competencia: 1 }, rel: { teodoro: 4 } }],
@@ -360,21 +360,21 @@ const conversas: ConversationDef[] = [
 
   /* ───── Caso 30 ───── */
   talk("n4-iara-resposta", 30, "tribunal", "iara", "A Conselheira Iara Nogueira", [
-    ["serio", "Secretário(a), Iara Nogueira. Meu papel não é atrapalhar a gestão, é verificar. A notificação tem três apontamentos e quinze dias."],
+    ["serio", "Boa tarde. Iara Nogueira. Meu papel não é atrapalhar a gestão, é verificar. A notificação tem três apontamentos e quinze dias."],
     ["irônico", "Já recebi respostas de três páginas dizendo que está tudo bem e de trinta páginas dizendo que nada é com o órgão. Prefiro uma resposta curta, com anexo."],
   ], [
     ["Vou responder ponto a ponto, com documentos.", ["feliz", "É assim que se trabalha. Se algo falhou, diga o que foi corrigido e quando."], { attrs: { competencia: 1, confianca: 1 }, rel: { iara: 5 } }],
     ["Posso pedir prorrogação do prazo?", ["serio", "Pode, com justificativa. Prorrogar sem motivo é mensagem demais para pouca resposta."]],
   ]),
   talk("n4-celia-assembleia", 30, "assembleia", "celia", "A plateia da Assembleia", [
-    ["serio", "Secretário(a), Célia, conselheira de saúde. Vim assistir à sessão. Na galeria tem gente que viajou três horas para ouvir."],
+    ["serio", "Boa tarde! Célia, conselheira de saúde. Vim assistir à sessão. Na galeria tem gente que viajou três horas para ouvir."],
     ["triste", "Quando a gente pergunta, as respostas costumam ser cheias de gráfico e vazias de explicação."],
   ], [
     ["Vou contar o que deu certo, o que falhou e o que vou corrigir.", ["feliz", "É disso que a população precisa. Eu fico atenta e ajudo a divulgar."], { rel: { celia: 5 }, attrs: { confianca: 1 } }],
     ["Vou destacar as obras e os leitos novos.", ["irônico", "As obras eu vejo. Quero ouvir sobre o que não deu certo."], { rel: { celia: -2 } }],
   ]),
   talk("n4-teodoro-final", 30, "gabinete-estadual", "teodoro", "Antes da sessão", [
-    ["serio", "Secretário(a), a Assembleia e o Tribunal vão fazer perguntas duras. Eu já sei qual é a minha: o que a Secretaria fez por quem mais precisa?"],
+    ["serio", "Preste atenção: a Assembleia e o Tribunal vão fazer perguntas duras. Eu já sei qual é a minha: o que a Secretaria fez por quem mais precisa?"],
     ["feliz", "Gostei de ver leitos no Vale, obra fiscalizada e repasse com regra. Agora diga isso em público, inclusive o que deu errado."],
   ], [
     ["Vou apresentar resultados, falhas e plano de correção.", ["feliz", "Então vá. E leve o relatório consigo."], { attrs: { confianca: 1 }, rel: { teodoro: 5 } }],

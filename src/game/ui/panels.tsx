@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { audio } from "../audio/AudioManager";
+import { FALA_DE_TESTE } from "../audio/falas";
 import { InstallShortcut } from "./Install";
 import { CASE_BY_NUM } from "../content/cases";
 import { levelOf } from "../content/levels";
@@ -250,7 +251,7 @@ export function MapPanel({ onClose, onGo }: { onClose: () => void; onGo: (l: Loc
 }
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
-  const { settings: c, setSettings, session } = useGame();
+  const { settings: c, setSettings } = useGame();
   const [q, setQ] = useState<string>("");
   const Slider = ({ k, label }: { k: "voz" | "musica" | "efeitos"; label: string }) => (
     <label className="block text-sm font-bold">{label}: {Math.round(c[k] * 100)}%<input type="range" min={0} max={1} step={0.05} value={c[k]} onChange={(e) => setSettings({ [k]: Number(e.target.value) })} className="mt-1 w-full accent-[color:var(--g-blue)]" /></label>
@@ -264,9 +265,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <section className="grid content-start gap-3"><h3 className="text-lg font-bold">🔊 Áudio</h3>
           <Toggle k="mudo" label="Desligar todo o áudio" desc="Voz, música e efeitos. O jogo funciona igual, com legendas." />
           <Slider k="voz" label="Volume das vozes" /><Slider k="musica" label="Volume da música" /><Slider k="efeitos" label="Volume dos efeitos" />
-          <button type="button" className="g-btn sm ghost" onClick={() => { audio.unlock(); audio.sfx("confirm"); void audio.speak({ id: "teste", texto: "Teste de voz: a Upa recebeu cento e trinta mil reais para o estoque.", voz: CHARACTERS.joana.voz, personagem: "joana" }).then((h) => setQ(h.fonte === "nenhuma" ? "Sem voz disponível neste navegador: o jogo segue com legendas." : h.provisoria ? "Tocando a voz provisória do navegador. A voz natural final depende de arquivos gravados ou do serviço de voz." : "Tocando voz natural.")); }}>▶ Testar voz</button>
+          <button type="button" className="g-btn sm ghost" onClick={() => { audio.unlock(); audio.sfx("confirm"); void audio.speak({ id: FALA_DE_TESTE.id, texto: FALA_DE_TESTE.texto, voz: CHARACTERS[FALA_DE_TESTE.quem].voz, personagem: FALA_DE_TESTE.quem }).then((h) => setQ(h.fonte === "nenhuma" ? "Sem voz disponível neste navegador: o jogo segue com legendas." : h.provisoria ? "A gravação não carregou: esta é a voz do seu navegador. Confira a internet e teste de novo." : "Esta é a voz da enfermeira Joana.")); }}>▶ Testar voz</button>
           {q && <p role="status" className="text-sm font-semibold">{q}</p>}
-          <p className="text-xs text-[color:var(--g-ink3)]">Serviço de voz neural: {session.tts ? "ativo neste servidor" : "não configurado (pendente) — usando a voz do navegador como provisória"}.</p>
+          <p className="text-xs text-[color:var(--g-ink3)]">As falas dos personagens são gravações feitas por computador. Nenhuma voz imita uma pessoa real.</p>
         </section>
         <section className="grid content-start gap-3"><h3 className="text-lg font-bold">⚖️ Regras do jogo</h3>
           <Toggle k="exigirBoaGestao" label="Exigir boa administração para passar de fase" desc={c.exigirBoaGestao ? "Ligado: só passa quem cumpre os critérios de promoção ou sobe pelas conexões." : "Desligado: você passa de fase com qualquer resultado. Ligue para valer só com boa administração."} />

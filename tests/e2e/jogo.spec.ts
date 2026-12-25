@@ -190,6 +190,23 @@ test("campanha com desvio confirmado termina em responsabilização e o relatór
   await expect(page.getByText("Episódio 1 de 8").first()).toBeVisible({ timeout: 20000 });
 });
 
+test("as conversas tocam as falas gravadas, uma de cada vez, e a próxima já fica baixada", async ({ page }) => {
+  const audios: string[] = [], ruins: string[] = [];
+  page.on("response", (r) => { if (!r.url().includes("/audio/vozes/")) return; audios.push(decodeURIComponent(new URL(r.url()).pathname.split("/").pop()!)); if (!r.ok() || !r.headers()["content-type"]?.includes("audio")) ruins.push(`${r.status()} ${r.url()}`); });
+  await novaPartida(page, "Teste das vozes", { ...CONFIG, mudo: false, voz: 0.9, reduzirMovimento: false });
+  await page.getByRole("button", { name: /Começar a investigar/ }).click();
+  const abertura = CONV_BY_ID["abertura"]!, d = page.getByRole("dialog", { name: /Conversa/ });
+  await expect(d).toBeVisible();
+  await expect.poll(() => audios).toContain(`abertura.${abertura.start}.mp3`);
+  await expect(d.locator('[data-boca][opacity="1"]')).toBeAttached(); // a boca abre com o volume da voz: a gravação está tocando
+  const seguinte = abertura.nodes[abertura.start]!.next;
+  if (seguinte) await expect.poll(() => audios).toContain(`abertura.${seguinte}.mp3`);
+  await expect(d.getByText(/voz do navegador|sem voz/)).toHaveCount(0);
+  await conversar(page);
+  expect(ruins).toEqual([]);
+  expect(new Set(audios).size).toBe(audios.length); // nenhuma fala baixada duas vezes
+});
+
 test("cancelar a confirmação não registra decisão", async ({ page }) => {
   await novaPartida(page, "Cris Teste");
   await page.getByRole("button", { name: /Começar a investigar/ }).click(); await conversar(page);

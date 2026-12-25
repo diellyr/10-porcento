@@ -13,6 +13,7 @@ import { Modal, onColor } from "./atoms";
 import { qualidadeFinal } from "./three/support";
 import { useGame } from "./store";
 
+const nivelDaVoz = () => audio.level();
 const FaceScene = dynamic(() => import("./three/FaceScene"), { ssr: false });
 
 /** Retrato da fala: busto 3D animado; enquanto ele carrega (ou em aparelhos sem fôlego para 3D), a imagem do mesmo personagem. */
@@ -25,8 +26,8 @@ export function Speaker({ who, emo, falando, className = "" }: { who: CharId; em
   const c = CHARACTERS[who], use3d = (q === "alta" || q === "media") && !falhou, no3d = use3d && pronto === who;
   return (
     <div className={`relative ${className}`} data-modo={no3d ? "3d" : "2d"}>
-      <div className="absolute inset-0" aria-hidden={no3d} style={{ visibility: no3d ? "hidden" : "visible", transition: no3d ? "visibility 0s .3s" : undefined }}><Portrait id={who} look={c.look} emocao={emo} falando={falando} title={`${c.nome}, ${emo}`} className="h-full w-full" /></div>
-      {use3d && <div className="absolute inset-0 transition-opacity duration-300" aria-hidden={!no3d} style={{ opacity: no3d ? 1 : 0 }}><FaceScene key={who} id={who} nome={c.nome} emocao={emo} falando={falando} qualidade={q} reduzir={settings.reduzirMovimento} nivel={() => audio.level()} onPronto={() => setPronto(who)} onFail={() => setFalhou(true)} /></div>}
+      <div className="absolute inset-0" aria-hidden={no3d} style={{ visibility: no3d ? "hidden" : "visible", transition: no3d ? "visibility 0s .3s" : undefined }}><Portrait id={who} look={c.look} emocao={emo} falando={falando && !no3d && !settings.reduzirMovimento} nivel={nivelDaVoz} title={`${c.nome}, ${emo}`} className="h-full w-full" /></div>
+      {use3d && <div className="absolute inset-0 transition-opacity duration-300" aria-hidden={!no3d} style={{ opacity: no3d ? 1 : 0 }}><FaceScene key={who} id={who} nome={c.nome} emocao={emo} falando={falando} qualidade={q} reduzir={settings.reduzirMovimento} nivel={nivelDaVoz} onPronto={() => setPronto(who)} onFail={() => setFalhou(true)} /></div>}
     </div>
   );
 }
@@ -50,7 +51,7 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
   const [eco, setEco] = useState<string | null>(null);
   const [voz, setVoz] = useState<Pick<VoiceHandle, "fonte" | "provisoria"> | null>(null);
   const [falando, setFalando] = useState(false);
-  const hRef = useRef<VoiceHandle | null>(null);
+  const hRef = useRef<VoiceHandle | null>(null), vez = useRef(0);
   const node: ConvNode = conv.nodes[key]!;
   const text = txt(node.text, ctx);
   const { shown, done, finish } = useTypewriter(text, settings.reduzirMovimento, `${conv.id}.${key}`);
@@ -62,13 +63,19 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
     void import("./three/elenco3d").then((m) => { for (const id of new Set(Object.values(conv.nodes).map((n) => n.who))) m.carregarElenco(id, "busto").catch(() => undefined); }).catch(() => undefined);
   }, [conv, settings.qualidade3d]);
 
+  // com uma fala tocando, as próximas possíveis já vêm baixando
+  const proximas = useRef<Array<{ id: string; texto: string }>>([]);
+  useEffect(() => { proximas.current = [node.next, ...(node.choices ?? []).map((c) => c.next)].flatMap((k) => (k && conv.nodes[k] ? [{ id: `${conv.id}.${k}`, texto: txt(conv.nodes[k].text, ctx) }] : [])); }, [conv, node, ctx]);
+
   const falar = useCallback(async () => {
-    audio.unlock();
+    const minha = ++vez.current; audio.unlock();
     const h = await audio.speak({ id: `${conv.id}.${key}`, texto: text, voz: char.voz, personagem: char.id });
+    if (minha !== vez.current) return;
     hRef.current = h; setVoz({ fonte: h.fonte, provisoria: h.provisoria }); setFalando(h.fonte !== "nenhuma");
     void h.done.then(() => { if (hRef.current === h) setFalando(false); });
+    void audio.preparar(proximas.current);
   }, [conv.id, key, text, char]);
-  useEffect(() => { void falar(); return () => { hRef.current?.stop(); audio.stopVoice(); }; }, [falar]);
+  useEffect(() => { void falar(); return () => { vez.current++; hRef.current = null; audio.stopVoice(); }; }, [falar]);
 
   const avancar = (next?: string) => {
     audio.sfx("click"); hRef.current?.stop(); setFalando(false);
@@ -97,7 +104,7 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
               <button type="button" className="g-btn orange" onClick={() => (done ? avancar(node.next) : finish())} autoFocus>{done ? (node.next ? "Continuar ▶" : "Encerrar conversa ✓") : "Mostrar tudo"}</button>
             )}
             <span className="ml-auto flex items-center gap-1.5">
-              {voz?.provisoria && <span className="g-chip es" title="Voz natural em português ainda pendente: esta é a voz do navegador, provisória.">🔈 voz provisória do navegador</span>}
+              {voz?.provisoria && <span className="g-chip es" title="A gravação desta fala não carregou: esta é a voz do seu navegador.">🔈 voz do navegador</span>}
               {voz && voz.fonte === "nenhuma" && !settings.mudo && <span className="g-chip">sem voz · legenda</span>}
               <button type="button" className="g-btn ghost sm" onClick={() => void falar()} aria-label="Repetir a fala">🔁</button>
               <button type="button" className="g-btn ghost sm" onClick={onExit} aria-label="Sair da conversa sem concluir">Sair</button>

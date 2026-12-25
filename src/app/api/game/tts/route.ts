@@ -10,7 +10,7 @@ import { readVoiceCache, renderVoice, voiceCacheKey, writeVoiceCache } from "@/s
 
 /**
  * Voz neural sob demanda, com LIMITES e CACHE. Chave, modelo, vozes e limites vêm do painel administrativo (Admin → Jogo),
- * com variáveis de ambiente como alternativa. Sem chave, devolve 501 e o jogo segue com legendas (e a voz provisória do navegador).
+ * com variáveis de ambiente como alternativa. Sem chave, devolve 501. Só é chamada em falas sem gravação (src/game/audio/vozes.json); depois dela vem a voz do navegador.
  */
 const Body = z.object({ personagem: z.string().max(20), texto: z.string().min(2).max(400), id: z.string().max(120).optional() });
 

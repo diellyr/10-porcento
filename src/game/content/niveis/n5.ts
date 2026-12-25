@@ -262,7 +262,7 @@ const ACHADOS: FindingDef[] = [
 const CONVERSAS: ConversationDef[] = [
   /* ───── Caso 31 ───── */
   talk("n5-cecilia-abertura", 31, "diretoria", "cecilia", "Seu primeiro dia na Agência", [
-    ["feliz", "Bem-vindo(a) à Agência Federal de Programas de Saúde! Cecília Moura, coordenadora de programas. Aqui o dinheiro anda de Brasília até o último município, ou deveria andar."],
+    ["feliz", "Boas-vindas à Agência Federal de Programas de Saúde! Cecília Moura, coordenadora de programas. Aqui o dinheiro anda de Brasília até o último município, ou deveria andar."],
     ["serio", "Nosso trabalho não é mais tratar paciente nem comprar para uma unidade: é desenhar programas, repassar recursos, cobrar a prestação de contas e coordenar quem executa. Três verbos: desenhar, repassar, acompanhar."],
     ["irônico", "Seu primeiro desafio já tem plateia: um programa novo de saúde da mulher. O Senador Ramiro, relator do orçamento da saúde, quer batizá-lo com o nome dele. O programa, claro, ainda não tem meta."],
   ], [
@@ -277,7 +277,7 @@ const CONVERSAS: ConversationDef[] = [
     ["E se o programa só distribuir recursos?", ["serio", "Distribuir é meio, não resultado. Quem só mede quanto gastou nunca descobre se alguém ficou mais saudável."], { rel: { bento: 2 } }],
   ]),
   talk("n5-ramiro-nome", 31, "comissao-congresso", "ramiro", "O nome do programa", [
-    ["feliz", "Diretor(a)! Ramiro Duarte, relator do orçamento da saúde. Fiz questão de garantir a verba do novo programa. É justo que leve meu nome, não acha?"],
+    ["feliz", "Excelência! Ramiro Duarte, relator do orçamento da saúde. Fiz questão de garantir a verba do novo programa. É justo que leve meu nome, não acha?"],
     ["irônico", "E já tenho uma listinha de municípios prontos para começar. Gente séria, de confiança."],
   ], [
     ["Posso discutir o nome depois; a lista depende dos indicadores.", ["serio", "Indicadores... Tudo bem, mas lembre quem aprovou o orçamento. E que a minha lista é boa."], { attrs: { competencia: 1, persuasao: 1 }, rel: { ramiro: -3 } }],
@@ -286,7 +286,7 @@ const CONVERSAS: ConversationDef[] = [
 
   /* ───── Caso 32 ───── */
   talk("n5-teodoro-atrasos", 32, "diretoria", "teodoro", "Os repasses que não chegam", [
-    ["serio", "Diretor(a), Teodoro Lima, governador. Meu estado está esperando três repasses há mais de dois meses. A conta de luz do hospital chega, o dinheiro não."],
+    ["serio", "Boa tarde. Teodoro Lima, governador. Meu estado está esperando três repasses há mais de dois meses. A conta de luz do hospital chega, o dinheiro não."],
     ["preocupado", "Não peço favor. Peço previsibilidade: saber o dia em que o dinheiro cai, para planejar a folha."],
   ], [
     ["Vamos publicar o calendário e as condições de cada repasse.", ["feliz", "Isso eu consigo defender na Assembleia. Previsível é melhor que generoso e atrasado."], { rel: { teodoro: 6 }, attrs: { confianca: 1 } }],
@@ -307,16 +307,16 @@ const CONVERSAS: ConversationDef[] = [
     ["Por que não pagar tudo igual, sem condição?", ["serio", "Porque repasse sem condição não gera informação nem responsabilidade. Paga-se, mas ninguém sabe se serviu."], { rel: { cecilia: 2 } }],
   ]),
   talk("n5-cornelio-parcela", 32, "comissao-congresso", "cornelio", "Um pedido de amigo", [
-    ["feliz", "Diretor(a)! Deputado Cornélio. Só uma gentileza: a parcela do município do meu amigo prefeito, que saia primeiro. Eleição não espera."],
+    ["feliz", "Que alegria! Deputado Cornélio. Só uma gentileza: a parcela do município do meu amigo prefeito, que saia primeiro. Eleição não espera."],
     ["irônico", "Depois a gente conversa sobre esse negócio de critério."],
   ], [
     ["Vou colocar o município no calendário geral.", ["serio", "Calendário geral... Entendi. Quem não é visto, não é lembrado."], { rel: { cornelio: -4 }, attrs: { competencia: 1 } }],
-    ["Vou ver o que posso fazer pelo seu amigo.", ["feliz", "Sabia que o senhor era um parceiro."], { rel: { cornelio: 8 }, attrs: { caraDePau: 2 } }],
+    ["Vou ver o que posso fazer pelo seu amigo.", ["feliz", "Sabia que podia contar com você."], { rel: { cornelio: 8 }, attrs: { caraDePau: 2 } }],
   ]),
 
   /* ───── Caso 33 ───── */
   talk("n5-lucia-convenio", 33, "diretoria", "lucia", "A prefeita de Vila Aurora", [
-    ["serio", "Diretor(a), Lúcia Andrade, agora prefeita de Vila Aurora. Meu antecessor deixou o convênio das unidades móveis com a prestação de contas pela metade. Preciso da segunda parcela para terminar as unidades."],
+    ["serio", "Boa tarde! Lúcia Andrade, agora prefeita de Vila Aurora. Meu antecessor deixou o convênio das unidades móveis com a prestação de contas pela metade. Preciso da segunda parcela para terminar as unidades."],
     ["preocupado", "Sei que o papel está atrasado. Peço prazo para organizar, não perdão."],
   ], [
     ["Posso dar prazo para regularizar e liberar o que estiver regular.", ["feliz", "É justo. Em trinta dias eu entrego o que falta, com nota e identificação."], { rel: { lucia: 6 }, attrs: { confianca: 1 } }],
@@ -330,7 +330,7 @@ const CONVERSAS: ConversationDef[] = [
     ["Dá para liberar a parcela e regularizar depois?", ["irônico", "Dá. Depois a gente descobre se o depois chegou. Em geral, não chega."], { rel: { pedro: 2 } }],
   ]),
   talk("n5-valdemar-flexibilizar", 33, "sala-programas", "valdemar", "Flexibilizar por interpretação", [
-    ["feliz", "Diretor(a)! Valdemar. A segunda parcela está parada por um detalhe formal. Eu sempre digo: a norma é para ser interpretada com generosidade."],
+    ["feliz", "Excelência! Valdemar. A segunda parcela está parada por um detalhe formal. Eu sempre digo: a norma é para ser interpretada com generosidade."],
     ["irônico", "Libera, aceita as notas como estão e deixa o resto para a próxima gestão. Ninguém lê a prestação de contas mesmo."],
   ], [
     ["O plano de trabalho condiciona a parcela. Isso é regra.", ["serio", "Regra... Regras têm exceções. Principalmente as dos outros."], { attrs: { competencia: 1 }, rel: { valdemar: -4 } }],
@@ -350,7 +350,7 @@ const CONVERSAS: ConversationDef[] = [
     ["irônico", "O fornecedor até deixou uma taxa de agilidade para quem ajudar. Eu não aceito, evidentemente. Só comento."],
   ], [
     ["É a mesma compra dividida em cinco. Isso é fracionar.", ["serio", "Fracionar é palavra feia. Eu chamo de regionalizar."], { attrs: { competencia: 1 }, rel: { toninho: -4 } }],
-    ["Se o fornecedor é de confiança, vamos adiante.", ["feliz", "Sabia que o senhor é gente fina!"], { rel: { toninho: 6 }, attrs: { caraDePau: 2 } }],
+    ["Se o fornecedor é de confiança, vamos adiante.", ["feliz", "Sabia que você é gente fina!"], { rel: { toninho: 6 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("n5-rita-demanda", 34, "almoxarifado-nacional", "rita", "A demanda dos estados", [
     ["serio", "Rita Campos, agora olhando a regulação nacional. Reuni os pedidos de todos os estados: a demanda é muito previsível, ano após ano, com picos nas campanhas."],
@@ -376,14 +376,14 @@ const CONVERSAS: ConversationDef[] = [
     ["Dá para destacar os melhores primeiro?", ["irônico", "Dá, desde que os outros apareçam logo em seguida. Destaque não é maquiagem."], { rel: { ana: 2 } }],
   ]),
   talk("n5-juninho-relatorio", 35, "almoxarifado-nacional", "juninho", "O relatório “sob medida”", [
-    ["feliz", "Primo Diretor(a)! Juninho Consultoria & Resultados. Fiz um relatório lindo do seu programa: 'sucesso absoluto', com gráfico em 3D. Ninguém vai reclamar."],
+    ["feliz", "Primo! Juninho Consultoria & Resultados. Fiz um relatório lindo do seu programa: 'sucesso absoluto', com gráfico em 3D. Ninguém vai reclamar."],
     ["irônico", "Custa um pouquinho, mas dispensa licitação porque é 'serviço técnico singular'. E ainda sobra uma taxa de gratidão para quem contratar."],
   ], [
     ["Primo, vou usar os dados da própria Agência.", ["serio", "Dados da Agência... os mesmos que mostram o contrário? Ai, ai."], { attrs: { competencia: 1 }, rel: { juninho: -4 } }],
     ["Manda a proposta que eu vejo.", ["feliz", "Já mandei! Está na pasta, ao lado do café."], { rel: { juninho: 8 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("n5-ramiro-manchete", 35, "comissao-congresso", "ramiro", "A manchete do senador", [
-    ["feliz", "Diretor(a)! Soube que o programa fez um ano. Já pedi à assessoria uma manchete: 'Programa Senador Ramiro bate meta de adesão'. Quatrocentos e doze municípios!"],
+    ["feliz", "Excelência! Soube que o programa fez um ano. Já pedi à assessoria uma manchete: 'Programa Senador Ramiro bate meta de adesão'. Quatrocentos e doze municípios!"],
     ["irônico", "Sobre os outros números... a gente deixa para o fim do relatório. Ou para o ano que vem."],
   ], [
     ["Senador, vamos mostrar tudo, inclusive o que ainda não deu certo.", ["serio", "Tudo? Isso é corajoso. Ou imprudente. Vamos ver o que a imprensa faz com 'tudo'."], { attrs: { confianca: 1, persuasao: 1 }, rel: { ramiro: -4 } }],
@@ -406,7 +406,7 @@ const CONVERSAS: ConversationDef[] = [
     ["E se ele não responder?", ["serio", "Aí a revelia não elimina o dever de provar o dano, mas o processo segue. O silêncio, porém, pesa contra quem silenciou."], { rel: { iara: 2 } }],
   ]),
   talk("n5-celia-encerramento", 36, "comissao-congresso", "celia", "A conta fecha", [
-    ["serio", "Diretor(a), Dona Célia. Sigo acompanhando de longe: do posto do bairro até a Agência, e o que eu quero saber é simples. O dinheiro que saiu chegou? E, se não chegou, alguém explicou?"],
+    ["serio", "Sou eu, a Dona Célia. Sigo acompanhando de longe: do posto do bairro até a Agência, e o que eu quero saber é simples. O dinheiro que saiu chegou? E, se não chegou, alguém explicou?"],
     ["feliz", "Vejo que a Agência está fazendo as duas coisas: repassar e cobrar a prestação de contas. Isso dá confiança."],
   ], [
     ["O que fizemos de mais importante?", ["feliz", "Medir antes, cobrar com critério e ouvir quem tem direito de ser ouvido. Parece óbvio, mas dá trabalho."], { rel: { celia: 6 }, attrs: { confianca: 1 } }],

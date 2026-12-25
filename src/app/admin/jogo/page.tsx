@@ -172,8 +172,8 @@ function Voices({ data, onSaved }: { data: Overview; onSaved: () => void }) {
   return (
     <section aria-labelledby="h-voz" className="space-y-3">
       <h2 id="h-voz" className="text-lg font-semibold">Vozes dos personagens</h2>
-      <p className="max-w-3xl text-sm text-ink-2">Cada personagem tem uma voz sugerida (vozes prontas do ElevenLabs). Troque colando o ID de outra voz da sua conta. O modelo <code>{model}</code> fala português. As falas geradas ficam em cache e o jogo as usa sem gastar cota.</p>
-      {!ready && <Notice tone="warn"><strong>Pendente:</strong> cadastre a chave do ElevenLabs no cartão “ElevenLabs — vozes do jogo” acima para testar e gerar.</Notice>}
+      <p className="max-w-3xl text-sm text-ink-2">O jogo já vem com todas as falas gravadas. As vozes do ElevenLabs escolhidas aqui só entram em falas sem gravação; para trocar as gravadas, veja <code>docs/DADOS_E_VOZES.md</code>. Cada personagem tem uma voz sugerida (vozes prontas do ElevenLabs). Troque colando o ID de outra voz da sua conta. O modelo <code>{model}</code> fala português. As falas geradas ficam em cache e o jogo as usa sem gastar cota.</p>
+      {!ready && <Notice tone="info"><strong>Opcional:</strong> para testar e gerar vozes do ElevenLabs, cadastre a chave no cartão “ElevenLabs — vozes do jogo” acima.</Notice>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm"><caption className="sr-only">Voz de cada personagem</caption>

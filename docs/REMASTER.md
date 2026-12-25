@@ -349,7 +349,7 @@ de ponta a ponta falharam porque o servidor de desenvolvimento recompilava tudo 
 Compilação de produção (`npm run build`, OpenNext) concluída sem erro; pacote do servidor com 3,77 MB comprimidos (3,63 MB na 0.11.0) e as mesmas dependências. A compilação de
 prévia que a Cloudflare faz desta branch falha desde antes desta etapa, inclusive em versões que publicaram bem na `main`; o motivo só aparece no painel dela.
 
-**Pendente na 0.12.0**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (feitos na 0.14.0); vozes gravadas (chaves e vozes por personagem).
+**Pendente na 0.12.0**: quadros por segundo em celular e notebook reais; móveis das outras 32 salas no nível da Recepção (feitos na 0.14.0); vozes gravadas (feitas na 0.15.0).
 
 ### Salas novas em todo o jogo (0.14.0)
 Autorizado em 2026-12-24 ("Agora renderize as demais salas e tudo o que falta"), com a Recepção da UPA como padrão. **36 salas**, a do pátio também com a obra entregue, mais corredor,
@@ -443,4 +443,4 @@ interface no modo 2D, conta, acessibilidade, painel administrativo). As 36 salas
 política de segurança do site, também sem erro: os sete níveis na Média, as 43 telas do modo 2D com todas as imagens, e partida nova até a conversa de abertura e a volta à sala, na Alta (1280×720), na
 Média, na Baixa e no 2D (390×844). Com duas salas travadas de propósito no download, as outras chegaram. O ajuste automático cedeu em dois passos na Média e não mexeu na Alta.
 
-**Pendente**: quadros por segundo em celular e notebook reais; vozes gravadas (chave e uma voz por personagem); sincronia labial por fonema (hoje a boca acompanha o volume da voz).
+**Pendente**: quadros por segundo em celular e notebook reais; vozes gravadas (feitas na 0.15.0); sincronia labial por fonema (hoje a boca acompanha o volume da voz).

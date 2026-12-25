@@ -13,6 +13,8 @@ export interface PortraitProps {
   look: Look;
   emocao?: Emotion;
   falando?: boolean;
+  /** volume da voz agora (0–1): a boca do retrato acompanha. Sem ele, a boca abre e fecha num ritmo fixo */
+  nivel?: () => number;
   /** "busto" mostra ombros; "rosto" enquadra só a cabeça (avatares redondos) */
   enquadramento?: "busto" | "rosto";
   className?: string;
@@ -29,8 +31,25 @@ export function Portrait(p: PortraitProps) {
   return r ? <Foto {...p} {...r} aoFalhar={() => setFalhou(true)} /> : <Desenho {...p} />;
 }
 
+/** Boca aberta por cima do retrato, no ritmo da voz. Cada posição dura pelo menos 70 ms, para não tremer. */
+function BocaDaVoz({ fala, nivel }: { fala: string; nivel: () => number }) {
+  const ref = useRef<SVGImageElement>(null), agora = useRef(nivel);
+  useEffect(() => { agora.current = nivel; }, [nivel]);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let id = 0, aberta = false, desde = 0;
+    const passo = (t: number) => {
+      const abrir = agora.current() > (aberta ? 0.21 : 0.15);
+      if (abrir !== aberta && t - desde >= 70) { aberta = abrir; desde = t; ref.current?.setAttribute("opacity", aberta ? "1" : "0"); }
+      id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo); return () => cancelAnimationFrame(id);
+  }, []);
+  return <image ref={ref} href={fala} width={200} height={250} opacity={0} data-boca="" />;
+}
+
 /** Mesma janela do desenho (200 × 250), para valer em qualquer lugar onde o desenho valia — inclusive dentro de outro SVG. */
-function Foto({ imagem, fala, falando, enquadramento, className, title, x, y, width, height, aoFalhar }: PortraitProps & { imagem: string; fala: string | null; aoFalhar: () => void }) {
+function Foto({ imagem, fala, falando, nivel, enquadramento, className, title, x, y, width, height, aoFalhar }: PortraitProps & { imagem: string; fala: string | null; aoFalhar: () => void }) {
   const ref = useRef<SVGSVGElement>(null), solta = x === undefined && y === undefined, [perto, setPerto] = useState(!solta);
   useEffect(() => {   // cartões fora da tela só baixam a imagem quando estão para aparecer
     if (perto || !ref.current) return; if (typeof IntersectionObserver === "undefined") { setPerto(true); return; }
@@ -39,7 +58,7 @@ function Foto({ imagem, fala, falando, enquadramento, className, title, x, y, wi
   return (
     <svg ref={ref} viewBox={enquadramento === "rosto" ? "34 28 132 140" : "0 0 200 250"} className={className} x={x} y={y} width={width} height={height} role={title ? "img" : "presentation"} aria-label={title} aria-hidden={title ? undefined : true} focusable="false" preserveAspectRatio="xMidYMax meet">
       {perto && <image href={imagem} width={200} height={250} onError={aoFalhar} />}
-      {perto && falando && fala && <image href={fala} width={200} height={250} className="g-foto-fala" />}
+      {perto && falando && fala && (nivel ? <BocaDaVoz fala={fala} nivel={nivel} /> : <image href={fala} width={200} height={250} className="g-foto-fala" />)}
     </svg>
   );
 }

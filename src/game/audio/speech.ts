@@ -33,19 +33,22 @@ export function porExtenso(n: number): string {
 const dec = (s: string) => s.replace(/\./g, "").replace(",", ".");
 const palavrasDecimais = (s: string) => {
   const [i, f = ""] = s.split(".");
-  return `${porExtenso(Number(i))}${f ? ` vírgula ${f.split("").map((d) => UN[Number(d)]).join(" ")}` : ""}`;
+  const casas = f.length === 2 && f[0] !== "0" ? porExtenso(Number(f)) : f.split("").map((d) => UN[Number(d)]).join(" ");
+  return `${porExtenso(Number(i))}${f ? ` vírgula ${casas}` : ""}`;
 };
 
 const SIGLAS: Array<[RegExp, string]> = [
   [/\bUPAs\b/g, "Upas"], [/\bUPA\b/g, "Upa"], [/\bCGU\b/g, "C G U"], [/\bCNPJ\b/g, "C N P J"], [/\bSIOPS\b/gi, "Siops"], [/\bSiconfi\b/g, "Siconfi"],
-  [/\bPEPS\b/g, "peps"], [/\bSUS\b/g, "S U S"], [/\bTV\b/g, "T V"], [/\bPC\b/g, "P C"], [/\bIBGE\b/g, "I B G E"], [/\bDCA\b/g, "D C A"],
+  [/\bPEPS\b/g, "peps"], [/\bSUS\b/g, "Sus"], [/\bTV\b/g, "T V"], [/\bPC\b/g, "P C"], [/\bIBGE\b/g, "I B G E"], [/\bDCA\b/g, "D C A"],
+  [/\bUBSs?\b/g, "U B S"], [/\bOS\b/g, "O S"], [/\bCIR\b/g, "Cir"], [/\bPIB\b/g, "Pib"], [/\bDr\. /g, "Doutor "], [/\bDra\. /g, "Doutora "], [/ & Cia\./g, " e Companhia."], [/ & /g, " e "],
 ];
 
 export function speechText(input: string): string {
-  let t = input;
+  let t = input.replace(/\b3D\b/g, "três D").replace(/\b(\d)\.0\b/g, (_m, v: string) => `${UN[Number(v)]} ponto zero`);
   // R$ 1,4 milhão | R$ 24 milhões | R$ 130 mil | R$ 93.600,00 | R$ 0
-  t = t.replace(/R\$\s*([\d.]+(?:,\d+)?)\s*(milhões|milhão|mil|bilhões|bilhão)/gi, (_m, v: string, esc: string) => {
+  t = t.replace(/R\$\s*([\d.]+(?:,\d+)?)\s*(milhões|milhão|mil|bilhões|bilhão|mi|bi)\b/gi, (_m, v: string, curta: string) => {
     const n = dec(v);
+    const esc = curta === "mi" || curta === "bi" ? `${curta}lh${Number(n) >= 2 ? "ões" : "ão"}` : curta;
     const plural = /milh[õo]es|bilh[õo]es/i.test(esc) || Number(n) > 1;
     const unidade = esc.toLowerCase().replace("milhões", "milhões").replace("bilhões", "bilhões");
     const de = /milh|bilh/i.test(esc) ? " de reais" : " reais";
@@ -61,6 +64,7 @@ export function speechText(input: string): string {
   t = t.replace(/(\d+)\s*min\b/g, (_m, v: string) => `${porExtenso(Number(v))} ${Number(v) === 1 ? "minuto" : "minutos"}`);
   t = t.replace(/(\d+)\s*km\b/g, (_m, v: string) => `${porExtenso(Number(v))} ${Number(v) === 1 ? "quilômetro" : "quilômetros"}`);
   t = t.replace(/(\d+)\s*mg\b/g, (_m, v: string) => `${porExtenso(Number(v))} miligramas`);
+  t = t.replace(/\b(\d+),(\d{1,2})\b/g, (_m, i: string, f: string) => palavrasDecimais(`${i}.${f}`));
   t = t.replace(/\b(\d{1,3}(?:\.\d{3})+|\d+)\b/g, (_m, v: string) => porExtenso(Number(v.replace(/\./g, ""))));
   for (const [re, to] of SIGLAS) t = t.replace(re, to);
   return t.replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();

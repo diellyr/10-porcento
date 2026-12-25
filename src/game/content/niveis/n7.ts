@@ -248,12 +248,12 @@ const achados: FindingDef[] = [
 const conversas = [
   /* ───── Caso 43 ───── */
   talk("n7-vivian-abertura", 43, "comite-campanha", "vivian", "O comitê abre as portas", [
-    ["feliz", "Candidato(a)! Vivian Prates, coordenação da campanha. A população pediu sua candidatura em abaixo-assinado — foi o único abaixo-assinado do país sem erro de grafia."],
+    ["feliz", "Chegou quem eu esperava! Vivian Prates, coordenação da campanha. A população pediu sua candidatura em abaixo-assinado — foi o único abaixo-assinado do país sem erro de grafia."],
     ["serio", "Você chegou aqui depois de cuidar de UPA, secretaria, consórcio, estado e ministério. Agora o cargo é a Presidência, e a eleição, nesta ficção, é inteiramente simulada. O primeiro passo é o plano de governo."],
     ["irônico", "Eu quero três frases, uma cor e um jingle. A Ministra Helena vai querer uma planilha. Adivinha quem vai ter que ceder?"],
   ], [
     ["Plano primeiro, jingle depois.", ["feliz", "Odeio admitir, mas o jingle fica melhor quando a letra tem assunto. Vai lá, olhe o rascunho e depois fale com a Helena."], { attrs: { competencia: 1 }, rel: { vivian: 3 } }],
-    ["Quero as doze promessas, todas.", ["feliz", "Essa é a minha candidata! Digo, o meu candidato! Digo… o(a) nosso(a)."], { rel: { vivian: 5 }, attrs: { caraDePau: 1 } }],
+    ["Quero as doze promessas, todas.", ["feliz", "Essa é a minha candidata! Digo, o meu candidato! Digo… a nossa candidatura!"], { rel: { vivian: 5 }, attrs: { caraDePau: 1 } }],
   ], { auto: true }),
   talk("n7-helena-fonte", 43, "palacio-presidencial", "helena", "A pergunta da fonte", [
     ["serio", "Li o rascunho. Doze promessas e zero fontes. A palavra “prioridade”, na minha repartição, só vem acompanhada de um número e de uma origem."],
@@ -295,8 +295,8 @@ const conversas = [
 
   /* ───── Caso 45 ───── */
   talk("n7-estevao-oferta", 45, "comite-campanha", "estevao", "O apoio generoso do Barão", [
-    ["feliz", "Meu caro(a) candidato(a)! Barão Estevão, amigo da democracia, de dez ou doze partidos e de nenhuma fiscalização. Vim ajudar."],
-    ["irônico", "Soube que a conta do comício não fecha. Eu fecho. Dinheiro vivo, motorista de confiança, recibo só de um lado. O lado do recibo, o senhor(a) escolhe."],
+    ["feliz", "Minha candidatura favorita! Barão Estevão, amigo da democracia, de dez ou doze partidos e de nenhuma fiscalização. Vim ajudar."],
+    ["irônico", "Soube que a conta do comício não fecha. Eu fecho. Dinheiro vivo, motorista de confiança, recibo só de um lado. O lado do recibo, você escolhe."],
     ["feliz", "Em troca, nada. Digo, quase nada. Uma audiência aqui, um contrato ali, no futuro. Amizade, não é?"],
   ], [
     ["Agradeço, mas não aceito dinheiro sem recibo.", ["serio", "Que pena. Vai ficar sem palco. Os amigos da democracia choram, mas entendem. Alguns."], { attrs: { confianca: 2 }, rel: { estevao: -8 } }],
@@ -319,7 +319,7 @@ const conversas = [
 
   /* ───── Caso 46 ───── */
   talk("n7-celia-praca", 46, "praca-comicio", "celia", "A voz da praça", [
-    ["feliz", "Olha quem está aqui! Eu te conheci quando você ainda cuidava da UPA. Hoje o povo me pede para perguntar se é verdade que o senhor(a) é de confiança."],
+    ["feliz", "Olha quem está aqui! Eu te conheci quando você ainda cuidava da UPA. Hoje o povo me pede para perguntar se é verdade que dá para confiar em você."],
     ["serio", "A gente já viu muita gente bonita no palanque. O que a gente quer é saber se o plano é de verdade e se o dinheiro é limpo."],
   ], [
     ["Vou mostrar o plano e as contas, de bairro em bairro.", ["feliz", "Isso eu levo para a associação inteira. Mostrar a conta é o melhor jingle que tem."], { attrs: { confianca: 2, popularidade: 1 }, rel: { celia: 6 } }],
@@ -333,32 +333,32 @@ const conversas = [
     ["Vamos de ataque. Eles merecem.", ["feliz", "Ah, eu adoro quando você fala assim. Eu só não adoro quando a pesquisa discorda."], { rel: { vivian: 4 }, attrs: { caraDePau: 1 } }],
   ]),
   talk("n7-estevao-caixa2", 46, "comite-campanha", "estevao", "O convite final", [
-    ["feliz", "Meu caro(a)! Reta final. Um reforço de caixa muda tudo: impulsionamento, cabos eleitorais, uma carreata de arrasar."],
-    ["irônico", "Seis pontos de voto, garantidos. Recibo? Aquele de sempre: só de um lado. Depois que o senhor(a) vencer, ninguém vai perguntar de onde veio."],
+    ["feliz", "Que saudade! Reta final. Um reforço de caixa muda tudo: impulsionamento, cabos eleitorais, uma carreata de arrasar."],
+    ["irônico", "Seis pontos de voto, garantidos. Recibo? Aquele de sempre: só de um lado. Depois da vitória, ninguém vai perguntar de onde veio."],
   ], [
-    ["Minha resposta continua sendo não.", ["serio", "Então eu rezo para que a pesquisa o(a) trate bem. Eu rezo muito pouco, para ser sincero."], { attrs: { confianca: 2 }, rel: { estevao: -6 } }],
+    ["Minha resposta continua sendo não.", ["serio", "Então eu rezo para que a pesquisa trate você bem. Eu rezo muito pouco, para ser sincero."], { attrs: { confianca: 2 }, rel: { estevao: -6 } }],
     ["Preciso de um empurrão. Aceito.", ["feliz", "Pronto! Os motoristas já estão chegando. Pode chamar de ‘doação voluntária de amigo’."], { rel: { estevao: 6 }, attrs: { caraDePau: 2 } }],
   ]),
 
   /* ───── Caso 47 ───── */
   talk("n7-augusto-transicao", 47, "palacio-presidencial", "augusto", "A passagem da faixa", [
     ["feliz", "Parabéns, Presidente. Sentou-se na cadeira mais desconfortável do país. É de couro, mas os assuntos são de lixa."],
-    ["serio", "Recebo o senhor(a) com três conselhos: o orçamento é do Congresso, a execução é sua, e o povo percebe a diferença entre anúncio e entrega antes do que você pensa."],
+    ["serio", "Recebo você com três conselhos: o orçamento é do Congresso, a execução é sua, e o povo percebe a diferença entre anúncio e entrega antes do que você pensa."],
     ["irônico", "Há nove pedidos na sua mesa. Todos “urgentes”. Quando tudo é urgente, nada é prioridade."],
   ], [
     ["Vou escolher poucas prioridades e dar metas.", ["feliz", "Faça isso e a coalizão vai reclamar na primeira semana e ajudar na primeira votação importante. Conheço o ciclo."], { attrs: { competencia: 1 }, rel: { augusto: 5 } }],
     ["Vou atender todo mundo um pouquinho.", ["irônico", "Muita gente contente, ninguém entregue. É a política do cobertor curto, e eu usei por três anos."], { rel: { augusto: -2 } }],
   ]),
   talk("n7-goncalo-base", 47, "palacio-presidencial", "goncalo", "O pacote da base", [
-    ["feliz", "Presidente! Gonçalo Bastos, tamo junto. Tenho um pacote: um pouquinho de cada pedido, e a base vota tudo que o senhor(a) mandar."],
+    ["feliz", "Presidente! Gonçalo Bastos, tamo junto. Tenho um pacote: um pouquinho de cada pedido, e a base vota tudo que a Presidência mandar."],
     ["irônico", "Algumas obras, alguns cargos, um ajuste aqui, uma contribuição amiga ali. Nada de mais. Só o jeito de sempre."],
   ], [
     ["Prefiro negociar prioridade por prioridade, abertamente.", ["serio", "Mais lento, mais barulhento. A base se acostuma, mas reclama primeiro."], { attrs: { confianca: 1, persuasao: 1 }, rel: { goncalo: -3 } }],
-    ["Pacote fechado, então.", ["feliz", "Sabia que o senhor(a) entendia de política! Tamo junto!"], { rel: { goncalo: 6 }, attrs: { rede: 1 } }],
+    ["Pacote fechado, então.", ["feliz", "Eu sabia que você entendia de política! Tamo junto!"], { rel: { goncalo: 6 }, attrs: { rede: 1 } }],
   ]),
   talk("n7-helena-limites", 47, "palacio-presidencial", "helena", "Os limites do cargo", [
     ["serio", "Presidente, a regra é simples: quem cria despesa permanente aponta a fonte. Decreto não cria despesa por conta própria, e crédito extraordinário é para imprevisível e urgente, não para pressa."],
-    ["preocupado", "Se o senhor(a) tentar governar por atalho, o Congresso derruba e o Tribunal de Contas anota. Se governar dentro da regra, todo mundo reclama de manhã e vota à tarde."],
+    ["preocupado", "Se a Presidência tentar governar por atalho, o Congresso derruba e o Tribunal de Contas anota. Se governar dentro da regra, todo mundo reclama de manhã e vota à tarde."],
   ], [
     ["Entendi. Vou negociar o orçamento com o Congresso.", ["feliz", "Ótimo. Eu levo as planilhas e a paciência. A paciência, empresto."], { rel: { helena: 5 }, attrs: { competencia: 1 } }],
     ["E se eu usar uma medida provisória?", ["serio", "Se for urgente e relevante, tudo bem. Se for só conveniente, é um convite a litígio."], { rel: { helena: 1 } }],
@@ -380,7 +380,7 @@ const conversas = [
     ["Vou mostrar só o que for bom.", ["irônico", "As planilhas não mentem, Presidente. Só os discursos que as citam."], { rel: { guardiao: -3 } }],
   ]),
   talk("n7-augusto-despedida", 48, "palacio-presidencial", "augusto", "A despedida", [
-    ["serio", "Eu deixei a cadeira com contas abertas e algumas promessas penduradas. O senhor(a) está para deixar a sua. Faça melhor do que eu: deixe a janela aberta para quem vem depois."],
+    ["serio", "Eu deixei a cadeira com contas abertas e algumas promessas penduradas. Você está para deixar a sua. Faça melhor do que eu: deixe a janela aberta para quem vem depois."],
     ["feliz", "A Vivian trouxe uma turnê de inaugurações. É bonita. Mas placa não atende ninguém."],
   ], [
     ["Prefiro entregar o relatório completo.", ["feliz", "É a melhor herança que um governante pode deixar: dados que qualquer um pode conferir."], { rel: { augusto: 5 }, attrs: { competencia: 1 } }],

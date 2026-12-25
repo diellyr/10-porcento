@@ -224,7 +224,7 @@ const achados: FindingDef[] = [
 const conversas = [
   /* ───── Caso 19 ───── */
   talk("n3-sonia-abertura", 19, "consorcio", "sonia", "Seu primeiro dia no Consórcio", [
-    ["feliz", "Bem-vindo(a) ao Consórcio, Articulador(a)! Sônia Pacheco, secretária-executiva. Aqui, oito municípios dividem hospital, transporte e exames que nenhum conseguiria sozinho."],
+    ["feliz", "Boas-vindas ao Consórcio! Sônia Pacheco, secretária-executiva. Aqui, oito municípios dividem hospital, transporte e exames que nenhum conseguiria sozinho."],
     ["serio", "A regra do jogo: cada um paga a sua parte pelo contrato de rateio, e as grandes decisões saem da Comissão Intergestores Regional. Quando todos pagam e pactuam, funciona. Quando um falha, os outros sete sentem."],
     ["irônico", "E adivinha: o primeiro problema já está na sua mesa. Pedra Alta atrasou o rateio e o Prefeito Osvaldo quer desconto. Com muito carinho, claro."],
   ], [
@@ -239,16 +239,16 @@ const conversas = [
     ["Dá para usar a reserva dos outros municípios?", ["irritado", "Sem contrato, é dinheiro de oito donos nas mãos de um só devedor. Eu não faria."], { rel: { guardiao: -2 }, attrs: { competencia: 1 } }],
   ]),
   talk("n3-osvaldo-desconto", 19, "vizinho", "osvaldo", "O pedido de desconto", [
-    ["feliz", "Articulador(a)! Que prazer! Pedra Alta é a locomotiva da região: recebe paciente de todo canto e ainda paga rateio. Quero 30% de desconto — ontem."],
+    ["feliz", "Ora, que prazer! Pedra Alta é a locomotiva da região: recebe paciente de todo canto e ainda paga rateio. Quero 30% de desconto — ontem."],
     ["irônico", "Não fique com essa cara de planilha. Entre amigos, a gente se entende."],
   ], [
-    ["Preciso ver os números de uso. E o parcelamento do atraso.", ["serio", "Números... Bem, se o senhor insiste. Mas lembre: a região precisa de Pedra Alta. E de uma foto sua comigo, de preferência."], { rel: { osvaldo: -2 }, attrs: { competencia: 1 } }],
-    ["Vou ver o que dá para fazer pelo desconto.", ["feliz", "Sabia que o senhor era um homem de visão! Mande o termo. Eu assino sorrindo."], { rel: { osvaldo: 6 }, attrs: { caraDePau: 2 } }],
+    ["Preciso ver os números de uso. E o parcelamento do atraso.", ["serio", "Números... Bem, se você insiste. Mas lembre: a região precisa de Pedra Alta. E de uma foto sua comigo, de preferência."], { rel: { osvaldo: -2 }, attrs: { competencia: 1 } }],
+    ["Vou ver o que dá para fazer pelo desconto.", ["feliz", "Sabia que você tinha visão! Mande o termo. Eu assino sorrindo."], { rel: { osvaldo: 6 }, attrs: { caraDePau: 2 } }],
   ]),
 
   /* ───── Caso 20 ───── */
   talk("n3-celia-cir", 20, "cir", "celia", "O olhar do conselho regional", [
-    ["serio", "Boa tarde! Agora represento o conselho regional de saúde. O senhor sabe que, na minha cidade, a paciente de ortopedia chegou ao hospital de Pedra Alta com a guia errada?"],
+    ["serio", "Boa tarde! Agora represento o conselho regional de saúde. Você sabe que, na minha cidade, a paciente de ortopedia chegou ao hospital de Pedra Alta com a guia errada?"],
     ["triste", "Ninguém explica nada para quem está na maca. Cada município diz que é do outro."],
   ], [
     ["A CIR precisa rever a pactuação.", ["feliz", "É isso. Pactuar não é empurrar: é combinar quem atende o quê, para onde o paciente vai e como volta."], { rel: { celia: 5 }, attrs: { confianca: 1 } }],
@@ -295,10 +295,10 @@ const conversas = [
   /* ───── Caso 22 ───── */
   talk("n3-heitor-contrato", 22, "hospregional", "heitor", "O contrato do hospital", [
     ["serio", "O contrato vence em trinta dias. Renovar sem mudança é o que todos querem: é rápido, sem briga e sem metas para cobrar."],
-    ["irônico", "Metas, o senhor sabe, geram relatório. Relatório gera pergunta. Pergunta gera reunião. E eu sou médico, não secretário de reunião."],
+    ["irônico", "Metas, você sabe, geram relatório. Relatório gera pergunta. Pergunta gera reunião. E eu sou médico, não secretário de reunião."],
   ], [
     ["Metas e indicadores protegem o hospital também.", ["serio", "Se vierem metas realistas e apoio, eu aceito. Só não quero meta feita no escuro."], { rel: { heitor: 2 }, attrs: { persuasao: 1 } }],
-    ["Prorrogo como está, para não parar o hospital.", ["feliz", "O senhor é prático! O hospital não para e eu agradeço."], { rel: { heitor: 6 }, attrs: { caraDePau: 1 } }],
+    ["Prorrogo como está, para não parar o hospital.", ["feliz", "Isso é que é praticidade! O hospital não para e eu agradeço."], { rel: { heitor: 6 }, attrs: { caraDePau: 1 } }],
   ]),
   talk("n3-ana-metas", 22, "hospregional", "ana", "O que o contrato cumpriu", [
     ["serio", "Ana, da Controladoria. Conferi os relatórios trimestrais: dois de quatro chegaram no prazo, e nenhum trouxe o custo por leito."],
@@ -308,7 +308,7 @@ const conversas = [
     ["Isso não complica o hospital?", ["irônico", "Complica tanto quanto complica o piloto ter altímetro. É só o que faz o voo ser previsível."], { rel: { ana: 1 } }],
   ]),
   talk("n3-bento-gestao", 22, "cir", "bento", "Gestão por contrato", [
-    ["serio", "Articulador(a), contratar a gestão de um hospital não é entregar a chave e ir embora. O contrato é o seu painel de controle."],
+    ["serio", "Veja bem: contratar a gestão de um hospital não é entregar a chave e ir embora. O contrato é o seu painel de controle."],
     ["feliz", "Meta clara, indicador medido, relatório no prazo, acompanhamento e consequência. Sem isso, o contrato é apenas um carimbo."],
   ], [
     ["Que consequência faz sentido?", ["serio", "Parte do pagamento ligada ao resultado e prazo para corrigir. O objetivo não é punir; é manter o serviço bom."], { rel: { bento: 4 }, attrs: { conhecimento: 1 } }],
@@ -320,7 +320,7 @@ const conversas = [
     ["feliz", "O centro de diagnóstico tem de ficar aqui! Doamos o terreno, e eu já mandei fazer a maquete. É a cidade que mais precisa."],
     ["irônico", "Quem pensa diferente nunca esteve no baile da padroeira. Aqui é onde o povo se encontra."],
   ], [
-    ["Vou comparar todos os locais com dados de acesso.", ["serio", "Dados! O senhor vai me mandar para o fim da fila de novo. Mas tudo bem: a maquete aguenta."], { rel: { osvaldo: -3 }, attrs: { competencia: 1 } }],
+    ["Vou comparar todos os locais com dados de acesso.", ["serio", "Dados! Você vai me mandar para o fim da fila de novo. Mas tudo bem: a maquete aguenta."], { rel: { osvaldo: -3 }, attrs: { competencia: 1 } }],
     ["Pedra Alta é uma ótima candidata.", ["feliz", "Era isso! Vou mandar inaugurar já."], { rel: { osvaldo: 7 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("n3-sonia-estudo", 23, "consorcio", "sonia", "O estudo do centro de diagnóstico", [
@@ -331,7 +331,7 @@ const conversas = [
     ["E se escolhermos o que dá menos briga?", ["irônico", "Menos briga hoje, mais custo amanhã. Mas é uma escolha, sim."], { rel: { sonia: -1 } }],
   ]),
   talk("n3-celia-acesso", 23, "cir", "celia", "Quem chega longe", [
-    ["triste", "O senhor sabia que a minha vizinha pegou três ônibus para fazer uma tomografia? Voltou com o exame e a pressão alta."],
+    ["triste", "Você sabia que a minha vizinha pegou três ônibus para fazer uma tomografia? Voltou com o exame e a pressão alta."],
     ["serio", "Se o centro ficar longe de quem mais precisa, a gente reabre a fila em outro lugar."],
   ], [
     ["Vou considerar o tempo de deslocamento.", ["feliz", "É disso que estamos falando. O mapa explica melhor que eu."], { rel: { celia: 5 } }],

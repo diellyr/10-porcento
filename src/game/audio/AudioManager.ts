@@ -1,5 +1,6 @@
 "use client";
 import type { VoiceProfile } from "../content/types";
+import { enderecoDaFala, type Gravadas } from "./gravadas";
 import { speechText } from "./speech";
 
 export interface AudioSettings { mudo: boolean; voz: number; musica: number; efeitos: number }
@@ -8,6 +9,11 @@ export const AUDIO_DEFAULTS: AudioSettings = { mudo: false, voz: 0.9, musica: 0.
 export type VoiceSource = "arquivo" | "neural" | "navegador" | "nenhuma";
 export interface VoiceLine { id: string; texto: string; voz: VoiceProfile; personagem: string }
 export interface VoiceHandle { fonte: VoiceSource; provisoria: boolean; done: Promise<void>; stop: () => void }
+const SEM_VOZ: VoiceHandle = { fonte: "nenhuma", provisoria: false, done: Promise.resolve(), stop: () => undefined };
+/** Quantas falas ficam decodificadas na memória: a atual, para repetir, e as próximas. */
+const FALAS_PRONTAS = 6;
+/** As gravações têm o mesmo volume (-17 LUFS): as vogais ficam entre 0,15 e 0,25 de amplitude, o que dá uma boca de meia a quase toda aberta. */
+const ABERTURA_DA_BOCA = 1.9;
 
 type Sfx = "click" | "pick" | "confirm" | "error" | "stamp" | "paper" | "coin" | "alert" | "success" | "pen" | "whoosh" | "level";
 type Mood = "calmo" | "tenso" | "alegre" | "final";
@@ -23,15 +29,17 @@ const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 class AudioManager {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private musicG!: GainNode; private sfxG!: GainNode; private voiceG!: GainNode;
-  private analyser: AnalyserNode | null = null;
+  private analyser: AnalyserNode | null = null; private onda = new Uint8Array(0);
   private settings: AudioSettings = { ...AUDIO_DEFAULTS };
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private mood: Mood | null = null; private nextBeat = 0; private beatIdx = 0;
-  private current: { stop: () => void } | null = null;
+  private current: { stop: () => void; audio?: boolean } | null = null;
   private envelope = 0; private speaking = false;
-  private available: Set<string> | null = null;
+  /** muda a cada fala pedida ou interrompida: uma fala que ainda estava baixando percebe que perdeu a vez */
+  private vez = 0;
+  private gravadas: Promise<Gravadas> | null = null;
   private neuralEnabled: boolean | null = null;
-  private cache = new Map<string, string>();
+  private sons = new Map<string, Promise<AudioBuffer>>();
 
   /** Precisa ser chamado dentro de um gesto do usuário (toque/clique): respeita a política de autoplay dos navegadores. */
   unlock() {
@@ -42,10 +50,11 @@ class AudioManager {
       this.ctx = new AC();
       this.master = this.ctx.createGain(); this.musicG = this.ctx.createGain(); this.sfxG = this.ctx.createGain(); this.voiceG = this.ctx.createGain();
       this.musicG.connect(this.master); this.sfxG.connect(this.master); this.voiceG.connect(this.master); this.master.connect(this.ctx.destination);
-      this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 256; this.voiceG.connect(this.analyser);
+      // 1.024 amostras = 21 ms: cobre dois ciclos até da voz mais grave, e a boca não treme
+      this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 1024; this.onda = new Uint8Array(1024);
       this.apply();
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    if (this.ctx.state !== "running") this.ctx.resume().catch(() => undefined);   // no iPhone, uma ligação ou a troca de aplicativo deixam o som "interrupted"
   }
 
   set(s: AudioSettings) { this.settings = s; this.apply(); if (s.mudo) { this.stopVoice(); } }
@@ -119,11 +128,8 @@ class AudioManager {
   }
 
   /* ───── voz ───── */
-  private async manifest(): Promise<Set<string>> {
-    if (this.available) return this.available;
-    try { const r = await fetch("/audio/vozes/manifest.json", { cache: "force-cache" }); this.available = new Set(r.ok ? ((await r.json()) as { arquivos: string[] }).arquivos : []); }
-    catch { this.available = new Set(); }
-    return this.available;
+  private lista(): Promise<Gravadas> {
+    return (this.gravadas ??= import("./vozes.json").then((m) => m.default as unknown as Gravadas).catch(() => { this.gravadas = null; return {}; }));
   }
   private async neural(): Promise<boolean> {
     if (this.neuralEnabled !== null) return this.neuralEnabled;
@@ -131,71 +137,86 @@ class AudioManager {
     catch { this.neuralEnabled = false; }
     return this.neuralEnabled;
   }
-  /** Nível atual da voz (0–1), para a sincronização labial dos rostos 2D/3D. */
+  /** Baixa e decodifica uma fala. As últimas ficam prontas na memória. */
+  private som(chave: string, baixar: () => Promise<Response>): Promise<AudioBuffer> {
+    let p = this.sons.get(chave);
+    if (p) this.sons.delete(chave);
+    else {
+      p = baixar().then((r) => { if (!r.ok) throw new Error(`voz: ${r.status}`); return r.arrayBuffer(); }).then((b) => this.ctx!.decodeAudioData(b));
+      p.catch(() => { if (this.sons.get(chave) === p) this.sons.delete(chave); });
+    }
+    this.sons.set(chave, p);
+    for (const k of this.sons.keys()) { if (this.sons.size <= FALAS_PRONTAS) break; this.sons.delete(k); }
+    return p;
+  }
+  /** Adianta o download das próximas falas, para elas começarem sem espera. */
+  async preparar(falas: Array<Pick<VoiceLine, "id" | "texto">>): Promise<void> {
+    if (!this.ctx || this.settings.mudo || this.settings.voz <= 0) return;
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const g = await this.lista();
+    for (const f of falas) { const url = enderecoDaFala(g, f.id, f.texto); if (url) this.som(url, () => fetch(url)).catch(() => undefined); }
+  }
+  /** Nível atual da voz (0–1), para a sincronização labial dos rostos 2D/3D. Não depende do volume escolhido pelo jogador. */
   level(): number {
     if (!this.speaking) return 0;
-    if (this.analyser && this.current && (this.current as { audio?: boolean }).audio) {
-      const d = new Uint8Array(this.analyser.fftSize); this.analyser.getByteTimeDomainData(d);
+    if (this.analyser && this.current?.audio) {
+      const d = this.onda; this.analyser.getByteTimeDomainData(d);
       let sum = 0; for (const v of d) { const x = (v - 128) / 128; sum += x * x; }
-      return Math.min(1, Math.sqrt(sum / d.length) * 5);
+      return Math.min(1, Math.sqrt(sum / d.length) * ABERTURA_DA_BOCA);
     }
     this.envelope *= 0.9;
     return Math.min(1, this.envelope + 0.12 + Math.abs(Math.sin(performance.now() / 85)) * 0.18);
   }
   get falando() { return this.speaking; }
 
-  stopVoice() { this.current?.stop(); this.current = null; this.speaking = false; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); }
+  stopVoice() {
+    this.vez++; const c = this.current; this.current = null; this.speaking = false; c?.stop();
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  }
 
+  /** Toca a fala: gravação do jogo → voz neural do servidor (se houver) → voz do navegador. Só a última fala pedida toca. */
   async speak(line: VoiceLine): Promise<VoiceHandle> {
     this.stopVoice();
-    const none: VoiceHandle = { fonte: "nenhuma", provisoria: false, done: Promise.resolve(), stop: () => undefined };
-    if (this.settings.mudo || this.settings.voz <= 0 || typeof window === "undefined") return none;
-    const texto = speechText(line.texto);
-    const files = await this.manifest();
-    let url: string | null = files.has(`${line.id}.mp3`) ? `/audio/vozes/${line.id}.mp3` : null;
-    let fonte: VoiceSource = "arquivo";
-    if (!url) {
-      const key = `${line.personagem}|${texto}`;
-      if (this.cache.has(key)) { url = this.cache.get(key)!; fonte = "neural"; }
-      else if (await this.neural()) {
-        try {
-          const r = await fetch("/api/game/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personagem: line.personagem, texto, id: line.id }) });
-          if (r.ok && r.headers.get("content-type")?.includes("audio")) { url = URL.createObjectURL(await r.blob()); this.cache.set(key, url); fonte = "neural"; }
-        } catch { /* cai para a voz do navegador */ }
+    if (this.settings.mudo || this.settings.voz <= 0 || typeof window === "undefined") return SEM_VOZ;
+    const vez = this.vez, texto = speechText(line.texto);
+    if (this.ctx) {
+      const url = enderecoDaFala(await this.lista(), line.id, line.texto); if (vez !== this.vez) return SEM_VOZ;
+      if (url) {
+        const som = await this.som(url, () => fetch(url)).catch(() => null); if (vez !== this.vez) return SEM_VOZ;
+        if (som) return this.playSound(som, "arquivo");
+      }
+      const neural = await this.neural(); if (vez !== this.vez) return SEM_VOZ;
+      if (neural) {
+        const som = await this.som(`${line.personagem}|${texto}`, () => fetch("/api/game/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personagem: line.personagem, texto, id: line.id }) })).catch(() => null);
+        if (vez !== this.vez) return SEM_VOZ;
+        if (som) return this.playSound(som, "neural");
       }
     }
-    if (url && this.ctx) return this.playFile(url, fonte);
     return this.playBrowser(texto, line.voz);
   }
 
-  private playFile(url: string, fonte: VoiceSource): VoiceHandle {
-    const a = new Audio(url); a.crossOrigin = "anonymous";
-    const src = this.ctx!.createMediaElementSource(a); src.connect(this.voiceG);
-    this.speaking = true;
-    const done = new Promise<void>((res) => { const end = () => { this.speaking = false; res(); }; a.onended = end; a.onerror = end; });
-    void a.play().catch(() => { this.speaking = false; });
-    const h = { audio: true, stop: () => { a.pause(); this.speaking = false; } };
-    this.current = h;
+  private playSound(som: AudioBuffer, fonte: VoiceSource): VoiceHandle {
+    const src = this.ctx!.createBufferSource(); src.buffer = som; src.connect(this.voiceG); src.connect(this.analyser!);
+    const h = { audio: true, stop: () => { if (this.current === h) { this.current = null; this.speaking = false; } src.stop(); } };
+    const done = new Promise<void>((res) => { src.onended = () => { if (this.current === h) { this.current = null; this.speaking = false; } src.disconnect(); res(); }; });
+    this.current = h; this.speaking = true; src.start();
     return { fonte, provisoria: false, done, stop: h.stop };
   }
 
   private playBrowser(texto: string, voz: VoiceProfile): VoiceHandle {
-    const none: VoiceHandle = { fonte: "nenhuma", provisoria: false, done: Promise.resolve(), stop: () => undefined };
-    if (typeof speechSynthesis === "undefined") return none;
+    if (typeof speechSynthesis === "undefined") return SEM_VOZ;
     const u = new SpeechSynthesisUtterance(texto);
     u.lang = "pt-BR"; u.rate = voz.rate; u.pitch = voz.pitch; u.volume = Math.min(1, this.settings.voz);
     const vs = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("pt"));
     const fem = /(luciana|francisca|maria|vit[óo]ria|google portugu[êe]s|camila|thalita|female)/i, masc = /(daniel|felipe|ricardo|antonio|male|jo[ãa]o)/i;
     const pick = vs.find((v) => (voz.genero === "f" ? fem : masc).test(v.name)) ?? vs.find((v) => v.lang === "pt-BR") ?? vs[0];
     if (pick) u.voice = pick;
-    this.speaking = true;
+    const h = { stop: () => { if (this.current === h) { this.current = null; this.speaking = false; } speechSynthesis.cancel(); } };
     const done = new Promise<void>((res) => {
-      u.onend = () => { this.speaking = false; res(); }; u.onerror = () => { this.speaking = false; res(); };
+      u.onend = u.onerror = () => { if (this.current === h) { this.current = null; this.speaking = false; } res(); };
       u.onboundary = () => { this.envelope = 1; };
     });
-    speechSynthesis.speak(u);
-    const h = { stop: () => { speechSynthesis.cancel(); this.speaking = false; } };
-    this.current = h;
+    this.current = h; this.speaking = true; speechSynthesis.speak(u);
     return { fonte: "navegador", provisoria: true, done, stop: h.stop };
   }
 }

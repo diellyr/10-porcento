@@ -12,7 +12,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
   {
     id: "abertura", caso: 1, location: "recepcao", who: "celia", titulo: "A fila e a bombinha", auto: true, start: "a1",
     nodes: {
-      a1: n("celia", "serio", "Bom dia, administrador(a). Eu sou a Célia, do conselho de saúde do bairro. Estou aqui desde as cinco da manhã.", "a2"),
+      a1: n("celia", "serio", "Bom dia. Eu sou a Célia, do conselho de saúde do bairro. Estou aqui desde as cinco da manhã.", "a2"),
       a2: n("celia", "triste", "Esta é a Rosângela e o Davi, de seis anos. A bombinha de asma dele acabou ontem. A farmácia disse que “não tem previsão”.", "a3"),
       a3: n("celia", "serio", "Não vim brigar. Vim ver se alguém aqui sabe QUANTO tem e QUANTO falta. Você sabe?", undefined, {
         choices: [
@@ -23,7 +23,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
       }),
       a4a: n("celia", "feliz", "Pelo menos você não fingiu. Procure a Joana, na enfermagem, e o pessoal da farmácia. E olhe o que vence — aqui sempre vence alguma coisa."),
       a4b: n("celia", "irônico", "Já ouvi “pode confiar” de oito administradores. Todos foram embora; o estoque ficou. Vá ver com os próprios olhos."),
-      a4c: n("celia", "irritado", "Acabou de chegar... e a fila chegou antes de você, meu filho. Vá ver com os próprios olhos."),
+      a4c: n("celia", "irritado", "Acabou de chegar... e a fila chegou antes de você, viu? Vá ver com os próprios olhos."),
     },
   },
   {
@@ -44,7 +44,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
   {
     id: "toninho-estoque", caso: 1, location: "administracao", who: "toninho", titulo: "O atalho do Toninho", start: "t1",
     nodes: {
-      t1: n("toninho", "feliz", "Chefe! Já ouvi falar de você. Bem-vindo! Aqui tudo se resolve com um telefonema.", "t2"),
+      t1: n("toninho", "feliz", "Chefe! Já ouvi falar de você. Fique à vontade! Aqui tudo se resolve com um telefonema.", "t2"),
       t2: n("toninho", "feliz", "Estoque? Sempre foi assim, relaxa. Falta um, sobra outro, é a vida. Eu conheço uma empresa que entrega em 48 horas: a Aurora. Sem burocracia!", undefined, {
         choices: [
           ch("cotacao", "Sem burocracia como? Tem cotação?", "t3a", { rel: { toninho: -3 }, attrs: { competencia: 1 } }),
@@ -114,7 +114,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
   {
     id: "guardiao-corte", caso: 4, location: "cofre", who: "guardiao", titulo: "O Guardião e o corte linear", start: "g1", negociacao: "neg-corte",
     nodes: {
-      g1: n("guardiao", "irônico", "Ah, o novo administrador. Veio buscar dinheiro, imagino. Todo mundo vem. Ninguém vem devolver.", "g2"),
+      g1: n("guardiao", "irônico", "Ah, a nova administração. Veio buscar dinheiro, imagino. Todo mundo vem. Ninguém vem devolver.", "g2"),
       g2: n("guardiao", "irônico", "A Secretaria mandou um corte linear de dez por cento. Eu chamo de “régua de alfaiate cego”: corta tudo parelho, inclusive o braço.", "g3"),
       g3: n("guardiao", "serio", "Mas ordens são ordens. A não ser que alguém me convença de uma alternativa. Com números, de preferência.", undefined, {
         choices: [
@@ -140,7 +140,7 @@ export const CONVERSATIONS_N1: ConversationDef[] = [
           ch("parcial", "E se inaugurarmos só a parte pronta?", "c3c", { attrs: { persuasao: 2 } }),
         ],
       }),
-      c3a: n("cornelio", "irônico", "Cronograma... Esse povo da gestão e suas planilhas. O cronograma, meu caro, é a vontade do povo.", "c4"),
+      c3a: n("cornelio", "irônico", "Cronograma... Esse povo da gestão e suas planilhas. O cronograma, minha gente, é a vontade do povo.", "c4"),
       c3b: n("cornelio", "feliz", "Assim se fala! Eu sabia que você ia longe.", "c4"),
       c3c: n("cornelio", "neutro", "Parte? Hum. Metade não rende foto boa... mas rende voto honesto. Vou pensar.", "c4"),
       c4: n("cornelio", "feliz", "Me liga na sexta. E leve um sorriso!"),

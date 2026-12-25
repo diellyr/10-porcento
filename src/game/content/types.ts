@@ -17,7 +17,7 @@ export type Txt = string | ((c: Ctx) => string);
 export interface VoiceProfile {
   /** direção de atuação (NÃO é um ID de fornecedor) */
   direcao: string;
-  /** ajustes da voz provisória do navegador */
+  /** ajustes da voz do navegador, usada quando a gravação não carrega */
   rate: number;
   pitch: number;
   /** nome da variável de ambiente com o ID da voz no fornecedor (ex.: TTS_VOICE_GUARDIAO) */

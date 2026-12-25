@@ -238,7 +238,7 @@ const ACHADOS: FindingDef[] = [
 const CONVERSAS: ConversationDef[] = [
   /* ───── Caso 37 ───── */
   talk("n6-augusto-abertura", 37, "gabinete-ministro", "augusto", "O Presidente em pessoa", [
-    ["feliz", "Ministro(a)! Augusto Prado. Resolvi vir pessoalmente: ministro novo merece presidente em pé, de gravata torta e tudo."],
+    ["feliz", "Boas-vindas ao ministério! Augusto Prado. Resolvi vir pessoalmente: quem chega merece presidente em pé, de gravata torta e tudo."],
     ["serio", "O país tem uma fila de 95 dias para especialista, estoque estratégico para 25 e um orçamento apertado. Em seis semanas, a Fazenda quer meta, o Congresso quer emenda e vírus não pede licença."],
     ["irônico", "Você vai ouvir a palavra “prioridade” umas quarenta vezes por dia. Quase todas querem dizer “a minha”."],
   ], [
@@ -246,7 +246,7 @@ const CONVERSAS: ConversationDef[] = [
     ["O que o senhor espera do Ministério?", ["serio", "Que a saúde não vire moeda de troca nem a primeira vítima da planilha. O resto a gente negocia."], { rel: { augusto: 2 } }],
   ], { auto: true }),
   talk("n6-bento-regra", 37, "gabinete-ministro", "bento", "Regra fiscal sem cortar o essencial", [
-    ["serio", "Ministro(a), a regra fiscal é como o cinto: aperta, mas não deve cortar a circulação. Há metas, limites e pisos, e todos valem ao mesmo tempo."],
+    ["serio", "A regra fiscal é como o cinto: aperta, mas não deve cortar a circulação. Há metas, limites e pisos, e todos valem ao mesmo tempo."],
     ["irônico", "Quem diz que a única forma de cumprir a meta é cortar a Saúde provavelmente leu só uma das regras."],
   ], [
     ["O piso da saúde também é regra?", ["serio", "É constitucional. Ficar abaixo dele não é economia, é descumprimento, e quem paga é o paciente."], { attrs: { competencia: 1 }, rel: { bento: 4 } }],
@@ -262,7 +262,7 @@ const CONVERSAS: ConversationDef[] = [
 
   /* ───── Caso 38 ───── */
   talk("n6-valdemar-linear", 38, "gabinete-ministro", "valdemar", "O corte justo", [
-    ["feliz", "Ministro(a)! Valdemar. Já preparei o bloqueio: 15% em tudo, de todo mundo. É democrático."],
+    ["feliz", "Excelência! Valdemar. Já preparei o bloqueio: 15% em tudo, de todo mundo. É democrático."],
     ["irônico", "Ninguém reclama de um corte igual. Reclamam de um corte que escolhe."],
   ], [
     ["E a vacina também leva 15%?", ["serio", "Bom... “tudo” é “tudo”. Mas, se quiser, posso arrumar uns remanejamentos discretos."], { attrs: { competencia: 1 }, rel: { valdemar: -4 } }],
@@ -285,7 +285,7 @@ const CONVERSAS: ConversationDef[] = [
 
   /* ───── Caso 39 ───── */
   talk("n6-goncalo-porteira", 39, "casa-governo", "goncalo", "O pacote do líder", [
-    ["feliz", "Ministro(a)! Gonçalo Bastos, líder do governo. Tenho 38 emendas para liberar. É só assinar: o município sabe o que faz."],
+    ["feliz", "Excelência! Gonçalo Bastos, líder do governo. Tenho 38 emendas para liberar. É só assinar: o município sabe o que faz."],
     ["irônico", "Para que critério técnico, se a base já decidiu? Critério é coisa de quem não vota."],
   ], [
     ["Libero as que têm projeto e discutimos critérios para as outras.", ["serio", "Critérios... Tudo bem, mas me mostre que a lista não vai sumir."], { attrs: { competencia: 1 }, rel: { goncalo: -3 } }],
@@ -299,10 +299,10 @@ const CONVERSAS: ConversationDef[] = [
     ["Isso não atrapalha os parlamentares?", ["irônico", "Atrapalha quem não quer ser rastreado. Os outros agradecem."], { rel: { pedro: 2 } }],
   ]),
   talk("n6-cornelio-emendas", 39, "plenario", "cornelio", "A visão do Congresso", [
-    ["feliz", "Ministro(a)! Cornélio. Emenda é direito do parlamentar e dever do Executivo. Mas confesso: ver pacote sem projeto me deixa nervoso."],
+    ["feliz", "Excelência! Cornélio. Emenda é direito do parlamentar e dever do Executivo. Mas confesso: ver pacote sem projeto me deixa nervoso."],
     ["serio", "Na minha base, o que funcionou foi emenda com plano. A outra virou foto de inauguração."],
   ], [
-    ["Concordo: critérios técnicos e destino público.", ["feliz", "Então o senhor tem meu apoio. Explique isso ao Gonçalo com jeito."], { rel: { cornelio: 4 }, attrs: { persuasao: 1 } }],
+    ["Concordo: critérios técnicos e destino público.", ["feliz", "Então você tem meu apoio. Explique isso ao Gonçalo com jeito."], { rel: { cornelio: 4 }, attrs: { persuasao: 1 } }],
     ["Emenda é prioridade do parlamentar, ponto.", ["irônico", "É, mas prioridade sem rastro é outra coisa."], { rel: { cornelio: -1 } }],
   ]),
 
@@ -322,7 +322,7 @@ const CONVERSAS: ConversationDef[] = [
     ["Anuncio as duas, a senhora acha o dinheiro.", ["irritado", "Eu acho, mas nas suas outras despesas."], { rel: { helena: -5 } }],
   ]),
   talk("n6-augusto-prioridades", 40, "casa-governo", "augusto", "Duas prioridades, um orçamento", [
-    ["serio", "Ministro(a), a oncologia dá manchete, a atenção primária dá resultado. Eu preciso das duas e só tenho um orçamento."],
+    ["serio", "Escute: a oncologia dá manchete, a atenção primária dá resultado. Eu preciso das duas e só tenho um orçamento."],
     ["irônico", "O pessoal do marketing quer zerar a fila de uma vez. O pessoal de planejamento quer esperar três anos. Alguém precisa ser adulto na sala."],
   ], [
     ["Trato os atrasados já e começo a primária em fases.", ["feliz", "Isso eu consigo defender na imprensa e no Tribunal. Pode tocar."], { rel: { augusto: 6 }, attrs: { competencia: 1 } }],
@@ -354,11 +354,11 @@ const CONVERSAS: ConversationDef[] = [
 
   /* ───── Caso 42 ───── */
   talk("n6-goncalo-votos", 42, "casa-governo", "goncalo", "O preço dos votos", [
-    ["feliz", "Ministro(a), faltam 16 votos e eu tenho o caminho: a direção do Hospital Federal, as emendas sem burocracia e a revisão daqueles critérios chatos."],
+    ["feliz", "Olha, faltam 16 votos e eu tenho o caminho: a direção do Hospital Federal, as emendas sem burocracia e a revisão daqueles critérios chatos."],
     ["irônico", "É assim que coalizão funciona. Quem acha que é diferente nunca contou votos."],
   ], [
     ["Coalizão se faz com regra clara, não com troca de cargo.", ["serio", "Bonito de dizer. Vamos ver se aprova o orçamento com discurso."], { attrs: { competencia: 1, persuasao: 1 }, rel: { goncalo: -4 } }],
-    ["Fechado, mas fica entre nós.", ["feliz", "Sempre soube que o senhor era do ramo."], { rel: { goncalo: 8 }, attrs: { caraDePau: 2 } }],
+    ["Fechado, mas fica entre nós.", ["feliz", "Sempre soube que você era do ramo."], { rel: { goncalo: 8 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("n6-ramiro-orcamento", 42, "plenario", "ramiro", "O relatório do orçamento", [
     ["serio", "Senador Ramiro, relator. Posso apoiar o orçamento da Saúde, desde que saiba o que cada real entrega."],

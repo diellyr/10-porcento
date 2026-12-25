@@ -13,8 +13,8 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 ## Voz e áudio
 | Item | Estado | O que falta |
 |---|---|---|
-| Voz natural (pt-BR) | **Pendente**. O jogo tenta, nesta ordem: arquivo gravado (`public/audio/vozes/<conversa>.<nó>.mp3` listado em `manifest.json`) → voz neural sob demanda (`/api/game/tts`, ElevenLabs, com cache em Storage e limite diário) → voz do navegador (**provisória**, sinalizada na interface) → apenas legenda. | Definir o fornecedor/gravar: `ELEVENLABS_API_KEY` e um ID de voz por personagem em `TTS_VOICE_JOANA`, `TTS_VOICE_CELIA`, `TTS_VOICE_GUARDIAO`, `TTS_VOICE_TONINHO`, `TTS_VOICE_JUNINHO`, `TTS_VOICE_ROBERTO`, `TTS_VOICE_ANA`, `TTS_VOICE_BENTO`, `TTS_VOICE_CORNELIO`. **Nenhum ID de voz foi inventado.** |
-| Perfis de voz | Definidos como direção de atuação em `src/game/content/characters.ts`. | Teste de audição e ajuste com a voz final. |
+| Voz natural (pt-BR) | **Concluído na 0.15.0** — 30 vozes próprias e todas as falas gravadas (Chatterbox pt-BR, licença MIT), em `public/audio/vozes/`. São vozes criadas por computador; nenhuma imita uma pessoa real. Se uma gravação não carregar, o jogo usa a voz do navegador e avisa na conversa. Processo e medidas: `tools/vozes/LEIA.md`. | Vozes de atores profissionais (opcional). |
+| Perfis de voz | Direção de atuação em `src/game/content/characters.ts`; descrição usada para criar cada timbre em `tools/vozes/elenco.py`. | — |
 | Normalização de fala | Concluído (`src/game/audio/speech.ts`, testado): valores em R$, percentuais, horas, siglas. | Revisão com locutor. |
 | Efeitos e trilha | Concluído, **sintetizados** em tempo real (nenhum arquivo de terceiros). | Trilha composta e mixada por profissional (opcional). |
 

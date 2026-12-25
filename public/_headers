@@ -8,7 +8,7 @@
   Cache-Control: public, max-age=3600
 /icons/*
   Cache-Control: public, max-age=604800
-# Modelos, retratos e cenários do jogo: o endereço leva a versão do arquivo (?v=…). Por um dia o navegador nem pergunta se mudou.
+# Modelos, retratos, cenários e vozes do jogo: o endereço leva a versão do arquivo (?v=…). Por um dia o navegador nem pergunta se mudou.
 /jogo/3d/salas/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /jogo/3d/elenco/*
@@ -18,4 +18,6 @@
 /jogo/cenas/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /jogo/retratos/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/audio/vozes/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

@@ -22,7 +22,7 @@ export const DEFAULT_VOICE_IDS: Record<string, string> = {
 export const ELEVENLABS_DEFINITION: SourceDefinition = {
   slug: "elevenlabs-voz",
   name: "ElevenLabs — vozes do jogo",
-  description: "Voz natural em português para os personagens (texto → fala). Sem chave, o jogo usa legendas e a voz provisória do navegador.",
+  description: "Voz em português para falas sem gravação (texto → fala). Opcional: o jogo já vem com todas as falas gravadas.",
   provider: "ElevenLabs",
   category: "jogo",
   sourceType: "REST_API",

@@ -18,7 +18,7 @@ export function talk(id: string, caso: number, location: LocationId, who: CharId
 export const CONVERSATIONS_N2: ConversationDef[] = [
   /* ───── Caso 11 ───── */
   talk("marlene-abertura", 11, "secretaria", "marlene", "Seu primeiro dia no gabinete", [
-    ["feliz", "Bom dia, Secretário(a)! Marlene, Relações Institucionais. A Prefeita confia em você — e metade da Câmara quer um bom dia seu."],
+    ["feliz", "Bom dia, Excelência! Marlene, Relações Institucionais. A Prefeita confia em você — e metade da Câmara quer um bom dia seu."],
     ["serio", "O município tem uma UPA que resolve o que não devia, UBS desiguais e um mapa de cobertura que ninguém lê. Seu primeiro desafio: onde abrir a próxima UBS."],
     ["irônico", "Todo mundo vai querer um bairro. Os dados querem outro. Você escuta quem?"],
   ], [
@@ -40,7 +40,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
     ["Vocês têm dados disso?", ["serio", "Tenho o painel de cadastro e as faltas. Está na mesa da frente — olha lá."], { rel: { edu: 2 } }],
   ]),
   talk("nelson-pedido", 11, "camara", "nelson", "O pedido do Vereador", [
-    ["feliz", "Secretário(a)! Nelson Tavares, vereador do Jardim das Flores. Preciso de uma UBS no meu bairro. A comunidade merece."],
+    ["feliz", "Minha autoridade! Nelson Tavares, vereador do Jardim das Flores. Preciso de uma UBS no meu bairro. A comunidade merece."],
     ["irônico", "Eu votei o orçamento da Saúde. Gostaria que se lembrassem disso na hora de escolher."],
   ], [
     ["Vou olhar os dados de todos os bairros.", ["serio", "Dados são importantes. Só não se esqueça de quem vota o seu orçamento."], { rel: { nelson: -2 }, attrs: { competencia: 1 } }],
@@ -49,7 +49,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
 
   /* ───── Caso 12 ───── */
   talk("cornelio-emenda", 12, "camara", "cornelio", "A emenda do tomógrafo", [
-    ["feliz", "Secretário(a)! Consegui um tomógrafo para a cidade. Zero custo para vocês. Vai haver uma cerimônia, claro."],
+    ["feliz", "Excelência! Consegui um tomógrafo para a cidade. Zero custo para vocês. Vai haver uma cerimônia, claro."],
     ["irônico", "Por favor, não me venha com “planilha”. É um presente."],
   ], [
     ["Agradeço. Preciso do plano de operação antes.", ["serio", "Plano... Tudo bem, mas não demore. A emenda tem prazo e o município ao lado também quer."], { attrs: { competencia: 1 }, rel: { cornelio: -2 } }],
@@ -65,14 +65,14 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
 
   /* ───── Caso 13 ───── */
   talk("valdemar-fracionar", 13, "secretaria", "valdemar", "Cinco notas, um problema só", [
-    ["feliz", "Secretário(a)! Valdemar, do jurídico-administrativo. Já deixei cinco dispensas prontas — é só assinar. Rápido e sem licitação."],
+    ["feliz", "Excelência! Valdemar, do jurídico-administrativo. Já deixei cinco dispensas prontas — é só assinar. Rápido e sem licitação."],
     ["irônico", "Cada uma abaixo do limite, tudo certinho. Ninguém nota."],
   ], [
     ["Cinco para a mesma necessidade? Isso é fracionar.", ["serio", "Fracionar é palavra feia. Eu chamo de “parcelar”."], { attrs: { competencia: 1 }, rel: { valdemar: -4 } }],
     ["Se está tudo certinho, vamos adiante.", ["feliz", "Esse é o espírito! Eu cuido do resto."], { rel: { valdemar: 6 }, attrs: { caraDePau: 2 } }],
   ]),
   talk("roberto-ata", 13, "secretaria", "roberto", "A ata que ninguém lembrou", [
-    ["serio", "Secretário(a), Roberto dos Contratos. Há uma ata de registro de preços vigente que cobre quase tudo que a rede precisa."],
+    ["serio", "Com licença. Roberto dos Contratos. Há uma ata de registro de preços vigente que cobre quase tudo que a rede precisa."],
     ["feliz", "Preço menor que o das dispensas e sem nova licitação. Só precisa conferir as quantidades."],
   ], [
     ["Cobre o consumo anual?", ["serio", "Cobre. Está no e-mail da Central de Compras. Eu conferi duas vezes."], { rel: { roberto: 4 } }],
@@ -95,27 +95,27 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
     ["Não vai gerar reclamação?", ["irônico", "Vai. Mas reclamação com critério é melhor que reclamação sem critério."], { rel: { rita: 2 } }],
   ]),
   talk("nelson-fila", 14, "camara", "nelson", "A lista do vereador", [
-    ["feliz", "Secretário(a), tenho uma lista de eleitores com problemas no coração. Dá para encaixar? São pessoas de bem."],
+    ["feliz", "Olha, tenho uma lista de eleitores com problemas no coração. Dá para encaixar? São pessoas de bem."],
     ["irônico", "Não estou pedindo privilégio. Só que olhem primeiro quem eu estou indicando."],
   ], [
     ["Vou passar para a Regulação avaliar pelo risco.", ["serio", "Pelo risco? Tudo bem... mas lembre quem apresentou."], { attrs: { competencia: 1 }, rel: { nelson: -4 } }],
-    ["Eu encaixo. Pode deixar.", ["feliz", "Eu sabia! O senhor é diferente dos outros."], { rel: { nelson: 8 }, attrs: { caraDePau: 2 } }],
+    ["Eu encaixo. Pode deixar.", ["feliz", "Eu sabia! Você não é igual aos outros."], { rel: { nelson: 8 }, attrs: { caraDePau: 2 } }],
   ]),
 
   /* ───── Caso 15 ───── */
   talk("lucia-pessoal", 15, "prefeitura", "lucia", "O limite da folha", [
-    ["serio", "Secretário(a), a Saúde é quem mais gasta com pessoal. Estamos perto do limite prudencial da Lei de Responsabilidade Fiscal."],
+    ["serio", "Sente, por favor. A Saúde é quem mais gasta com pessoal. Estamos perto do limite prudencial da Lei de Responsabilidade Fiscal."],
     ["preocupado", "Se estourar, não posso nomear ninguém, nem repor. Preciso de uma solução que não esconda a conta."],
   ], [
     ["Vou repor o que a lei permite e reorganizar escalas.", ["feliz", "Era o que eu esperava ouvir. Traga a planilha."], { rel: { lucia: 6 }, attrs: { confianca: 1 } }],
     ["E se contratarmos por cooperativa?", ["irônico", "Cooperativa com horário fixo e chefia nossa é vínculo. Não passa pelo olhar do Tribunal."], { rel: { lucia: -2 } }],
   ]),
   talk("valdemar-cooperativa", 15, "secretaria", "valdemar", "A cooperativa de plantonistas", [
-    ["feliz", "Doutor(a), resolvi sua falta de gente. A Coopersaúde manda 40 pessoas em duas semanas. Sem concurso, sem folha."],
+    ["feliz", "Excelência, resolvi sua falta de gente. A Coopersaúde manda 40 pessoas em duas semanas. Sem concurso, sem folha."],
     ["irônico", "A despesa vai para outra rubrica. Ninguém precisa saber."],
   ], [
     ["Isso não tira a despesa do limite.", ["serio", "Do limite, não. Do olhar de quem não for ler com atenção."], { attrs: { competencia: 1 }, rel: { valdemar: -4 } }],
-    ["Se resolve rápido, fechamos.", ["feliz", "Sabia que você era prático."], { rel: { valdemar: 6 }, attrs: { caraDePau: 2 } }],
+    ["Se resolve rápido, fechamos.", ["feliz", "Sabia que você tinha senso prático."], { rel: { valdemar: 6 }, attrs: { caraDePau: 2 } }],
   ]),
 
   /* ───── Caso 16 ───── */
@@ -150,7 +150,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
   ]),
   talk("lucia-surto", 17, "prefeitura", "lucia", "A decisão do decreto", [
     ["serio", "Posso decretar emergência. Mas, se eu assinar sem pesquisa de preço, o Tribunal assina o que sobrar."],
-    ["preocupado", "Preciso de agilidade e de recibo. O que o senhor propõe?"],
+    ["preocupado", "Preciso de agilidade e de recibo. O que você propõe?"],
   ], [
     ["Cotação rápida e publicação em 24h.", ["feliz", "Combinado. Eu assino o decreto hoje."], { rel: { lucia: 6 } }],
     ["Contrato direto, sem divulgação.", ["irritado", "Sem divulgação eu não assino."], { rel: { lucia: -6 } }],
@@ -158,7 +158,7 @@ export const CONVERSATIONS_N2: ConversationDef[] = [
 
   /* ───── Caso 18 ───── */
   talk("celia-audiencia", 18, "camara", "celia", "A plateia", [
-    ["serio", "Secretário(a), a população vai estar aqui. Eu vou estar na primeira fila, com o caderno."],
+    ["serio", "Vim avisar: a população vai estar aqui. Eu vou estar na primeira fila, com o caderno."],
     ["triste", "Já ouvi muitos relatórios bonitos. Gostaria de ouvir um verdadeiro."],
   ], [
     ["Vou contar o que deu certo e o que não deu.", ["feliz", "Então vamos nos entender."], { rel: { celia: 6 }, attrs: { confianca: 1 } }],
