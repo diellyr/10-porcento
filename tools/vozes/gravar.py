@@ -15,6 +15,6 @@ while i<len(F):
     k=N
     while k>1 and k*(260+5*len(F[min(len(F),i+k)-1]["lido"]))>7500: k-=1   # memória do lote: perto de 2 GB no máximo
     L=F[i:i+k]; i+=k; t=time.time(); r=M.sons([(V[x["quem"]],x["lido"],EMO[x["emocao"]][0],x["semente"],EMO[x["emocao"]][1]) for x in L])
-    for x,(k,ok,pq) in zip(L,r): json.dump(dict(id=x["id"],quem=x["quem"],semente=x["semente"],lido=x["lido"],terminou=ok,fim=pq,sons=k),open(fora(x)+".tmp","w"),ensure_ascii=False); os.replace(fora(x)+".tmp",fora(x))
+    for x,(k,ok,pq) in zip(L,r): json.dump(dict(id=x["id"],quem=x["quem"],semente=x["semente"],lido=x["lido"],texto=x.get("texto"),terminou=ok,fim=pq,sons=k),open(fora(x)+".tmp","w"),ensure_ascii=False); os.replace(fora(x)+".tmp",fora(x))
     n+=len(L); C.malloc_trim(0); print(f"{n}/{len(F)} lote em {time.time()-t:.0f}s, {sum(len(k) for k,_,_ in r)/(time.time()-t):.0f} sons/s, total {time.time()-t0:.0f}s",[pq for _,ok,pq in r if not ok],flush=True)
 open(P+"sons/FIM","w").close(); print("FIM gravar",flush=True)

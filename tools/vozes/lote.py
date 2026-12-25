@@ -5,6 +5,7 @@ from chatterbox.mtl_tts import punc_norm,T3Cond
 from chatterbox.models.s3tokenizer import SPEECH_VOCAB_SIZE
 CABECAS={12:15,13:11,9:2}   # cabeças de atenção que seguem o texto (as mesmas do AlignmentStreamAnalyzer)
 SOBRA=45                    # quadros (25 por segundo) que a voz ainda pode soar depois de chegar ao fim do texto
+CAUDA=11                    # quadros nos últimos sinais do texto antes de encerrar; o original usa 5 (0,2 s) e corta a última sílaba das vozes lentas
 
 class Falante:
     """Voz de referência já analisada."""
@@ -54,7 +55,7 @@ class Motor:
                 o=saida[i]; dup=len(o)>=2 and o[-1]==o[-2]; trava=len(o)>=4 and len(set(o[-4:]))==1
                 if fim[i] is not None:
                     R=A[i][fim[i]:]
-                    if len(R) and R[:,-3:].sum(0).max()>=5: forca[r]="cauda"
+                    if len(R) and R[:,-3:].sum(0).max()>=CAUDA: forca[r]="cauda"
                     elif len(R) and R[:,:-5].max(1).values.sum()>5: forca[r]="repetiu"
                     elif dup: forca[r]="fim"
                     elif A[i].shape[0]-fim[i]>SOBRA: forca[r]="sobra"

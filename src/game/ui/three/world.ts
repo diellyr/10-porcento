@@ -8,7 +8,7 @@ import { TELA_ESPERA, desenharEspera } from "../telaEspera";
 import { SALAS3D } from "./fichas";
 import { LUGAR_DO_GESTOR, figurantesDoNivel } from "./figurantes";
 import { personagemRealista } from "./realismo";
-import { DESCE, comumNovo, externo, guardarSo, montarSala, type Comum, type SalaPronta } from "./salas3d";
+import { DESCE, comumNovo, externo, guardarSo, montarSala, progressoDaSala, type Comum, type SalaPronta } from "./salas3d";
 import type { Quality } from "./support";
 import { ANCHORS, ROOM_D, ROOM_W, ROOMS, WALL_H, WALL_T, roomsDoNivel, type RoomDef } from "./world-data";
 
@@ -38,6 +38,7 @@ export interface World {
   /** muda quando uma sala termina de carregar */ versao: () => number;
   /** a sala já chegou? (antes disso ela é só piso e paredes lisas) */ pronta: (id: LocationId) => boolean;
   /** o que ainda falta chegar: salas e lado de fora */ faltam: () => number;
+  /** quanto já chegou, de 0 a 1: de uma sala ou, sem dizer qual, do mapa todo */ progresso: (id?: LocationId) => number;
   /** quantas pessoas e versões de sala ainda estão a caminho */ chegando: () => number;
   /** avança animações de assets (sempre, mesmo com movimento reduzido: aí elas só saltam para o estado final) */
   tick: (dt: number) => void;
@@ -191,7 +192,7 @@ export function buildWorld(q: Quality, nivel = 1): World {
   };
 
   return {
-    root, comum, vivos: () => [dynG, genteG, ...[...prontas.values()].flatMap((s) => [...s.extras.values()])], versao: () => versao, pronta: (id) => prontas.has(id), faltam: () => SALAS.length + 1 - prontas.size, chegando: () => trocas + [...gente.values()].filter((g) => !g.v.pronto()).length, setDynamic, updateWalls, animate,
+    root, comum, vivos: () => [dynG, genteG, ...[...prontas.values()].flatMap((s) => [...s.extras.values()])], versao: () => versao, pronta: (id) => prontas.has(id), faltam: () => SALAS.length + 1 - prontas.size, progresso: (id) => (id ? progressoDaSala(arquivo(id), q) : prontas.size / (SALAS.length + 1)), chegando: () => trocas + [...gente.values()].filter((g) => !g.v.pronto()).length, setDynamic, updateWalls, animate,
     center: (id) => new THREE.Vector3(ROOMS[id].cx, 0, ROOMS[id].cz), anchor: (room, hs) => { const a = ANCHORS[hs] ?? [0, 1, 0]; return local(room, a[0], a[1], a[2]); },
     altura: (hs) => alturas.get(hs) ?? 1.98, cabecas: (sala, usar) => { for (const g of gente.values()) if (g.sala === sala) { const { position: o, rotation: { y: giro } } = g.v.grupo, d = g.deitado ? 0.85 : 0; usar(o.x - Math.sin(giro) * d, g.topo, o.z - Math.cos(giro) * d); } },   // deitado: a cabeça fica no travesseiro
     economizar: () => { economia = true; detalhar(); },

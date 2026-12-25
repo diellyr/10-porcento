@@ -225,11 +225,16 @@ test("cancelar a confirmação não registra decisão", async ({ page }) => {
 test("mapa 3D da UPA: visão geral com as 6 salas, entrar numa sala e marcadores interativos", async ({ page }) => {
   test.setTimeout(180_000);
   // "media" = mesmo visual R2 (personagens e móveis realistas) sem o pós-processamento, pesado demais no renderizador por software do CI
+  let soltar!: () => void; const liberada = new Promise<void>((ok) => { soltar = ok; });
+  await page.route("**/jogo/3d/salas/cofre.glbz*", async (r) => { await liberada; await r.continue(); });
   await page.goto("/mundo3d?modo=mapa&q=media&reduzir=1");
   await page.locator("[data-pronto]").waitFor({ timeout: 90_000 });
   const salas = page.getByRole("button", { name: /^Ir para / });
   await expect(salas).toHaveCount(6);
   await expect(salas.first()).toBeVisible({ timeout: 30_000 });
+  // enquanto falta uma sala, a barra diz quanto já chegou; quando chega tudo, ela some
+  const barra = page.getByRole("progressbar", { name: "Carregando o mapa" });
+  await expect(barra).toHaveAttribute("aria-valuenow", "83", { timeout: 60_000 }); await expect(barra).toHaveText("Carregando o mapa…83%"); soltar(); await expect(barra).toBeHidden({ timeout: 60_000 });
   // girar e aproximar não quebram a cena
   await page.getByRole("button", { name: "Girar para a direita" }).click();
   await page.getByRole("button", { name: "Aproximar" }).click();

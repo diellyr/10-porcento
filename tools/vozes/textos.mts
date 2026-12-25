@@ -12,10 +12,10 @@ const GRAFIA: Array<[RegExp, string]> = [
   [/\s*[—–]\s*/g, ", "], [/[‘’](?=[\p{L}])|(?<=[\p{L}!?.])[‘’]/gu, '"'], [/(?<=^|[\s(])'|'(?=$|[\s,.;:!?)])/g, '"'], [/…/g, "..."],
 ];
 /** Falas em que a grafia geral não basta. */
-const POR_FALA: Record<string, string> = {};
+const POR_FALA: Record<string, [string, string]> = { "n4-leandro-obra.i0": ["Medi ", "Medí "] };   // sem o acento, saía "mede"
 
 export const paraVoz = (texto: string) => { let t = speechText(texto); for (const [de, para] of GRAFIA) t = t.replace(de, para); return t.replace(/ ,/g, ",").replace(/,\s*,/g, ","); };
 
-const falas = falasDoJogo().map((f) => ({ ...f, lido: POR_FALA[f.id] ?? paraVoz(f.texto) }));
+const falas = falasDoJogo().map((f) => ({ ...f, lido: paraVoz(f.texto).replace(...(POR_FALA[f.id] ?? ["", ""])) }));
 const saida = process.argv[2];
 if (saida) { writeFileSync(saida, JSON.stringify(falas, null, 1)); console.log(`${falas.length} falas, ${falas.reduce((s, f) => s + f.lido.length, 0)} letras`); }

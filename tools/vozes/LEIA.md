@@ -39,20 +39,43 @@ falas sem gravação nessa pasta, e basta deixar em `refazer.json` as que o test
 | `textos.mts` | falas do jogo com o texto que a voz lê: números por extenso, siglas soletradas |
 | `lote.py`, `chatter_br.py` | o Chatterbox gravando várias falas ao mesmo tempo no processador |
 | `gravar.py` → `ondas.py` → `conferir.py` | escolhe os sons; gera a onda; confere palavras, sotaque, timbre, tom, ritmo e pausas |
-| `leva.sh` | roda os três, com quatro núcleos e cerca de 10 GB de memória |
+| `chiado.py` | segunda opinião do sotaque: mede no som o "tchi" e o "dji" do Brasil |
+| `leva.sh` | roda os quatro, com quatro núcleos e até 12 GB de memória |
+| `andamento.py` | barra de progresso da leva |
 | `publicar.py`, `preparar.py` | escolhe a melhor gravação, corta, iguala o volume (-17 LUFS) e gera o MP3 mono de 64 kbps |
 | `ouvir.py` | transcrição e fonemas, para testar a grafia de uma palavra |
 
-NUMEROS
+## Como ficou (versão 0.15.0)
+
+| | |
+|---|---|
+| Falas no jogo | 527, de 30 personagens: 68 minutos, 33 MB; em média 7,8 s e 61 KB por fala |
+| Gravações feitas para chegar nelas | 776 (527 na primeira rodada, 249 refeitas) |
+| Palavras | 444 transcritas iguais à legenda; em 72 a diferença é só de acento ou a legenda explica o som tão bem quanto; 11 aceitas lendo o que foi transcrito (trocas de som quase igual, como “reuniu os” por “reuni os”) |
+| Começo e fim | reouvidos no arquivo final das 527, sem palavra comida |
+| Sotaque | 469 aprovadas pelo classificador, 54 pelo chiado do “ti/di”; 4 ficaram sem prova, porque a frase não tem “ti/di” (`n3-guardiao-rateio.r0`, `n4-bento-metas.i1`, `n6-ramiro-orcamento.r1`, `n7-augusto-despedida.i0`) |
+| Semelhança com o timbre do personagem | mediana 0,93; a menor, 0,83 |
+| Volume | entre -19,3 e -17,4 LUFS, pico até -0,6 dBFS |
+
+Nenhuma medida diz se a voz soa **natural**: isso só o ouvido decide. As aceitas à mão (essas 11 e as 4 sem prova de sotaque) ficam em `<pasta>/aceitas.json`.
 
 ## O que se aprendeu
 
 - O Chatterbox às vezes não para no fim da frase e grava ruído. As palavras saem certas: o corte é feito depois da última. O programa original
   se perde quando a posição no texto dá um salto; `lote.py` corrige isso.
+- **O programa original encerra 0,2 s depois do último sinal do texto e corta a última sílaba das vozes lentas** (25 das 527). `lote.py` espera 0,44 s (`CAUDA`), e
+  `publicar.py` recusa a gravação que acaba com o som ainda alto ("fim cortado").
+- **O relógio da transcrição erra a primeira palavra quando há uma pausa depois dela** ("Documento.", "Presidente."), e o corte a comia. `conferir.py` agora ouve em separado o
+  som que vier antes do corte.
 - Siglas precisam de grafia própria: "u bê ésse", "ó ésse", "cê ene pê jota", "três dê". "Cir", "Pib" e "Upa" são lidas como palavras.
 - O pacote original grava uma fala por vez, a cerca de 27 s cada. Em lote e com números de 16 bits (`bfloat16`), a mesma máquina leva cerca de um quarto disso, e
   a diferença no som é inaudível (0,01 em média no espectro).
-- Sem `torch.no_grad()` e sem devolver a memória ao sistema, o gravador passava de 8 GB e era encerrado.
+- Sem `torch.no_grad()` e sem devolver a memória ao sistema, o gravador passava de 8 GB e era encerrado. O gerador de ondas também cresce: acima de
+  3 GB ele recomeça sozinho de onde parou. Outro programa pesado ao mesmo tempo deixa a gravação até dez vezes mais lenta.
+- **O classificador de sotaque erra com voz grave.** Ele reprovou 72 das 527 primeiras gravações. O som diz outra coisa: em 46 delas o "ti" e o "di" saem
+  "tchi" e "dji", como no Brasil. Vozes reais confirmam a medida: 65 a 170 ms de chiado em 14 pessoas do Brasil, 0 a 10 ms numa voz de Portugal.
+- **A transcrição também erra**, sobretudo em nomes ("Iara", "Osvaldo") e palavras curtas. Por isso `conferir.py` pergunta ao mesmo modelo se a legenda também serve para o que
+  se ouve (`duvida`). Perto de zero, a fala está certa; abaixo de -2,5, grava-se outra vez.
 
 ## Ambiente
 
@@ -64,7 +87,7 @@ Modelos e ambientes ficam fora do repositório, na pasta indicada por `VOZ_DIR`.
 | `modelos/Qwen3-TTS-12Hz-1.7B-VoiceDesign` | `Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign` (Apache 2.0) | criar timbres |
 | `modelos/whisper` | `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | transcrição |
 | `modelos/sotaque` | `lgris/portuguese-accent-classifier` | sotaque (Brasil ou Portugal) |
-| `modelos/fonemas` | `facebook/wav2vec2-lv-60-espeak-cv-ft` | fonemas (só `ouvir.py`) |
+| `modelos/fonemas` | `facebook/wav2vec2-lv-60-espeak-cv-ft` | onde está cada som (`chiado.py`, `ouvir.py`) |
 
 Ambientes Python em `$VOZ_DIR/amb/`: `chatter` (`chatterbox-tts` 0.1.7), `qwen` (`qwen-tts` 0.1.1) e `ouvir` (`faster-whisper` 1.2.1, `transformers`,
 `praat-parselmouth`, `librosa`, `jiwer`). O `publicar.py` pede `ffmpeg`, `numpy` e `soundfile`.

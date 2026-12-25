@@ -1,6 +1,7 @@
 "use client";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { baixar, quantoChegou } from "./carga";
 import { abrirGlbz } from "./glbz";
 import { lerLeves, sombraLeve, usarLeve } from "./leve";
 import { MeshoptJS } from "./meshopt";
@@ -28,10 +29,14 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptJS);
 interface Texturas { cor: THREE.DataArrayTexture; relevo: THREE.DataArrayTexture | null }
 const texturas = new Map<string, Promise<Texturas>>();
 
+const endFolha = (arquivo: keyof typeof FOLHAS) => `${BASE}${arquivo}?v=${FOLHAS[arquivo]}`, endSala = (id: string) => `${BASE}${id}.glbz?v=${SALAS3D[id]?.v ?? 0}`;
+const folhaCor = (q: Quality) => (q === "alta" ? "texturas-cor.webp" : "texturas-cor-p.webp");
+/** Quanto da sala já foi baixado, de 0 a 1, com as texturas que ela divide com as outras. */
+export const progressoDaSala = (id: string, q: Quality) => quantoChegou([endSala(id), endFolha(folhaCor(q)), ...(q === "baixa" ? [] : [endFolha("texturas-relevo.webp")])]);
+
 /** Lê uma folha de ladrilhos e entrega os pontos de cada um. */
 async function ladrilhos(arquivo: keyof typeof FOLHAS, colunas: number, total: number, usar: (px: Uint8ClampedArray, largura: number, x0: number, lado: number, i: number) => void) {
-  const r = await fetch(`${BASE}${arquivo}?v=${FOLHAS[arquivo]}`); if (!r.ok) throw new Error(`${arquivo}: ${r.status}`);
-  const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const im = await createImageBitmap(new Blob([await baixar(endFolha(arquivo))], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   const lado = im.width / colunas, c = document.createElement("canvas"); c.width = im.width; c.height = lado; const g = c.getContext("2d", { willReadFrequently: true })!;
   for (let l = 0; l * colunas < total; l++) {
     g.drawImage(im, 0, -l * lado); const px = g.getImageData(0, 0, c.width, lado).data;
@@ -52,7 +57,7 @@ function carregarTexturas(q: Quality): Promise<Texturas> {
     p = (async () => {
       const aniso = grande ? 8 : q === "media" ? 4 : 1; let cor: Uint8Array | null = null, rel: Uint8Array | null = null, lc = 0, lr = 0;
       await Promise.all([
-        ladrilhos(grande ? "texturas-cor.webp" : "texturas-cor-p.webp", 6, CAMADAS, (px, w, x0, n, i) => {
+        ladrilhos(folhaCor(q), 6, CAMADAS, (px, w, x0, n, i) => {
           cor ??= new Uint8Array(n * n * 4 * CAMADAS); lc = n;
           for (let y = 0; y < n; y++) cor.set(px.subarray((y * w + x0) * 4, (y * w + x0 + n) * 4), (i * n + y) * n * 4);
           if (i === RAMO) for (let a = i * n * n * 4, fim = a + n * n * 4; a < fim; a += 4) { const l = cor[a]!; cor[a] = cor[a + 1] = cor[a + 2] = Math.max(l, 150); cor[a + 3] = Math.max(0, Math.min(255, (l - 40) * 3)); }   // cacho de folhas: o preto em volta é vazio
@@ -187,7 +192,7 @@ function abrir(id: string, q: Quality): Promise<Pronta> {
   const ficha = SALAS3D[id]; if (!ficha) return Promise.reject(new Error(`sem sala 3D: ${id}`));
   let p = prontas.get(id);
   if (!p) {
-    p = abrirGlbz(loader, `${BASE}${id}.glbz?v=${ficha.v}`).then(async (g) => {
+    p = abrirGlbz(loader, endSala(id)).then(async (g) => {
       await lerLeves(g);
       const nos = new Map<string, THREE.BufferGeometry>(); let escala = 1, mat: THREE.MeshStandardMaterial | null = null;
       g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; nos.set(m.name, m.geometry); escala = m.scale.x; mat = m.material as THREE.MeshStandardMaterial; });

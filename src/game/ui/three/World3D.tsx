@@ -58,7 +58,7 @@ export function World3D(p: Props) {
   const live = useRef(p); live.current = p;
   const marks = useRef<Record<string, HTMLElement | null>>({});
   const badges = useRef<Record<string, HTMLElement | null>>({});
-  const canto = useRef<HTMLDivElement>(null), legenda = useRef<HTMLParagraphElement>(null), chegando = useRef<HTMLSpanElement>(null);
+  const canto = useRef<HTMLDivElement>(null), legenda = useRef<HTMLParagraphElement>(null), barra = useRef<HTMLDivElement>(null);
   const api = useRef<{ world: World; rot: (d: number) => void; zoom: (f: number) => void } | null>(null);
   const goal = useRef({ tx: 0, ty: 0, tz: 0, dist: 32, pol: 0.95, user: 1 });
 
@@ -151,7 +151,7 @@ export function World3D(p: Props) {
       b.style.visibility = "visible"; b.style.transform = `translate(${x + d.x}px, ${y + d.y}px) translate(-50%, -50%)`;
     };
     const arrumar = (hs: ActiveHotspot[], sala: LocationId, show: boolean, w: number, h: number, k: number) => {
-      if (nQuadro % 30 === 1) { medida = new WeakMap(); fixos = [canto.current, legenda.current].flatMap((n) => (n ? [{ x0: n.offsetLeft - 4, y0: n.offsetTop - 4, x1: n.offsetLeft + n.offsetWidth + 4, y1: n.offsetTop + n.offsetHeight + 4 }] : [])); }
+      if (nQuadro % 30 === 1) { medida = new WeakMap(); fixos = [canto.current, legenda.current, barra.current].flatMap((n) => (n?.offsetWidth ? [{ x0: n.offsetLeft - 4, y0: n.offsetTop - 4, x1: n.offsetLeft + n.offsetWidth + 4, y1: n.offsetTop + n.offsetHeight + 4 }] : [])); }
       const ocupado = [...fixos], ordem = { pessoa: 0, pista: 1, mesa: 1, porta: 2 } as Record<string, number>;
       if (show) world.cabecas(sala, (x, topo, z) => {
         v.set(x, topo + 0.04, z).project(cam); if (v.z > 1) return; const cx = (v.x * 0.5 + 0.5) * w, y0 = (-v.y * 0.5 + 0.5) * h;
@@ -164,6 +164,14 @@ export function World3D(p: Props) {
       const placas = show ? [] : [...fixos]; for (const r of [...ROOM_LIST].sort((p1, p2) => Number(p2.id === sala) - Number(p1.id === sala))) { const b = badges.current[r.id]; if (b) colocar(b, world.center(r.id).setY(3.4), !show, false, placas, w, h, k); }
     };
     const keyWarm = new THREE.Color(0xfff0d8), keyCold = new THREE.Color(0xdfe6f2), keyOuro = new THREE.Color(0xffc890), ambQuente = new THREE.Color(1.06, 1.02, 0.96), ambFrio = new THREE.Color(0.74, 0.8, 0.9), tmp = new THREE.Color();
+    /** Barra de carregamento: da sala em que se está ou, no mapa, de tudo. Só mexe na tela quando o número muda. */
+    let cargaDe = "", cargaPct = -1;
+    const mostrarCarga = (sala: LocationId | null) => {
+      const n = barra.current; if (!n) return; const pronto = sala ? world.pronta(sala) : !world.faltam(); if (n.hidden !== pronto) n.hidden = pronto; if (pronto) { cargaDe = ""; return; }
+      const nome = sala ? "Carregando a sala" : "Carregando o mapa", de = sala ?? "mapa"; if (de !== cargaDe) { cargaDe = de; cargaPct = -1; n.setAttribute("aria-label", nome); n.children[0]!.textContent = `${nome}…`; }
+      const pct = Math.max(cargaPct, Math.min(97, Math.round(world.progresso(sala ?? undefined) * 97))); if (pct === cargaPct) return;   // os últimos pontos são a montagem, depois do download
+      cargaPct = pct; n.setAttribute("aria-valuenow", String(pct)); n.children[1]!.textContent = `${pct}%`; n.style.setProperty("--p", `${pct}%`);
+    };
     let vy = 0, clock = 0;
     const quadro = (dt: number, t: number) => {
       const c = live.current; clock = t; const k = c.reduzir ? 1 : 1 - Math.exp(-dt * 3.6);
@@ -194,7 +202,7 @@ export function World3D(p: Props) {
         if (posOff) renderer.render(scene, cam); else { comp.readBuffer = comp.renderTarget2; comp.writeBuffer = comp.renderTarget1; comp.render(); }
       } else renderer.render(scene, cam);
       quadroCalls = renderer.info.render.calls; quadroTris = renderer.info.render.triangles;
-      if (chegando.current) chegando.current.hidden = c.modo !== "sala" || world.pronta(c.s.location);
+      mostrarCarga(c.modo === "sala" ? c.s.location : null);
       const w = el.clientWidth, h = el.clientHeight;
       arrumar(c.hs, c.s.location, c.modo === "sala", w, h, c.reduzir ? 1 : 1 - Math.exp(-dt * 12));
     };
@@ -243,7 +251,8 @@ export function World3D(p: Props) {
         <button type="button" className="g-btn sm ghost" onClick={() => p.onModo(p.modo === "mapa" ? "sala" : "mapa")} aria-pressed={p.modo === "mapa"}>{p.modo === "mapa" ? "🔍 Entrar na sala" : (nivel === 1 ? "🗺️ Ver a UPA toda" : nivel === 2 ? "🗺️ Ver a Secretaria toda" : "🗺️ Ver o mapa todo")}</button>
         <div className="flex gap-1.5"><button type="button" className="g-btn sm ghost" onClick={() => rot(-0.4)} aria-label="Girar para a esquerda">↺</button><button type="button" className="g-btn sm ghost" onClick={() => rot(0.4)} aria-label="Girar para a direita">↻</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(0.85)} aria-label="Aproximar">＋</button><button type="button" className="g-btn sm ghost" onClick={() => zoom(1.18)} aria-label="Afastar">－</button></div>
       </div>
-      <p ref={legenda} className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}<span ref={chegando} hidden> · carregando a sala…</span></p>
+      <p ref={legenda} className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold" aria-hidden>{p.modo === "mapa" ? "Arraste para girar · role ou pince para aproximar · toque numa sala" : LOCATIONS[p.s.location].nome}</p>
+      <div ref={barra} hidden role="progressbar" aria-label="Carregando a sala" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0} className="g-carga"><span>Carregando a sala…</span><b>0%</b><i /></div>
     </div>
   );
 }

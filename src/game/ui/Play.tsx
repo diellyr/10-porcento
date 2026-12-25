@@ -128,7 +128,7 @@ export function Play({ onExit }: { onExit: () => void }) {
             <GameScene s={s} onPick={pick} reduzir={settings.reduzirMovimento} /></>}
         <ul className="grid gap-2 border-t-2 border-[color:var(--g-line)] bg-[#fffaf0] p-2.5 sm:grid-cols-2 lg:grid-cols-3" aria-label="O que você pode fazer aqui">
           {hs.map((a) => (
-            <li key={a.h.id}><button type="button" onClick={() => pick(a)} className="g-btn ghost sm w-full !justify-start text-left !font-semibold" data-acao={a.h.id}>
+            <li key={a.h.id} className="min-w-0"><button type="button" onClick={() => pick(a)} className="g-btn ghost sm w-full !justify-start text-left !font-semibold" data-acao={a.h.id}>
               <span aria-hidden>{a.estado === "porta" ? "➜" : a.estado === "visto" || a.estado === "pessoa-feita" ? "✓" : a.h.icone}</span><span className="min-w-0 flex-1 truncate">{a.rotulo}</span>{(a.estado === "novo" || a.estado === "pessoa") && <span className="g-chip es shrink-0">novo</span>}
             </button></li>
           ))}
@@ -153,7 +153,7 @@ export function Play({ onExit }: { onExit: () => void }) {
         <Modal title={`${caso.episodio} · ${caso.titulo}`} dismissible={false} footer={<button className="g-btn orange xl" autoFocus onClick={() => { audio.unlock(); audio.sfx("confirm"); const auto = Object.values(CONV_BY_ID).find((c) => c.caso === s.caso && c.auto && !s.talked[c.id] && c.location === s.location); setOv(auto ? { t: "conv", id: auto.id } : null); }}>Começar a investigar ▶</button>}>
           <p className="text-lg leading-relaxed">{txt(caso.chamada, ctx)}</p>
           <p className="mt-3 rounded-2xl bg-[#eef2fe] p-3 text-sm"><b>Como funciona:</b> explore os locais, converse, examine documentos e confronte pistas. Depois tome a decisão na mesa — você verá custo, prazo e riscos antes de confirmar.</p>
-          {s.caso === 1 && <p className="mt-3 rounded-2xl bg-[#fff1f1] p-3 text-sm"><b>Aviso importante:</b> tudo aqui é ficção. Atos de corrupção são fictícios; desvios deliberados ficam registrados e levam à responsabilização no encerramento. Os finais <i>nacionais</i> (Imperador Supremo, Presidência) pertencem à carreira completa, ainda não disponível.</p>}
+          {s.caso === 1 && <p className="mt-3 rounded-2xl bg-[#fff1f1] p-3 text-sm"><b>Aviso importante:</b> tudo aqui é ficção. Atos de corrupção são fictícios; desvios deliberados ficam registrados e levam à responsabilização no encerramento. Os finais <i>nacionais</i> (Imperador Supremo, Presidência) chegam só na sétima e última fase.</p>}
           <p className="mt-3 text-sm text-[color:var(--g-ink3)]">💡 {txt(caso.dica, ctx)}</p>
         </Modal>
       )}

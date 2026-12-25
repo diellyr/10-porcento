@@ -24,7 +24,7 @@ export function Hud({ s, onOpenDados, onOpenConta }: { s: GameState; onOpenDados
   const pPat = usePulso(s.personal.patrimonio, "pulso-ouro"), pPoder = usePulso(poder, "pulso-ouro"), pTr = usePulso(tr, "pulso-risco");
   return (
     <div className="grid gap-2 lg:grid-cols-[1.2fr_1fr_1.4fr]" aria-label="Painel da partida">
-      <section className="g-card flex items-center gap-3 px-3 py-2.5" aria-label="Missão atual">
+      <section className="g-card flex min-w-0 items-center gap-3 px-3 py-2.5" aria-label="Missão atual">
         <div className="grid size-11 shrink-0 place-items-center rounded-2xl text-2xl" style={{ background: "var(--g-yellow)" }} aria-hidden>📍</div>
         <div className="min-w-0">
           <p className="text-[0.72rem] font-extrabold uppercase tracking-wider text-[color:var(--g-orange-d)]">{caso.episodio} de {posicaoNoNivel(s).de} · {s.casoAberto ? "Missão atual" : "Decisão registrada"}</p>
