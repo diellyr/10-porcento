@@ -9,6 +9,7 @@ export const IcPerfil = () => <P d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7
 export const IcTrocar = () => <P d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" />;
 export const IcInfo = () => <P d="M12 11v6M12 7.5v.1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />;
 export const IcElenco = () => <P d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19a6 6 0 0 1 12 0M16 4.8a3.2 3.2 0 0 1 0 6.2M18 13.5a6 6 0 0 1 3 5.5" />;
+export const IcObservabilidade = () => <P d="M4 4v16h16M8.5 16v-4M12.5 16V8M16.5 16v-6" />;
 export const IcSeta = () => <P d="M5 12h14M13 6l6 6-6 6" />;
 export const IcCompartilhar = () => <P d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />;
 export const IcAtalho = () => <P d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" />;

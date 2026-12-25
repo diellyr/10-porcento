@@ -5,7 +5,7 @@ import { GameBackground } from "./brand/GameBackground";
 import { CanetaPoder } from "./brand/CanetaPoder";
 import { GameLogo } from "./brand/GameLogo";
 import { GameMenuButton } from "./brand/GameMenuButton";
-import { IcElenco, IcEngrenagem, IcInfo, IcPerfil, IcPlay, IcRetomar, IcTrocar } from "./brand/icons";
+import { IcElenco, IcEngrenagem, IcInfo, IcObservabilidade, IcPerfil, IcPlay, IcRetomar, IcTrocar } from "./brand/icons";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -53,7 +53,7 @@ function Title({ onNovo, onContinuar, onConfig }: { onNovo: () => void; onContin
   const { saves: allSaves, session: sess, settings } = useGame();
   const hy = useHydrated();
   const saves = hy ? allSaves : [];
-  const session = hy ? sess : { ...sess, logado: false, nome: null };
+  const session = hy ? sess : { ...sess, logado: false, nome: null, observabilidade: false };
   const ref = useRef<HTMLDivElement>(null);
   const move = (e: React.PointerEvent) => { if (settings.reduzirMovimento || !ref.current) return; const r = ref.current.getBoundingClientRect(); ref.current.style.setProperty("--px", String(((e.clientX - r.left) / r.width - 0.5) * 2)); ref.current.style.setProperty("--py", String(((e.clientY - r.top) / r.height - 0.5) * 2)); };
   return (
@@ -69,6 +69,7 @@ function Title({ onNovo, onContinuar, onConfig }: { onNovo: () => void; onContin
           <GameMenuButton variante="primario" rastreio="nova-partida" icone={<IcPlay />} seta atraso={450} onClick={() => { audio.unlock(); audio.sfx("confirm"); onNovo(); }}>Nova partida</GameMenuButton>
           <GameMenuButton variante="azul" rastreio="continuar" icone={<IcRetomar />} seta atraso={540} disabled={saves.length === 0} onClick={() => { audio.unlock(); audio.sfx("click"); onContinuar(); }}>Continuar {saves.length > 0 && <span className="g-chip">{saves.length}</span>}</GameMenuButton>
           <GameMenuButton variante="escuro" rastreio="configuracoes" icone={<IcEngrenagem />} seta atraso={630} onClick={() => { audio.unlock(); onConfig(); }}>Configurações</GameMenuButton>
+          {session.observabilidade && <GameMenuButton variante="escuro" icone={<IcObservabilidade />} seta href="/observabilidade">Observabilidade</GameMenuButton>}
           <div className="mx-grade">
             <GameMenuButton compacto rastreio="entrar" icone={<IcPerfil />} atraso={720} href={session.logado ? "/perfil" : "/entrar?next=/jogo"}>{session.logado ? "Meu perfil" : "Entrar / perfil"}</GameMenuButton>
             <GameMenuButton compacto rastreio="entrar" icone={<IcTrocar />} atraso={780} href="/entrar?next=/jogo">Trocar de conta</GameMenuButton>

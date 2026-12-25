@@ -282,8 +282,8 @@ existe. Nem o TI entra sem essa autorização.
 ```sql
 select private.definir_observabilidade('EMAIL-DA-CONTA');
 ```
-2. Entre com uma dessas contas e abra `https://SEU-SITE/observabilidade`. Para o TI e os administradores autorizados, há também um
-   atalho no menu do Admin.
+2. Entre com uma dessas contas e toque em **Observabilidade**, no menu da tela inicial do jogo (`https://SEU-SITE/jogo`), ou abra
+   `https://SEU-SITE/observabilidade`. Para o TI e os administradores autorizados, há também um atalho no menu do Admin.
 
 ✅ *Deu certo quando:* o painel abre e, depois de alguém visitar o site em outro aparelho, a visita aparece em *Atividade
 recente*.

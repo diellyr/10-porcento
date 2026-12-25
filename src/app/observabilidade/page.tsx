@@ -26,6 +26,7 @@ export default async function Page() {
           <Wordmark />
           <nav aria-label="Atalhos" className="flex flex-wrap gap-1">
             {(await isAdminSession()) && <Link href="/admin" className={link}>Administração</Link>}
+            <Link href="/jogo" className={link}>Abrir o jogo</Link>
             <Link href="/" className={link}>Ver o site</Link>
           </nav>
         </div>

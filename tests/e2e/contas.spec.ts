@@ -100,6 +100,30 @@ test("o TI abre a observabilidade pelo menu da administração e volta", async (
   await expect(page).toHaveURL(/\/admin$/);
 });
 
+test("tela inicial do jogo: só quem tem acesso vê o botão Observabilidade, que abre o painel e volta", async ({ browser }) => {
+  for (const [quem, tem] of [[null, false], ["comum", false], ["ninguem", false], ["ti", true], ["dono", true]] as const) {
+    const c = await browser.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: "reduce" }); if (quem) await entrarComo(c, quem);
+    const page = await c.newPage();
+    await page.goto("/jogo");
+    await expect(page.getByRole("link", { name: quem === "ninguem" ? "Entrar / perfil" : "Meu perfil" }), String(quem)).toBeVisible(); // a conta já chegou à tela
+    const botao = page.getByRole("link", { name: "Observabilidade" });
+    await expect(botao, String(quem)).toHaveCount(tem ? 1 : 0);
+    if (tem) {
+      const menu = page.getByRole("navigation", { name: "Menu principal" });
+      expect((await menu.locator("a, button").allInnerTexts()).map((t) => t.trim()).slice(0, 4)).toEqual(["Nova partida", "Continuar", "Configurações", "Observabilidade"]); // no menu, à vista
+      const [o, cfg] = await Promise.all([botao.boundingBox(), page.getByRole("button", { name: "Configurações" }).boundingBox()]);
+      expect([o!.x, o!.width, o!.height]).toEqual([cfg!.x, cfg!.width, cfg!.height]); // do mesmo tamanho dos outros
+      await semRolagemLateral(page); await acessivel(page, `tela inicial (${quem})`);
+      await botao.click();
+      await expect(page).toHaveURL(/\/observabilidade$/);
+      await expect(page.getByRole("heading", { name: "Visitas ao longo do tempo" })).toBeVisible();
+      await page.getByRole("link", { name: "Abrir o jogo" }).click();
+      await expect(page).toHaveURL(/\/jogo$/);
+    }
+    await c.close();
+  }
+});
+
 for (const [nome, viewport] of [["computador", { width: 1440, height: 900 }], ["celular", { width: 390, height: 844 }]] as const) {
   test(`observabilidade no ${nome}: todos os períodos, tabela e dica, sem erro nem rolagem lateral`, async ({ page, context }) => {
     const erros: string[] = [];

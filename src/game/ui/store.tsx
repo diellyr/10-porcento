@@ -8,7 +8,7 @@ import { registrarMarco } from "./marcos";
 export interface Settings extends AudioSettings { reduzirMovimento: boolean; qualidade3d: "auto" | "alta" | "media" | "baixa" | "2d"; altoContraste: boolean; textoGrande: boolean; /** regra opcional: má administração impede passar de fase (desligada por padrão) */ exigirBoaGestao: boolean }
 export const SETTINGS_DEFAULTS: Settings = { ...AUDIO_DEFAULTS, reduzirMovimento: false, qualidade3d: "auto", altoContraste: false, textoGrande: false, exigirBoaGestao: false };
 
-export interface SessionInfo { logado: boolean; email: string | null; nome: string | null; avatar: string | null; supabase: boolean; tts: boolean }
+export interface SessionInfo { logado: boolean; email: string | null; nome: string | null; avatar: string | null; supabase: boolean; tts: boolean; /** conta autorizada a ver os acessos do site */ observabilidade: boolean }
 export interface SaveMeta { id: string; nome: string; unidade: string; caso: number; fase: string; final: string | null; atualizadoEm: string; origem: "local" | "conta" }
 export type SyncStatus = "local" | "sincronizado" | "pendente" | "erro";
 
@@ -55,7 +55,7 @@ interface Ctx {
 const C = createContext<Ctx | null>(null);
 export const useGame = () => { const c = useContext(C); if (!c) throw new Error("useGame fora do GameProvider"); return c; };
 
-const NO_SESSION: SessionInfo = { logado: false, email: null, nome: null, avatar: null, supabase: false, tts: false };
+const NO_SESSION: SessionInfo = { logado: false, email: null, nome: null, avatar: null, supabase: false, tts: false, observabilidade: false };
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null);
