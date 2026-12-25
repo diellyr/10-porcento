@@ -222,25 +222,42 @@ test("cancelar a confirmação não registra decisão", async ({ page }) => {
   void CONV_BY_ID;
 });
 
-test("mapa 3D da UPA: visão geral com as 6 salas, entrar numa sala e marcadores interativos", async ({ page }) => {
-  test.setTimeout(180_000);
-  // "media" = mesmo visual R2 (personagens e móveis realistas) sem o pós-processamento, pesado demais no renderizador por software do CI
+test("mapa 3D da UPA: visão geral com as 6 salas, barra de carregamento, girar e entrar numa sala", async ({ page }) => {
+  test.setTimeout(240_000);
+  // "baixa" = as mesmas salas e pessoas, mais leves: sem placa de vídeo (CI), o mapa inteiro na "media" leva mais de um minuto para montar
   let soltar!: () => void; const liberada = new Promise<void>((ok) => { soltar = ok; });
-  await page.route("**/jogo/3d/salas/cofre.glbz*", async (r) => { await liberada; await r.continue(); });
-  await page.goto("/mundo3d?modo=mapa&q=media&reduzir=1");
+  await page.route("**/jogo/3d/salas/patio.glbz*", async (r) => { await liberada; await r.continue(); });   // a última da fila
+  await page.goto("/mundo3d?modo=mapa&q=baixa&reduzir=1");
   await page.locator("[data-pronto]").waitFor({ timeout: 90_000 });
   const salas = page.getByRole("button", { name: /^Ir para / });
   await expect(salas).toHaveCount(6);
   await expect(salas.first()).toBeVisible({ timeout: 30_000 });
   // enquanto falta uma sala, a barra diz quanto já chegou; quando chega tudo, ela some
   const barra = page.getByRole("progressbar", { name: "Carregando o mapa" });
-  await expect(barra).toHaveAttribute("aria-valuenow", "83", { timeout: 60_000 }); await expect(barra).toHaveText("Carregando o mapa…83%"); soltar(); await expect(barra).toBeHidden({ timeout: 60_000 });
+  await expect(barra).toHaveText("Carregando o mapa…83%", { timeout: 120_000 }); await expect(barra).toHaveAttribute("aria-valuenow", "83");
+  soltar(); await expect(barra).toBeHidden({ timeout: 60_000 });
   // girar e aproximar não quebram a cena
   await page.getByRole("button", { name: "Girar para a direita" }).click();
   await page.getByRole("button", { name: "Aproximar" }).click();
   // entrar numa sala: aparecem os marcadores dos pontos interativos
   await page.getByRole("button", { name: /^Ir para Recepção/ }).click();
-  const marcador = page.locator('[data-hotspot="celia"]');
-  await expect(marcador).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-hotspot="celia"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /Ver a UPA toda/ })).toBeVisible();
+});
+
+test("sala 3D em internet lenta: a sala do jogador baixa primeiro, com a barra; o resto do prédio e quem está nas outras salas vêm depois", async ({ page }) => {
+  test.setTimeout(180_000);
+  // "media" = mesmo visual R2 (personagens e móveis realistas) sem o pós-processamento, pesado demais no renderizador por software do CI
+  const cdp = await page.context().newCDPSession(page); await cdp.send("Network.enable");
+  const rede = (mbits: number) => cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 60, downloadThroughput: mbits < 0 ? -1 : (mbits * 1e6) / 8, uploadThroughput: -1 });
+  const vez: string[] = [], nome = (u: string) => /\/jogo\/3d\/(?:salas|elenco)\/([\w-]+)\.glbz?/.exec(u)?.[1]; let lenta: Promise<unknown> | null = null;
+  page.on("request", (r) => { const n = nome(r.url()); if (n) vez.push(n); }); page.on("requestfinished", (r) => { const n = nome(r.url()); if (n) vez.push(`${n} chegou`); });
+  await page.route("**/jogo/3d/salas/**", async (r) => { await (lenta ??= rede(1)); await r.continue(); });   // a página já abriu: só o 3D vem devagar
+  await page.goto("/mundo3d?modo=sala&q=media&reduzir=1");
+  const barra = page.getByRole("progressbar", { name: "Carregando a sala" });
+  await expect(barra).toHaveText(/^Carregando a sala…[1-9]\d?%$/, { timeout: 90_000 }); await expect(barra).toBeHidden({ timeout: 90_000 });
+  await rede(-1); const doResto = ["externo-6", "farmacia", "joana-sala", "toninho-sala", "gestor-sala"];
+  await expect.poll(() => doResto.filter((x) => !vez.includes(x)), { timeout: 60_000 }).toEqual([]);   // ninguém ficou esquecido…
+  expect(vez.slice(0, vez.indexOf("recepcao chegou")).filter((x) => doResto.includes(x))).toEqual([]);   // …nem passou na frente
+  await expect(page.locator('[data-hotspot="celia"]')).toBeVisible({ timeout: 30_000 });
 });

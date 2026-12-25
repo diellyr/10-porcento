@@ -20,3 +20,12 @@ export function quantoChegou(urls: readonly string[]): number {
   const tem = urls.flatMap((u) => { const c = cargas.get(u); return c?.total ? [c] : []; }); if (!tem.length) return 0;
   const total = tem.reduce((s, c) => s + c.total, 0), medio = total / tem.length; return tem.reduce((s, c) => s + c.veio, 0) / (total + medio * (urls.length - tem.length));
 }
+
+/** Espera a tarefa enquanto o download dela anda. Para de esperar (e a tarefa continua sozinha) se ele ficar `ms` parado ou se aparecer algo mais urgente. */
+export async function enquantoAnda(tarefa: Promise<unknown>, quanto: () => number, ms: number, urgente: () => boolean = () => false): Promise<void> {
+  let acabou = false, maior = 0, mudou = performance.now(); const fim = tarefa.then(() => { acabou = true; });
+  while (!acabou && !urgente() && performance.now() - mudou < ms) {
+    const n = quanto(); if (n > maior) { maior = n; mudou = performance.now(); }
+    await Promise.race([fim, new Promise((ok) => { setTimeout(ok, 250); })]);
+  }
+}

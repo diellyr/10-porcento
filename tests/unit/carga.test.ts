@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { baixar, quantoChegou } from "@/game/ui/three/carga";
+import { baixar, enquantoAnda, quantoChegou } from "@/game/ui/three/carga";
 
 /** Uma resposta que chega aos pedaços, quando o teste manda. */
 function resposta(total: number, cabecalhos: Record<string, string> = {}) {
@@ -26,4 +26,21 @@ describe("barra de carregamento das salas", () => {
     const a = resposta(100); vi.stubGlobal("fetch", vi.fn(async () => a.r)); const p = baixar("/d"); await a.chega(80); expect(quantoChegou(["/d"])).toBeCloseTo(0.8); a.cai(); await expect(p).rejects.toThrow("rede"); expect(quantoChegou(["/d"])).toBe(0);
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 }))); await expect(baixar("/d")).rejects.toThrow("404"); expect(quantoChegou(["/d"])).toBe(0);
   });
+});
+
+describe("fila das salas em internet lenta", () => {
+  /** Roda a espera com um relógio de mentira e diz em que segundo ela parou (null: ainda esperando aos 60 s). */
+  async function parouEm(quanto: (s: number) => number, o: { acaba?: number; urgente?: number } = {}) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
+    try {
+      const t0 = performance.now(), agora = () => (performance.now() - t0) / 1000; let parou: number | null = null;
+      const tarefa = new Promise<void>((ok) => { if (o.acaba !== undefined) setTimeout(ok, o.acaba * 1000); });
+      void enquantoAnda(tarefa, () => quanto(agora()), 8000, () => o.urgente !== undefined && agora() >= o.urgente).then(() => { parou = agora(); });
+      await vi.advanceTimersByTimeAsync(60_000); return parou;
+    } finally { vi.useRealTimers(); }
+  }
+  it("espera a sala inteira enquanto o download anda, mesmo que demore", async () => { expect(await parouEm((s) => s / 40, { acaba: 40 })).toBeCloseTo(40, 0); });
+  it("para de esperar quando o download trava por 8 s", async () => { expect(await parouEm(() => 0)).toBeCloseTo(8, 0); expect(await parouEm((s) => Math.min(s, 5) / 40)).toBeCloseTo(13, 0); });
+  it("queda da rede que volta ao mesmo ponto não conta como avanço", async () => { expect(await parouEm((s) => (s % 4) / 10)).toBeLessThan(13); });
+  it("para na hora se o jogador entra em outra sala que ainda falta", async () => { expect(await parouEm((s) => s / 40, { urgente: 6 })).toBeCloseTo(6, 0); });
 });

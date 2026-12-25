@@ -30,16 +30,19 @@ export function elencoLeve(sim: boolean) { if (sim === leves) return; leves = si
 
 // ── fila de download: poucos por vez, primeiro quem está na sala que o jogador vê
 interface Pedido { url: string; prio: () => number; ok: (g: GLTF) => void; erro: (e: unknown) => void }
-const fila: Pedido[] = []; let ativos = 0, marcado = false; const SIMULTANEOS = 4;
+const fila: Pedido[] = []; let ativos = 0, marcado = false, dono: object | null = null; const SIMULTANEOS = 4;
 /** Só escolhe depois que a sala inteira fez os pedidos: senão os primeiros da lista passariam na frente de quem importa. */
 function agendar() { if (marcado) return; marcado = true; queueMicrotask(() => { marcado = false; girar(); }); }
 function girar() {
   while (ativos < SIMULTANEOS && fila.length) {
     let k = 0; for (let i = 1; i < fila.length; i++) if (fila[i]!.prio() < fila[k]!.prio()) k = i;
+    if (dono && fila[k]!.prio() >= 10) return;
     const p = fila.splice(k, 1)[0]!; ativos++;
     loader.loadAsync(p.url).then(async (g) => { await lerLeves(g); p.ok(g); }).catch(p.erro).finally(() => { ativos--; girar(); });
   }
 }
+/** Enquanto a sala do jogador baixa, só vem quem está nela (prioridade abaixo de 10). Só a cena que segurou por último solta: uma cena já descartada não mexe na fila da nova. */
+export const segurarElenco = (cena: object) => { dono = cena; }, soltarElenco = (cena: object) => { if (dono === cena) { dono = null; agendar(); } };
 
 export function carregarElenco(id: string, versao: "sala" | "busto", prio: () => number = () => 0): Promise<ModeloElenco> {
   const ficha = ELENCO[id]; if (!ficha) return Promise.reject(new Error(`sem modelo 3D: ${id}`));

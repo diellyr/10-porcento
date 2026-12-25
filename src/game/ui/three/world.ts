@@ -3,11 +3,12 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { NIVEIS } from "../../content/niveis";
 import type { CharId, LocationId } from "../../engine/types";
 import { assetEstatico, cofreBlender, pilhaDeDinheiro, type AssetAnimado } from "./blender";
-import { ELENCO, ESCALA_SALA, elencoLeve, vivente, type Pose, type Vivente } from "./elenco3d";
+import { ELENCO, ESCALA_SALA, elencoLeve, segurarElenco, soltarElenco, vivente, type Pose, type Vivente } from "./elenco3d";
 import { TELA_ESPERA, desenharEspera } from "../telaEspera";
 import { SALAS3D } from "./fichas";
 import { LUGAR_DO_GESTOR, figurantesDoNivel } from "./figurantes";
 import { personagemRealista } from "./realismo";
+import { enquantoAnda } from "./carga";
 import { DESCE, comumNovo, externo, guardarSo, montarSala, progressoDaSala, type Comum, type SalaPronta } from "./salas3d";
 import type { Quality } from "./support";
 import { ANCHORS, ROOM_D, ROOM_W, ROOMS, WALL_H, WALL_T, roomsDoNivel, type RoomDef } from "./world-data";
@@ -107,11 +108,13 @@ export function buildWorld(q: Quality, nivel = 1): World {
     chegou(r.id, s);
   };
   const carregarFora = async () => { const s = await insistir(fora, new THREE.Vector3()); if (!s) return; liberar(chao); root.add(s.grupo); chegou(fora, s); };
-  /** Primeiro a sala em que o jogador está; depois o lado de fora e as outras, duas a duas. Download que trava (rede de celular) não segura a fila: ele continua, e a próxima começa. */
+  /** Primeiro a sala em que o jogador está; depois o lado de fora e as outras. Em internet lenta, baixar tudo junto atrasa a sala que ele quer ver: a fila só anda quando a sala chega, quando o download trava (ele continua sozinho) ou quando o jogador entra numa que ainda falta. */
   const buscar = async (fila: RoomDef[]) => {
     const proxima = () => fila.splice(Math.max(0, fila.findIndex((r) => r.id === salaAtual)), 1)[0];
-    await Promise.race([carregar(proxima()!), pausa(8000)]);
-    await Promise.all([carregarFora(), (async () => { for (let r = proxima(); vivo && r; r = proxima()) await Promise.race([carregar(r), pausa(15_000)]); })()]);
+    const uma = (r: RoomDef, ms: number) => enquantoAnda(carregar(r), () => progressoDaSala(arquivo(r.id), q), ms, () => !vivo || fila.some((x) => x.id === salaAtual));
+    if (salaAtual) segurarElenco(root);
+    await uma(proxima()!, 8000).finally(() => soltarElenco(root));
+    await Promise.all([carregarFora(), (async () => { for (let r = proxima(); vivo && r; r = proxima()) await uma(r, 15_000); })()]);
   };
   void Promise.resolve().then(() => buscar([...SALAS]));                        // depois que a cena disser em que sala o jogador está
 

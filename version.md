@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.0**
+**Versão atual: 0.15.1**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,14 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.1 — 2026-12-25
+
+- **Em internet lenta, a sala em que você está chega primeiro**: enquanto ela baixa, o resto do prédio e quem está nas outras salas esperam a vez. Medido num celular simulado com 1 Mbit/s: a Recepção aparece
+  em 15 segundos; antes levava 26. Se o download travar por 8 segundos, o jogo segue com as outras salas, como já fazia.
+- Entrar numa sala que ainda não chegou faz o download dela começar na hora, sem esperar o da anterior.
+- Testes: o do mapa 3D não depende mais da velocidade da máquina, e um novo confere a ordem dos downloads com a internet limitada.
+- Sem mudança no banco: nenhuma migration nova.
 
 ### 0.15.0 — 2026-12-25
 
