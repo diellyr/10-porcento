@@ -5,10 +5,10 @@ import { Button, Card, Notice, Skeleton } from "@/components/ui/primitives";
 import { Help } from "@/components/ui/help";
 import { SourceNote } from "@/components/ui/provenance";
 import { buildCsv, downloadCsv } from "@/lib/csv-download";
-import { formatBRL, formatBRLCompact, formatPercent } from "@/lib/format";
+import { formatBRL, formatBRLCompact, formatShare } from "@/lib/format";
 import { STATES } from "@/lib/places";
 import { useJson } from "@/lib/use-json";
-import { FUNCTIONS, METRIC_INFO } from "@/server/core/catalog-info";
+import { FUNCTIONS, METRIC_INFO, yearsWithData } from "@/server/core/catalog-info";
 import type { RankingResult } from "@/server/services/rankings";
 
 const sel = "h-10 rounded-lg border border-line bg-surface px-3 text-sm";
@@ -74,7 +74,7 @@ export function RankingsView() {
 
   const listTotal = (data?.items ?? []).reduce((a, r) => a + (r.value > 0 ? r.value : 0), 0);
   const fmt = (v: number) => (perCapita ? `${formatBRL(v)}/hab.` : formatBRLCompact(v));
-  const years = Array.from({ length: thisYear - 2009 }, (_, i) => thisYear - 1 - i);
+  const years = yearsWithData(thisYear);
   return (
     <div>
       <Card className="mb-6 flex flex-wrap items-end gap-x-5 gap-y-4 p-4">
@@ -124,7 +124,7 @@ export function RankingsView() {
                         <td className="tabular px-5 py-3 text-ink-3">{i + 1}</td>
                         <td className="px-3 py-3 font-medium"><Link className="hover:text-primary" href={type === "STATE" ? `/estados/${(r.uf ?? "").toLowerCase()}` : `/municipios/${r.code}`}>{r.name}{type === "MUNICIPALITY" && r.uf ? ` - ${r.uf}` : ""}</Link></td>
                         <td className="tabular whitespace-nowrap px-3 py-3 text-right">{compare && r.previous != null && <span className="mr-2 text-ink-3">{fmt(r.previous)} →</span>}<strong>{fmt(r.value)}</strong></td>
-                        {!perCapita && !compare && <td className="tabular px-3 py-3 text-right text-ink-2">{listTotal > 0 ? formatPercent((r.value / listTotal) * 100) : "—"}</td>}
+                        {!perCapita && !compare && <td className="tabular px-3 py-3 text-right text-ink-2">{listTotal > 0 ? formatShare(r.value / listTotal) : "—"}</td>}
                         {compare && <td className={`tabular px-3 py-3 text-right font-semibold ${(r.changePct ?? 0) >= 0 ? "text-warn" : "text-ok"}`}>{r.changePct != null ? `${r.changePct >= 0 ? "+" : ""}${r.changePct.toLocaleString("pt-BR")}%` : "—"}</td>}
                       </tr>
                     ))}

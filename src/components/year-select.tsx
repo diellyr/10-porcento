@@ -1,13 +1,12 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FIRST_YEAR } from "@/server/core/catalog-info";
+import { yearsWithData } from "@/server/core/catalog-info";
 
-export function YearSelect({ year, minYear = FIRST_YEAR }: { year: number; minYear?: number }) {
+export function YearSelect({ year }: { year: number }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
-  const last = new Date().getFullYear() - 1;
-  const years = Array.from({ length: last - minYear + 1 }, (_, i) => last - i);
+  const years = yearsWithData();
   return (
     <label className="inline-flex items-center gap-2 text-sm text-ink-2">
       Ano

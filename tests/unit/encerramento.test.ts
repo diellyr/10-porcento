@@ -8,6 +8,7 @@ import { filmeDoFim, FILMES } from "@/game/content/filmes";
 import { LEVELS } from "@/game/content/levels";
 import { fictionalScenario } from "@/game/content/scenario";
 import { buildEnding } from "@/game/engine/endings";
+import { brlShort } from "@/game/engine/money";
 import { apply } from "@/game/engine/rules";
 import type { EndingResult, GameState } from "@/game/engine/types";
 
@@ -64,6 +65,7 @@ describe("fim de cada fase", () => {
     expect(boa.get("Gestão de")).toBe("Zuleica Quadros"); expect([...boa.values()].join(" ")).toMatch(/\b37\b/);
     const ruim = etiquetas(partida(2, "responsabilizacao", { personal: desvio, bens: 54_321.98, reparado: true }));
     expect(ruim.get("Total (simulado)")).toMatch(/1,2/); expect(ruim.get("Bens perdidos (simulado)")).toMatch(/54/); expect(ruim.get("Devolvido (simulado)")).toMatch(/45|46/);
+    expect([130_000, 1_400_000, 24_000_000, 1_200_000_000, 4_960_500_000].map(brlShort)).toEqual(["R$ 130 mil", "R$ 1,4 milhão", "R$ 24 milhões", "R$ 1,2 bilhão", "R$ 5 bilhões"]);
     const urna = etiquetas(partida(7, "gestao-insuficiente", { eleicao: { pct: 41.37, venceu: false } }));
     expect(urna.get("Votos")).toBe("41,4% (precisava de 50%)");
   });

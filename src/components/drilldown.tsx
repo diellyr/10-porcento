@@ -6,9 +6,9 @@ import { Card, Notice, Skeleton } from "@/components/ui/primitives";
 import { Help } from "@/components/ui/help";
 import { SourceNote } from "@/components/ui/provenance";
 import type { QueryDTO } from "@/lib/dto";
-import { formatBRL, formatBRLCompact } from "@/lib/format";
+import { formatBRL, formatBRLCompact, formatShare } from "@/lib/format";
 import { useJson } from "@/lib/use-json";
-import { FUNCTIONS } from "@/server/core/catalog-info";
+import { FUNCTIONS, yearsWithData } from "@/server/core/catalog-info";
 import { STAGES } from "@/lib/explorer-spec";
 import type { FiscalMetric } from "@/server/core/types";
 
@@ -46,7 +46,7 @@ export function DrillDown() {
     <div>
       <Card className="mb-6 flex flex-wrap items-end gap-4 p-4">
         <PlacePicker value={place} onChange={(p) => { setPlace(p); setLevel({ kind: "function" }); }} />
-        <label className="text-sm"><span className="mb-1 block text-ink-3">Ano</span><select className={sel} value={year} onChange={(e) => setYear(Number(e.target.value))}>{Array.from({ length: 15 }, (_, i) => thisYear - 1 - i).map((y) => <option key={y}>{y}</option>)}</select></label>
+        <label className="text-sm"><span className="mb-1 block text-ink-3">Ano</span><select className={sel} value={year} onChange={(e) => setYear(Number(e.target.value))}>{yearsWithData(thisYear).map((y) => <option key={y}>{y}</option>)}</select></label>
         <label className="text-sm"><span className="mb-1 block text-ink-3">Etapa do gasto<Help term="despesa-liquidada" /></span><select className={sel} value={stage} onChange={(e) => setStage(e.target.value as FiscalMetric)}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         {place.type === "COUNTRY" && (
           <div className="flex gap-2 text-sm" role="group" aria-label="Visão">
@@ -84,7 +84,7 @@ export function DrillDown() {
                         <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full" style={{ width: `${Math.max(share * 100, 0.5)}%`, background: colorFor(i, "") }} /></span>
                       </span>
                       <span className="tabular w-24 text-right text-sm text-ink-3" title={formatBRL(p.value)}>{formatBRLCompact(p.value)}</span>
-                      <span className="tabular w-14 text-right font-semibold">{(share * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span>
+                      <span className="tabular w-14 text-right font-semibold">{formatShare(share)}</span>
                     </Row>
                   </li>
                 );

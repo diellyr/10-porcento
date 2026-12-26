@@ -6,6 +6,7 @@ import { SourceNote } from "@/components/ui/provenance";
 import { ShareBar } from "@/components/charts/share-bar";
 import { BRASIL, PlacePicker, type PlaceValue } from "@/components/place-picker";
 import type { Per100 } from "@/lib/dto";
+import { yearsWithData } from "@/server/core/catalog-info";
 import { useJson } from "@/lib/use-json";
 
 type Side = "expense" | "revenue";
@@ -39,7 +40,7 @@ export function Per100View({ side, initialPlace = BRASIL, lockPlace = false, ini
   const pristine = initial && place.code === initialPlace.code && year === initial.year && lens === LENSES[side][0]!.id && metric === "EXPENSE_LIQUIDATED";
   const { data, loading, error } = useJson<Per100>(pristine ? null : url);
   const d = pristine ? initial : data;
-  const years = Array.from({ length: 12 }, (_, i) => thisYear - 1 - i);
+  const years = yearsWithData(thisYear);
   const sel = "h-10 rounded-lg border border-line bg-surface px-3 text-sm";
 
   return (

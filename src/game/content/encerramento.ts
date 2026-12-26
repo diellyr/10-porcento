@@ -11,7 +11,7 @@ import type { ConvNode, ConversationDef } from "./types";
  */
 export const FALAS_DO_FIM = {
   /* reconhecimento */
-  upa1: ["celia", "feliz", "Voltei à Upa só para ver. Contei a fila no relógio e anotei tudo no meu caderno. Pode conferir."],
+  upa1: ["celia", "feliz", "Voltei à UPA só para ver. Contei a fila no relógio e anotei tudo no meu caderno. Pode conferir."],
   upa2: ["celia", "feliz", "A Rosângela e o Davi conseguiram a bombinha no mesmo dia. Ele dormiu a noite inteira, pela primeira vez em meses."],
   upa3: ["celia", "serio", "A Joana me mostrou a equipe preparada e um estoque que sabe o que falta antes de acabar. Isso não depende de você estar aqui."],
   upa4: ["celia", "feliz", "Sua passagem pela administração terminou. O serviço que você ajudou a melhorar continua."],

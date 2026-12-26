@@ -18,6 +18,8 @@ export const METRIC_INFO: Record<FiscalMetric, { label: string; kind: "flow" | "
 
 /** Primeiro ano com contas anuais no SICONFI: antes de 2014 a API responde sem nenhuma linha. */
 export const FIRST_YEAR = 2014;
+/** Anos que as páginas oferecem, do mais novo ao mais antigo. As contas do ano corrente só fecham no ano seguinte. */
+export const yearsWithData = (thisYear = new Date().getFullYear()) => Array.from({ length: thisYear - FIRST_YEAR }, (_, i) => thisYear - 1 - i);
 
 /** Funções de governo (Portaria MOG/SOF nº 42/1999). */
 export const FUNCTIONS: Record<string, string> = {

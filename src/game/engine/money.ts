@@ -8,13 +8,11 @@ const num1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 /** "R$ 130.000,00" */
 export const brl = (v: number) => full.format(r2(v));
 
-/** Forma curta e legível: "R$ 130 mil", "R$ 1,4 milhão", "R$ 24 milhões". Valores pequenos usam o formato cheio. */
+/** Forma curta e legível: "R$ 130 mil", "R$ 1,4 milhão", "R$ 24 milhões", "R$ 5 bilhões". Valores pequenos usam o formato cheio. */
 export function brlShort(v: number): string {
   const a = Math.abs(v), sign = v < 0 ? "−" : "";
-  if (a >= 1_000_000) {
-    const m = a / 1_000_000;
-    return `${sign}R$ ${num1.format(m)} ${m >= 2 ? "milhões" : "milhão"}`;
-  }
+  if (a >= 1_000_000_000) return `${sign}R$ ${num1.format(a / 1_000_000_000)} ${a >= 2_000_000_000 ? "bilhões" : "bilhão"}`;
+  if (a >= 1_000_000) return `${sign}R$ ${num1.format(a / 1_000_000)} ${a >= 2_000_000 ? "milhões" : "milhão"}`;
   if (a >= 10_000) return `${sign}R$ ${num1.format(Math.round(a / 1000))} mil`;
   if (a >= 1_000) return `${sign}R$ ${num1.format(a / 1000)} mil`;
   return `${sign}${full.format(a)}`;

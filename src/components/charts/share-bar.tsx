@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import type { BreakdownItem } from "@/lib/dto";
-import { formatBRL, formatBRLCompact, formatPercent } from "@/lib/format";
+import { formatBRL, formatBRLCompact, formatShare } from "@/lib/format";
 import { Help } from "@/components/ui/help";
 import { explainItem } from "@/lib/explain";
 
@@ -34,7 +34,7 @@ export function ShareBar({ items, total, tail, onSelect, selected, lens }: { ite
     <div>
       <div className="flex h-10 w-full overflow-hidden rounded-xl bg-surface-2" role="img" aria-label="Divisão proporcional de cada R$ 100">
         {items.map((it, i) => (
-          <div key={it.code} title={`${it.label}: ${formatPercent(it.share * 100)} (R$ ${it.per100.toLocaleString("pt-BR")} de cada R$ 100)`} style={{ width: `${Math.max(it.share * 100, 0.4)}%`, background: colorFor(i, it.code) }} className="h-full border-r border-white/70 last:border-r-0" />
+          <div key={it.code} title={`${it.label}: ${formatShare(it.share)} (R$ ${it.per100.toLocaleString("pt-BR")} de cada R$ 100)`} style={{ width: `${Math.max(it.share * 100, 0.4)}%`, background: colorFor(i, it.code) }} className="h-full border-r border-white/70 last:border-r-0" />
         ))}
       </div>
       <ol className="mt-5 divide-y divide-line">
@@ -48,7 +48,7 @@ export function ShareBar({ items, total, tail, onSelect, selected, lens }: { ite
                 <span className="flex w-full items-baseline justify-between gap-3 pl-6 sm:w-auto sm:pl-0">
                   <span className="tabular whitespace-nowrap text-sm text-ink-3 sm:w-24 sm:text-right">{formatBRLCompact(it.value)}</span>
                   <span className="tabular whitespace-nowrap text-[17px] font-semibold text-ink sm:w-20 sm:text-right">R$ {it.per100.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  <span className="tabular whitespace-nowrap text-sm font-semibold text-primary sm:w-14 sm:text-right" title="Parte do total">{formatPercent(it.share * 100)}</span>
+                  <span className="tabular whitespace-nowrap text-sm font-semibold text-primary sm:w-14 sm:text-right" title="Parte do total">{formatShare(it.share)}</span>
                 </span>
               </Row>
               {lens && (
