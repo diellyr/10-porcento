@@ -29,18 +29,25 @@ describe("barra de carregamento das salas", () => {
 });
 
 describe("fila das salas em internet lenta", () => {
-  /** Roda a espera com um relógio de mentira e diz em que segundo ela parou (null: ainda esperando aos 60 s). */
-  async function parouEm(quanto: (s: number) => number, o: { acaba?: number; urgente?: number } = {}) {
+  /** Roda a espera com um relógio de mentira e diz em que segundo ela parou (null: ainda esperando aos 60 s). `trava`: períodos em que a página fica travada e nada nela roda. */
+  async function parouEm(quanto: (s: number) => number, o: { acaba?: number; urgente?: number; trava?: [number, number][] } = {}) {
     vi.useFakeTimers({ toFake: ["setTimeout", "performance"] });
     try {
       const t0 = performance.now(), agora = () => (performance.now() - t0) / 1000; let parou: number | null = null;
+      const relogio = globalThis.setTimeout; vi.stubGlobal("setTimeout", (f: () => void, ms: number) => { const alvo = agora() + ms / 1000; return relogio(f, ((o.trava?.find(([de, ate]) => alvo >= de && alvo < ate)?.[1] ?? alvo) - agora()) * 1000); });
       const tarefa = new Promise<void>((ok) => { if (o.acaba !== undefined) setTimeout(ok, o.acaba * 1000); });
       void enquantoAnda(tarefa, () => quanto(agora()), 8000, () => o.urgente !== undefined && agora() >= o.urgente).then(() => { parou = agora(); });
       await vi.advanceTimersByTimeAsync(60_000); return parou;
-    } finally { vi.useRealTimers(); }
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
   }
   it("espera a sala inteira enquanto o download anda, mesmo que demore", async () => { expect(await parouEm((s) => s / 40, { acaba: 40 })).toBeCloseTo(40, 0); });
   it("para de esperar quando o download trava por 8 s", async () => { expect(await parouEm(() => 0)).toBeCloseTo(8, 0); expect(await parouEm((s) => Math.min(s, 5) / 40)).toBeCloseTo(13, 0); });
   it("queda da rede que volta ao mesmo ponto não conta como avanço", async () => { expect(await parouEm((s) => (s % 4) / 10)).toBeLessThan(13); });
+  it("página travada não é download parado: aparelho lento passa segundos montando a cena, e o arquivo continua chegando", async () => {
+    const trava: [number, number][] = [[0, 5.2], [5.2, 9.7]];                    // medido numa máquina lenta: a fila desistia aos 9,7 s com 20% já baixados
+    expect(await parouEm((s) => (s < 9.6 ? 0 : s / 48), { acaba: 40, trava })).toBeCloseTo(40, 0);
+    expect(await parouEm((s) => (s < 11 ? 0 : s / 48), { acaba: 40, trava })).toBeCloseTo(40, 0);   // nem quando a página volta antes de a rede avisar o que trouxe
+    expect(await parouEm(() => 0, { trava })).toBeCloseTo(15.7, 0);               // download parado de verdade: desiste, só um pouco depois
+  });
   it("para na hora se o jogador entra em outra sala que ainda falta", async () => { expect(await parouEm((s) => s / 40, { urgente: 6 })).toBeCloseTo(6, 0); });
 });

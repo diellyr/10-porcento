@@ -21,11 +21,14 @@ export function quantoChegou(urls: readonly string[]): number {
   const total = tem.reduce((s, c) => s + c.total, 0), medio = total / tem.length; return tem.reduce((s, c) => s + c.veio, 0) / (total + medio * (urls.length - tem.length));
 }
 
-/** Espera a tarefa enquanto o download dela anda. Para de esperar (e a tarefa continua sozinha) se ele ficar `ms` parado ou se aparecer algo mais urgente. */
+/**
+ * Espera a tarefa enquanto o download dela anda. Para de esperar (e a tarefa continua sozinha) se ele ficar `ms` parado ou se aparecer algo mais urgente.
+ * Página travada não é download parado: um aparelho lento passa segundos montando a cena, sem ver o que a rede trouxe. Por isso cada volta olha primeiro o avanço e conta, no máximo, 1 s.
+ */
 export async function enquantoAnda(tarefa: Promise<unknown>, quanto: () => number, ms: number, urgente: () => boolean = () => false): Promise<void> {
-  let acabou = false, maior = 0, mudou = performance.now(); const fim = tarefa.then(() => { acabou = true; });
-  while (!acabou && !urgente() && performance.now() - mudou < ms) {
-    const n = quanto(); if (n > maior) { maior = n; mudou = performance.now(); }
+  let acabou = false, maior = 0, parado = 0, antes = performance.now(); const fim = tarefa.then(() => { acabou = true; });
+  while (!acabou && !urgente() && parado < ms) {
     await Promise.race([fim, new Promise((ok) => { setTimeout(ok, 250); })]);
+    const n = quanto(), agora = performance.now(); parado = n > maior ? 0 : parado + Math.min(1000, agora - antes); maior = Math.max(maior, n); antes = agora;
   }
 }
