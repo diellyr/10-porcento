@@ -5,7 +5,7 @@ import { falasDoJogo } from "@/game/audio/falas";
 import { enderecoDaFala, type Gravadas } from "@/game/audio/gravadas";
 import VOZES from "@/game/audio/vozes.json";
 import { encerramento, FALAS_DO_FIM, rotaDoFim, type FalaDoFim } from "@/game/content/encerramento";
-import { arquivoDoFilme, filmeDoFim, FILMES, videoDoFilme } from "@/game/content/filmes";
+import { arquivoDoFilme, falasDoFilme, filmeDoComeco, filmeDoFim, FILMES, videoDoFilme, type FilmeId } from "@/game/content/filmes";
 import ARQUIVOS from "@/game/content/filmes.json";
 import { LEVELS } from "@/game/content/levels";
 import { fictionalScenario } from "@/game/content/scenario";
@@ -78,23 +78,39 @@ describe("fim de cada fase", () => {
   it("quem encerra no meio vai direto para o balanço", () => { for (let nv = 1; nv <= 7; nv++) expect(encerramento(partida(nv, "balanco-parcial"), false), String(nv)).toBeNull(); });
 });
 
-describe("vídeos do fim da carreira", () => {
-  it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; nas outras fases, nenhum", () => {
+const FASES_COM_VIDEO = [1], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
+describe("vídeos", () => {
+  it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; festa para toda fase terminada, com qualquer resultado", () => {
     expect(filmeDoFim(partida(7, "presidencia"))).toBe("vitoria"); expect(filmeDoFim(partida(7, "imperador"))).toBe("prisao");
-    expect(filmeDoFim(partida(7, "gestao-insuficiente"))).toBeNull(); expect(filmeDoFim(partida(7, "balanco-parcial"))).toBeNull();
-    for (const nv of seis) for (const id of ["reconhecimento", "responsabilizacao", "gestao-insuficiente", "balanco-parcial"] as const) expect(filmeDoFim(partida(nv, id)), `${nv} ${id}`).toBeNull();
+    for (const nv of [...seis, 7]) {
+      const tem = FASES_COM_VIDEO.includes(nv);
+      for (const id of [...(nv < 7 ? ["reconhecimento", "responsabilizacao"] as const : []), "gestao-insuficiente"] as const) expect(filmeDoFim(partida(nv, id)), `${nv} ${id}`).toBe(tem ? `festa-${nv}` : null);
+      expect(filmeDoFim({ ...partida(nv, "balanco-parcial"), phase: "abandonada" }), `${nv}: largar no meio não tem festa`).toBeNull();
+      expect(filmeDoFim({ ...partida(nv, "reconhecimento"), phase: "jogando", ending: null }), `${nv}: fase em andamento`).toBeNull();
+      expect(filmeDoComeco(nv), `posse ${nv}`).toBe(tem ? `posse-${nv}` : null);
+    }
+  });
+  it("na festa, a última fala muda com o resultado: desvio nunca é comemorado em silêncio", () => {
+    for (const nv of FASES_COM_VIDEO) {
+      const fim = (id: EndingResult["id"]) => falasDoFilme(`festa-${nv}`, partida(nv, id)), ultimas = (["reconhecimento", "responsabilizacao", "gestao-insuficiente"] as const).map((id) => fim(id).at(-1)!);
+      expect(new Set(ultimas.map((x) => x.texto)).size).toBe(3); expect(ultimas.map((x) => x.so)).toEqual(["boa", "desvio", "fraca"]); expect(ultimas[1]!.quem).toBe("celia");
+      for (const id of ["reconhecimento", "responsabilizacao", "gestao-insuficiente"] as const) expect(fim(id)).toHaveLength(4);
+    }
   });
   it("a narração está gravada e entra na ordem, sem uma fala por cima da outra", () => {
     const todas = new Set(falasDoJogo().map((f) => f.id));
     for (const f of Object.values(FILMES)) {
-      const fim = f.falas.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000); // MP3 de 64 kbit/s constantes
-      f.falas.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!));
+      for (const d of ["boa", "desvio", "fraca"] as const) {
+        const L = f.falas.filter((x) => !x.so || x.so === d), fim = L.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000); // MP3 de 64 kbit/s constantes
+        L.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!)); expect(fim.at(-1), `${f.id}: a última fala cabe no vídeo`).toBeLessThan(f.dura);
+      }
       for (const x of f.falas) { expect(todas.has(`filme-${f.id}.${x.id}`)).toBe(true); expect(enderecoDaFala(G, `filme-${f.id}.${x.id}`, x.texto), `${f.id} ${x.id}`).not.toBeNull(); }
     }
   });
   it("os letreiros entram um de cada vez, com o nome e os números da partida", () => {
     const boa = partida(7, "presidencia", { eleicao: { pct: 57.31, venceu: true } }), ruim = partida(7, "imperador", { personal: desvio, bens: 77_777.77 });
-    for (const [s, f] of [[boa, FILMES.vitoria], [ruim, FILMES.prisao]] as const) {
+    const fases = FASES_COM_VIDEO.flatMap((n) => [[partida(n, "reconhecimento"), FILMES[`posse-${n}`]!], [partida(n, "responsabilizacao", { personal: desvio, bens: 54_321.98 }), FILMES[`festa-${n}`]!]] as const);
+    for (const [s, f] of [[boa, FILMES.vitoria], [ruim, FILMES.prisao], ...fases] as const) {
       const L = f.letreiros(s); let antes = 0;
       for (const l of L) { expect(l.de, l.texto).toBeGreaterThanOrEqual(antes); expect(l.ate - l.de, l.texto).toBeGreaterThan(3); antes = l.ate; } // mais de 3 segundos para ler
       expect(antes).toBeLessThanOrEqual(f.dura); expect(L.map((l) => l.texto).join(" ")).toContain("Zuleica Quadros");
@@ -106,8 +122,9 @@ describe("vídeos do fim da carreira", () => {
   });
   it("cada avatar tem o seu vídeo, o primeiro também em WebM, e a lista confere com os arquivos", () => {
     const nomes = ["av1.mp4", "av1.webm", "av2.mp4", "av3.mp4", "av4.mp4", "av5.mp4", "av6.mp4", "cartaz.webp", "efeitos.mp3", "musica.mp3"];
-    for (const id of ["vitoria", "prisao"] as const) {
-      const lista = ARQUIVOS[id] as unknown as Record<string, [string, number]>, pasta = `public/jogo/filmes/${id}`;
+    expect(Object.keys(FILMES).sort()).toEqual([...VIDEOS].sort()); expect(Object.keys(ARQUIVOS).sort()).toEqual([...VIDEOS].sort());
+    for (const id of VIDEOS) {
+      const lista = (ARQUIVOS as unknown as Record<string, Record<string, [string, number]>>)[id]!, pasta = `public/jogo/filmes/${id}`;
       expect(readdirSync(pasta).sort(), id).toEqual(nomes); expect(Object.keys(lista).sort(), id).toEqual(nomes);
       for (const n of nomes) {
         const b = readFileSync(`${pasta}/${n}`); expect([createHash("sha256").update(b).digest("hex").slice(0, 8), b.length], `${id}/${n}`).toEqual(lista[n]);

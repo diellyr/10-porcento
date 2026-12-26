@@ -7,6 +7,7 @@ do segundo avatar em diante, só a região em que a pessoa aparece é filmada.
 from __future__ import annotations
 
 import math
+import os
 
 import bpy
 import numpy as np
@@ -67,8 +68,13 @@ def turma(sc, L):
 
 
 def gravada(fala, inicio):
-    """A voz de quem fala em cena, para a boca acompanhar. Numa prévia antes da gravação, a pessoa só sorri."""
-    return Voz(fala, inicio) if (VOZES / f"{fala}.mp3").exists() else None
+    """A voz de quem fala em cena, para a boca acompanhar. Sem a gravação na pasta, a filmagem para: a boca parada só apareceria no vídeo pronto.
+    Para uma prévia antes de gravar, `SEM_VOZ=1`: a pessoa só sorri."""
+    if (VOZES / f"{fala}.mp3").exists():
+        return Voz(fala, inicio)
+    if os.environ.get("SEM_VOZ"):
+        return None
+    raise SystemExit(f"falta a gravação public/audio/vozes/{fala}.mp3 (para uma prévia sem voz, SEM_VOZ=1)")
 
 
 def animar(gente, t, olhando=None, pulo=0.05, forca=0.75, vozes=()):

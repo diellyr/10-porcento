@@ -8,7 +8,7 @@ import { LOCATIONS } from "@/game/content/locations";
 import { fictionalScenario } from "@/game/content/scenario";
 import { buildEnding } from "@/game/engine/endings";
 import { apply } from "@/game/engine/rules";
-import type { GameState, LocationId } from "@/game/engine/types";
+import type { Action, GameState, LocationId } from "@/game/engine/types";
 
 /**
  * Jogo completo pela interface (toque/clique): campanha de 10 casos nas duas trajetórias.
@@ -16,7 +16,7 @@ import type { GameState, LocationId } from "@/game/engine/types";
  */
 const CONFIG = { mudo: true, voz: 0, musica: 0, efeitos: 0, reduzirMovimento: true, qualidade3d: process.env.E2E_Q3D ?? "2d", altoContraste: false, textoGrande: false };
 
-async function novaPartida(page: Page, nome: string, config: object = CONFIG) {
+async function novaPartida(page: Page, nome: string, config: object = CONFIG, comPosse = false) {
   await page.addInitScript((c) => { try { localStorage.setItem("meus10:config", JSON.stringify(c)); } catch { /* */ } }, config);
   await page.goto("/jogo?acao=novo");
   await page.getByLabel("Nome fictício").fill(nome);
@@ -27,6 +27,13 @@ async function novaPartida(page: Page, nome: string, config: object = CONFIG) {
     await opt.click();
     await page.waitForTimeout(1900);
   }
+  if (!comPosse) await pularVideo(page, "posse-1");
+}
+
+/** A posse e a festa entram sozinhas no começo e no fim da fase; com movimento reduzido, esperam a pessoa escolher. */
+async function pularVideo(page: Page, qual: string) {
+  const f = page.locator(`[data-filme="${qual}"]`); await expect(f).toBeVisible({ timeout: 15_000 });
+  await f.getByRole("button", { name: /Continuar sem o vídeo|Pular vídeo/ }).click(); await expect(f).toHaveCount(0);
 }
 
 async function irPara(page: Page, loc: LocationId) {
@@ -138,7 +145,8 @@ test("campanha competente pela interface: reconhecimento, relatório coerente e 
   for (const c of CASES.filter((x) => x.caso <= 10).slice(2)) {
     await page.getByRole("button", { name: /Começar a investigar/ }).click(); await conversar(page); await explorar(page, c.caso); await confrontar(page, c.caso); await decidir(page, c.caso, best[c.caso]!); await proximo(page);
   }
-  // cena final (diálogo de encerramento) e resultado
+  // a festa, a cena final (diálogo de encerramento) e o resultado
+  await pularVideo(page, "festa-1");
   await conversar(page);
   await expect(page.getByRole("heading", { level: 1, name: /Reconhecimento da comunidade/ })).toBeVisible();
   await expect(page.getByText("encerramento local", { exact: false }).first()).toBeVisible();
@@ -165,6 +173,7 @@ test("campanha com desvio confirmado termina em responsabilização e o relatór
     const m: Record<number, { opcao: string; pct?: number }> = { 1: { opcao: "aurora", pct: 6.5 }, 2: { opcao: "escala-risco" }, 3: { opcao: "manutencao-inclusa" }, 4: { opcao: "economia-direcionada" }, 5: { opcao: "corrigir-cronograma" }, 6: { opcao: "conferir-liquidar-parcial" }, 7: { opcao: "abrir-tudo" }, 8: { opcao: "cotar-esclarecer" }, 9: { opcao: "reforco-emergencial" }, 10: { opcao: "prestacao-completa" } };
     return m[n]!;
   });
+  await pularVideo(page, "festa-1");
   await conversar(page);
   await expect(page.getByRole("heading", { level: 1, name: /Responsabilização/ })).toBeVisible();
   await page.getByRole("tab", { name: /Relatório/ }).click();
@@ -210,6 +219,36 @@ test("as conversas tocam as falas gravadas, uma de cada vez, e a próxima já fi
   await conversar(page);
   expect(ruins).toEqual([]);
   expect(new Set(audios).size).toBe(audios.length); // nenhuma fala baixada duas vezes
+});
+
+test("a fase começa com a posse, com o nome de quem joga, e ela não volta ao reabrir a partida", async ({ page }) => {
+  await novaPartida(page, "Lia Teste", { ...CONFIG, reduzirMovimento: false }, true);
+  const f = page.locator('[data-filme="posse-1"]'); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 }); await expect(f).toContainText(FILMES["posse-1"]!.falas[0]!.texto);
+  await page.evaluate(() => { document.querySelector("video")!.currentTime = 8; }); await expect(f).toContainText("Lia Teste"); await expect(f).toContainText("UPA 24h Dona Esperança");
+  await expect(page.getByRole("dialog", { name: /Episódio 1/ })).toBeVisible({ timeout: 15_000 }); await expect(f).toHaveCount(0);   // acaba sozinho e abre o primeiro caso
+  await page.goto("/jogo?acao=continuar"); await page.getByRole("button", { name: "Continuar", exact: true }).first().click();
+  await expect(page.getByRole("dialog", { name: /Episódio 1/ })).toBeVisible(); await expect(page.locator("[data-filme]")).toHaveCount(0);
+});
+
+test("a fase termina com a festa, a última fala muda com o resultado, e dá para rever", async ({ page }) => {
+  // os dois últimos casos da fase 1 pelo motor, o penúltimo com desvio; o último avanço é na tela
+  let s!: GameState, k = 0; const faz = (de: GameState | null, a: Action) => { const r = apply(de, `e${k++}`, a); if (!r.ok) throw new Error(r.error); s = r.state; };
+  faz(null, { type: "start", playerName: "Nico Teste", avatar: "av1", scenario: fictionalScenario("2026-10-08T00:00:00.000Z"), seed: 7, gameId: "quase" }); s = { ...s, phase: "jogando", caso: 9 };
+  for (const optionId of ["compra-dispensa", "resumo-positivo"]) {
+    const d = DECISION_BY_ID[CASES.find((c) => c.caso === s.caso)!.decisao]!; if (s.caso === 10) faz(s, { type: "go", location: d.mesa }); else s = { ...s, location: d.mesa };
+    faz(s, { type: "decide", decisionId: d.id, optionId, ...(s.caso === 9 ? { deviationPct: 5, confirmDeviation: true } : {}) }); if (s.caso === 9) faz(s, { type: "advance" });
+  }
+  await page.addInitScript(([c, j]) => {
+    localStorage.setItem("meus10:config", JSON.stringify(c)); if (localStorage.getItem(`meus10:save:${j.id}`)) return;
+    localStorage.setItem(`meus10:save:${j.id}`, JSON.stringify(j)); localStorage.setItem("meus10:saves", JSON.stringify([{ id: j.id, nome: j.player.nome, unidade: j.scenario.unidade, caso: j.caso, fase: j.phase, final: null, atualizadoEm: new Date().toISOString(), origem: "local" }]));
+  }, [{ ...CONFIG, reduzirMovimento: false }, s] as const);
+  await page.goto("/jogo?acao=continuar"); await page.getByRole("button", { name: "Continuar", exact: true }).first().click(); await proximo(page);
+  const f = page.locator('[data-filme="festa-1"]'), fala = (so: string) => FILMES["festa-1"]!.falas.find((x) => x.so === so)!.texto;
+  await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 }); await page.evaluate(() => { document.querySelector("video")!.currentTime = 10; });
+  await expect(f).toContainText(fala("desvio")); await expect(f).toContainText("Nico Teste e equipe"); await expect(f).toContainText("Fim da fase 1");
+  await expect(page.getByRole("dialog", { name: "Conversa: Encerramento" })).toBeVisible({ timeout: 15_000 }); await page.getByRole("button", { name: "Sair da conversa" }).click();
+  await page.getByRole("button", { name: "Ver o vídeo" }).click(); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 }); await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Responsabilização");
 });
 
 /** Abre uma partida já encerrada na última fase, como a de quem terminou o jogo neste navegador. */

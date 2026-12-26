@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { audio, type Trilha } from "../audio/AudioManager";
 import { CHARACTERS } from "../content/characters";
-import { arquivoDoFilme, FILMES, videoDoFilme, type FilmeId, type Formato } from "../content/filmes";
+import { arquivoDoFilme, falasDoFilme, filmeDe, videoDoFilme, type FilmeId, type Formato } from "../content/filmes";
 import type { GameState } from "../engine/types";
 import { FictionBadge, onColor } from "./atoms";
 import { useGame } from "./store";
@@ -38,7 +38,7 @@ function baixar(id: FilmeId, avatar: string, formato: Formato): Baixa {
 const formas = (): Array<[Formato, "blob" | "data"]> =>
   document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"') ? [["mp4", "blob"], ["mp4", "data"], ["webm", "blob"]] : [["webm", "blob"], ["webm", "data"]];
 
-/** Adianta o vídeo do encerramento enquanto a pessoa ainda lê as consequências ou conversa. */
+/** Adianta o vídeo enquanto a pessoa ainda lê as consequências, conversa ou responde às perguntas do começo. */
 export function prepararFilme(id: FilmeId, avatar: string, reduzir: boolean) {
   const formato = formas()[0]![0]; if (soSePedir(reduzir) || baixas.has(`${id}/${avatar}.${formato}`)) return;
   baixar(id, avatar, formato);
@@ -48,12 +48,12 @@ export function prepararFilme(id: FilmeId, avatar: string, reduzir: boolean) {
 const passar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
- * Toca um filme de encerramento em tela cheia. A imagem é muda: narração, trilha, legendas e letreiros seguem o relógio do vídeo.
+ * Toca um filme em tela cheia. A imagem é muda: narração, trilha, legendas e letreiros seguem o relógio do vídeo.
  * Quando o vídeo não começa sozinho, a pessoa escolhe assistir, ler o que é dito ou continuar.
  */
 export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () => void }) {
   const { settings, setSettings } = useGame();
-  const f = FILMES[id], avatar = s.player.avatar, letras = useMemo(() => f.letreiros(s), [f, s]);
+  const f = filmeDe(id), avatar = s.player.avatar, letras = useMemo(() => f.letreiros(s), [f, s]), [falas] = useState(() => falasDoFilme(id, s));
   const [quer, setQuer] = useState(() => !soSePedir(settings.reduzirMovimento)), [lista] = useState(formas), [n, setN] = useState(0), [formato, modo] = lista[n] ?? [];
   const [vez, tentar] = useReducer((x: number) => x + 1, 0), [, mudou] = useReducer((x: number) => x + 1, 0), [url, setUrl] = useState<string | null>(null);
   const baixa = useMemo(() => (quer && formato ? baixar(id, avatar, formato) : null), [quer, id, avatar, formato, vez]), arquivo = baixa?.arquivo, falhou = !formato || !!baixa?.erro;
@@ -87,10 +87,10 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
   useEffect(() => {
     if (!quer) return;
     let vivo = true; const m = arquivoDoFilme(id, "musica.mp3"), e = arquivoDoFilme(id, "efeitos.mp3");
-    audio.unlock(); void audio.preparar(f.falas.map((x) => ({ id: `filme-${id}.${x.id}`, texto: x.texto })));
+    audio.unlock(); void audio.preparar(falas.map((x) => ({ id: `filme-${id}.${x.id}`, texto: x.texto })));
     som.current = m && e ? audio.trilha(m.url, e.url).then((t) => { if (vivo) { trilha.current = t; acertarSom(); } }) : null;
     return () => { vivo = false; trilha.current?.parar(); trilha.current = null; audio.stopVoice(); audio.congelar(false); };
-  }, [quer, id, f, acertarSom]);
+  }, [quer, id, falas, acertarSom]);
   // com o vídeo pronto, espera a trilha por até 4 segundos e começa; se ela atrasar mais, entra no ponto certo
   useEffect(() => { if (!url) return; let vivo = true; void Promise.race([som.current, passar(4000)]).then(() => { if (vivo) void tocar(); }); return () => { vivo = false; }; }, [url, tocar]);
   // a cada quadro: quem fala agora, que letreiro aparece e quanto já passou
@@ -98,13 +98,13 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
     if (!tocando) return;
     let q = 0;
     const passo = () => {
-      const t = video.current?.currentTime ?? 0; let i = -1; ate.current = t; while (i + 1 < f.falas.length && f.falas[i + 1]!.t <= t) i++;
-      const x = f.falas[i]; if (barra.current) barra.current.style.transform = `scaleX(${Math.min(1, t / f.dura)})`;
+      const t = video.current?.currentTime ?? 0; let i = -1; ate.current = t; while (i + 1 < falas.length && falas[i + 1]!.t <= t) i++;
+      const x = falas[i]; if (barra.current) barra.current.style.transform = `scaleX(${Math.min(1, t / f.dura)})`;
       if (x && i > falada.current) { falada.current = i; void audio.speak({ id: `filme-${id}.${x.id}`, texto: x.texto, voz: CHARACTERS[x.quem].voz, personagem: x.quem }); }
       setFala(x && t < x.t + 1.2 + x.texto.length / 11.5 ? i : -1); setLetra(letras.findIndex((l) => t >= l.de && t < l.ate)); q = requestAnimationFrame(passo);
     };
     q = requestAnimationFrame(passo); return () => cancelAnimationFrame(q);
-  }, [tocando, f, id, letras]);
+  }, [tocando, f, falas, id, letras]);
   // trocou de aba ou de aplicativo: o filme espera
   useEffect(() => {
     const ver = () => { if (document.hidden) { if (tocando) { volta.current = true; parar(); } } else if (volta.current) { volta.current = false; void tocar(); } };
@@ -117,7 +117,7 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
   };
 
   const cartaz = arquivoDoFilme(id, "cartaz.webp")?.url, mb = ((videoDoFilme(id, avatar, lista[0]![0])?.bytes ?? 0) / 1e6).toFixed(1).replace(".", ",");
-  const x = f.falas[fala], c = x && CHARACTERS[x.quem], l = letras[letra], pct = Math.round((baixa?.parte ?? 0) * 100);
+  const x = falas[fala], c = x && CHARACTERS[x.quem], l = letras[letra], pct = Math.round((baixa?.parte ?? 0) * 100);
   const estado = falhou ? "falhou" : !quer ? "convite" : tocando ? "tocando" : comecou || pedeToque ? "parado" : "baixando";
   // o botão tocado pode sumir da tela: o foco volta para o filme, senão Esc e espaço deixam de valer
   useEffect(() => { if (!caixa.current?.contains(document.activeElement)) caixa.current?.focus(); }, [estado]);
@@ -138,9 +138,9 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
             {estado === "parado" && <button type="button" className="g-btn yellow" onClick={() => void tocar()}>▶ Assistir ao vídeo</button>}
             {estado === "falhou" && <><p>O vídeo não carregou. O resultado da partida não muda.</p><button type="button" className="g-btn yellow" onClick={() => { setN(0); tentar(); }}>🔁 Tentar de novo</button></>}
             {estado === "convite" && <>
-              <p>Este desfecho tem um vídeo de {Math.round(f.dura)} segundos ({mb} MB).</p>
+              <p>Este momento tem um vídeo de {Math.round(f.dura)} segundos ({mb} MB).</p>
               <button type="button" className="g-btn yellow" onClick={() => { audio.unlock(); setQuer(true); }}>▶ Assistir ao vídeo</button>
-              <details><summary>Ler o que é dito no vídeo</summary><ul>{f.falas.map((k) => <li key={k.id}><b>{CHARACTERS[k.quem].nome}:</b> {k.texto}</li>)}</ul></details>
+              <details><summary>Ler o que é dito no vídeo</summary><ul>{falas.map((k) => <li key={k.id}><b>{CHARACTERS[k.quem].nome}:</b> {k.texto}</li>)}</ul></details>
             </>}
           </div>
         )}

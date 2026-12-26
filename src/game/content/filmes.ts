@@ -1,18 +1,23 @@
 import { brlShort } from "../engine/money";
 import type { CharId, Emotion, GameState } from "../engine/types";
 import arquivos from "./filmes.json";
+import { FILMES_DAS_FASES } from "./filmes-fases";
 
 /**
- * Os dois vídeos do fim da carreira: a vitória na Presidência (sem nenhum desvio) e a prisão pela Polícia Federal (final “imperador”).
+ * Os vídeos do jogo. Aqui, os dois do fim da carreira: a vitória na Presidência (sem nenhum desvio) e a prisão pela Polícia Federal (final “imperador”).
+ * A posse e a festa de cada fase estão em filmes-fases.ts.
  * A imagem é um arquivo por avatar, feito em tools/filmes, sem som nem texto. Narração, trilha, legendas e letreiros entram por cima, no tempo de cada cena.
  */
-export type FilmeId = "vitoria" | "prisao";
-export interface FalaDoFilme { id: string; t: number; quem: CharId; emocao: Emotion; texto: string }
+export type FilmeId = "vitoria" | "prisao" | `posse-${number}` | `festa-${number}`;
+/** Como a fase terminou, para a fala que muda: com reconhecimento, com desvio registrado ou sem chegar ao mínimo. */
+export type Desfecho = "boa" | "desvio" | "fraca";
+/** `so`: a fala só entra nesse desfecho. */
+export interface FalaDoFilme { id: string; t: number; quem: CharId; emocao: Emotion; texto: string; so?: Desfecho }
 /** Faixa de texto sobre a imagem, como a de um telejornal. Os números da partida ficam aqui: as falas são gravadas e não mudam. */
 export interface Letreiro { de: number; ate: number; rotulo: string; texto: string; detalhe?: string }
 export interface Filme { id: FilmeId; titulo: string; descricao: string; dura: number; falas: FalaDoFilme[]; letreiros: (s: GameState) => Letreiro[] }
 
-export const FILMES: Record<FilmeId, Filme> = {
+const FINAIS: Record<string, Filme> = {
   vitoria: {
     id: "vitoria", titulo: "A posse", descricao: "Vídeo: a apuração na televisão, a festa na praça e a posse no palácio.", dura: 28.6,
     falas: [
@@ -44,16 +49,26 @@ export const FILMES: Record<FilmeId, Filme> = {
   },
 };
 
-/** O vídeo que esta partida merece, ou null: só os dois desfechos da última fase têm vídeo. */
-export function filmeDoFim(s: GameState): FilmeId | null {
-  return s.ending?.id === "presidencia" ? "vitoria" : s.ending?.id === "imperador" ? "prisao" : null;
-}
+export const FILMES = { ...FINAIS, ...Object.fromEntries(Object.entries(FILMES_DAS_FASES).map(([id, f]) => [id, { id: id as FilmeId, ...f }])) } as Record<FilmeId, Filme>;
+export const filmeDe = (id: FilmeId): Filme => FILMES[id]!;
+
+export const desfechoDaFase = (s: GameState): Desfecho => (s.ending?.id === "reconhecimento" || s.ending?.id === "presidencia" ? "boa" : s.ending?.id === "responsabilizacao" || s.ending?.id === "imperador" ? "desvio" : "fraca");
+/** As falas desta partida, na ordem. */
+export const falasDoFilme = (id: FilmeId, s: GameState) => { const d = desfechoDaFase(s); return filmeDe(id).falas.filter((x) => !x.so || x.so === d); };
 
 /** `filmes.json` é escrito por tools/filmes/montar.py: versão e tamanho de cada arquivo de public/jogo/filmes. */
 const A = arquivos as unknown as Record<FilmeId, Record<string, [versao: string, bytes: number]>>;
 export type Formato = "webm" | "mp4";
 export function arquivoDoFilme(id: FilmeId, nome: string): { url: string; bytes: number } | null {
   const a = A[id]?.[nome]; return a ? { url: `/jogo/filmes/${id}/${nome}?v=${a[0]}`, bytes: a[1] } : null;
+}
+/** O vídeo da fase, se ela já tem um. */
+const daFase = (id: FilmeId): FilmeId | null => (FILMES[id] && A[id]?.["av1.mp4"] ? id : null);
+/** Quando a fase começa: a posse. */
+export const filmeDoComeco = (nivel: number) => daFase(`posse-${nivel}`);
+/** O vídeo que esta partida merece, ou null: os dois desfechos da última fase têm vídeo próprio; toda fase terminada tem festa. */
+export function filmeDoFim(s: GameState): FilmeId | null {
+  return s.ending?.id === "presidencia" ? "vitoria" : s.ending?.id === "imperador" ? "prisao" : s.phase === "encerrada" && s.ending ? daFase(`festa-${s.nivel}`) : null;
 }
 /** O vídeo com o personagem que a pessoa escolheu. A reserva em WebM só existe com o primeiro avatar. */
 export const videoDoFilme = (id: FilmeId, avatar: string, formato: Formato) => arquivoDoFilme(id, `${avatar}.${formato}`) ?? arquivoDoFilme(id, `av1.${formato}`);

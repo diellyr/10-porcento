@@ -45,14 +45,14 @@ falas sem gravação nessa pasta, e basta deixar em `refazer.json` as que o test
 | `publicar.py`, `preparar.py` | escolhe a melhor gravação, corta, iguala o volume (-17 LUFS) e gera o MP3 mono de 64 kbps |
 | `ouvir.py` | transcrição e fonemas, para testar a grafia de uma palavra |
 
-## Como ficou (527 falas da versão 0.15.0 e 55 da 0.16.0)
+## Como ficou (527 falas da versão 0.15.0, 55 da 0.16.0 e 8 da 0.17.0)
 
 | | |
 |---|---|
-| Falas no jogo | 582, de 30 personagens: 76 minutos, 37 MB; em média 7,9 s e 63 KB por fala |
-| Gravações feitas para chegar nelas | 839 (582 na primeira rodada, 257 refeitas) |
+| Falas no jogo | 590, de 30 personagens: 77 minutos, 37 MB; em média 7,8 s e 63 KB por fala |
+| Gravações feitas para chegar nelas | 862 (582 na primeira rodada, 257 refeitas e 23 para as 8 falas da posse e da festa da fase 1) |
 | Palavras (as 527 primeiras) | 444 transcritas iguais à legenda; em 72 a diferença é só de acento ou a legenda explica o som tão bem quanto; 11 aceitas lendo o que foi transcrito (trocas de som quase igual, como “reuniu os” por “reuni os”) |
-| Começo e fim | reouvidos no arquivo final das 582, sem palavra comida |
+| Começo e fim | reouvidos no arquivo final das 582, sem palavra comida; as 8 da fase 1, transcritas já misturadas com a música |
 | Sotaque | aprovadas pelo classificador ou pelo chiado do “ti/di”; 5 ficaram sem prova, porque a frase não tem “ti/di” (`n3-guardiao-rateio.r0`, `n4-bento-metas.i1`, `n6-ramiro-orcamento.r1`, `n7-augusto-despedida.i0`, `fim.legado`) |
 | Semelhança com o timbre do personagem | mediana 0,93; a menor, 0,83 |
 | Volume | entre -19,3 e -17,4 LUFS, pico até -0,6 dBFS |

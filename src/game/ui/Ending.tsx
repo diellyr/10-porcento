@@ -5,7 +5,7 @@ import { qualidadeFinal } from "./three/support";
 import { useEffect, useMemo, useState } from "react";
 import { audio } from "../audio/AudioManager";
 import { encerramento } from "../content/encerramento";
-import { filmeDoFim } from "../content/filmes";
+import { filmeDoComeco, filmeDoFim } from "../content/filmes";
 import { LEVELS, levelOf, nivelDe } from "../content/levels";
 import { NIVEL_MAX } from "../content/niveis";
 import { viaPromocao } from "../engine/endings";
@@ -38,7 +38,7 @@ function CoroacaoFinal({ avatar }: { avatar: string }) {
 
 /** `espera`: as últimas consequências ainda estão abertas; a conversa e o vídeo só começam depois. */
 export function Ending({ onExit, espera = false }: { onExit: () => void; espera?: boolean }) {
-  const { state: st, close, dispatch, settings } = useGame();
+  const { state: st, close, dispatch, settings, momento } = useGame();
   const s = st!;
   const e = s.ending!;
   const nv = nivelDe(s), via = viaPromocao(e), exigir = settings.exigirBoaGestao;
@@ -46,11 +46,15 @@ export function Ending({ onExit, espera = false }: { onExit: () => void; espera?
   const [livreNaCena] = useState(podeAvancar && via === "livre");   // a cena não muda no meio se a regra for ligada depois
   const conv = useMemo(() => encerramento(s, livreNaCena), [s, livreNaCena]);
   const [config, setConfig] = useState(false);
-  const filme = filmeDoFim(s);   // a posse passa antes da conversa; a prisão, depois da coroação
-  const [fase, setFase] = useState<"filme" | "cena" | "resultado">(filme === "vitoria" ? "filme" : conv ? "cena" : "resultado"), [revendo, setRevendo] = useState(false);
+  const filme = filmeDoFim(s);   // a vitória e a festa passam antes da conversa; a prisão, depois da coroação
+  const [abre] = useState(() => filme === "vitoria" || (filme !== null && filme !== "prisao" && momento?.tipo === "fim"));   // ao rever uma partida, a festa fica no botão
+  const [fase, setFase] = useState<"filme" | "cena" | "resultado">(abre ? "filme" : conv ? "cena" : "resultado"), [revendo, setRevendo] = useState(false);
   const [aba, setAba] = useState<"resumo" | "relatorio" | "cartao">("resumo");
   const bom = e.id === "reconhecimento" || e.id === "presidencia";
   useEffect(() => { if (filme) prepararFilme(filme, s.player.avatar, settings.reduzirMovimento); }, [filme, s.player.avatar, settings.reduzirMovimento]);
+  // na tela de resultado, já baixa a posse da próxima fase
+  const posse = podeAvancar ? filmeDoComeco(nv + 1) : null;
+  useEffect(() => { if (posse && fase === "resultado") prepararFilme(posse, s.player.avatar, settings.reduzirMovimento); }, [posse, fase, s.player.avatar, settings.reduzirMovimento]);
   useEffect(() => { audio.music(fase === "filme" ? null : bom ? "final" : "tenso"); if (fase === "resultado") audio.sfx(bom ? "level" : "alert"); }, [bom, fase]);
   const report = useMemo(() => buildReport(s), [s]);
   const L = levelOf(s);
@@ -59,7 +63,7 @@ export function Ending({ onExit, espera = false }: { onExit: () => void; espera?
   const final = useMemo(() => worldView(s), [s]);
 
   if (espera) return null;
-  if (fase === "filme" && filme) return <Filme id={filme} s={s} onFim={() => setFase(filme === "vitoria" && conv && !revendo ? "cena" : "resultado")} />;
+  if (fase === "filme" && filme) return <Filme id={filme} s={s} onFim={() => setFase(abre && conv && !revendo ? "cena" : "resultado")} />;
   const depoisDaCena = () => setFase(filme === "prisao" ? "filme" : "resultado");
   if (fase === "cena" && conv) return <Dialogue conv={conv} s={s} onFinish={depoisDaCena} onExit={depoisDaCena} />;
   const faltam = e.promocao.criterios.filter((c) => !c.ok);

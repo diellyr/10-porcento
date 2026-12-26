@@ -1,6 +1,6 @@
 # Roteiro: posse e festa de cada fase
 
-**Situação:** a fase 1 está pronta como piloto. As fases 2 a 7 são proposta: nada foi gravado nem filmado, e tudo aqui pode mudar.
+**Situação (26/12/2026):** estilo e roteiro aprovados pelo dono do projeto. A fase 1 está no jogo desde a versão 0.17.0; as fases 2 a 7 estão em produção.
 
 Cada fase começa com um vídeo de **posse** (cerca de 10 s) e termina com um de **festa** (cerca de 16 s). Três piadas voltam sempre:
 
@@ -10,7 +10,7 @@ Cada fase começa com um vídeo de **posse** (cerca de 10 s) e termina com um de
 
 O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se quem joga é homem ou mulher.
 
-## Fase 1: UPA (pronta)
+## Fase 1: UPA (no jogo)
 
 - **Posse**, na recepção. Joana: “Atenção, senha número um: posse da nova gestão da UPA!” Dona Célia: “Assinou, assumiu. Daqui pra frente, eu anoto tudo.”
 - **Festa**, no pátio. Dona Célia: “Falta um pedaço no bolo. Exatos dez por cento.” Toninho: “É a taxa de degustação.” Joana: “Olha a foto! Todo mundo junto!”

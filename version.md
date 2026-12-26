@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.16.0**
+**Versão atual: 0.17.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,15 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.17.0 — 2026-12-26
+
+- **A fase 1 começa com uma posse e termina com uma festa.** No começo, a equipe da UPA aplaude enquanto você assina o termo e ergue o documento. No fim, tem bolo (já sem uma fatia), dança e foto com todo mundo.
+  Quem aparece é o personagem que a pessoa escolheu, com o nome na tela, vozes gravadas, música e legenda. Dá para pausar, pular, tirar o som e rever a festa na tela de resultado.
+- A última fala da festa muda com o resultado: fase bem terminada, com dinheiro desviado ou abaixo do mínimo.
+- A posse só passa quando a fase começa: quem reabre uma partida salva volta direto para onde parou.
+- Cada vídeo tem cerca de 2 MB e baixa enquanto a pessoa responde às perguntas do começo ou lê as consequências. Com "reduzir movimento" ou economia de dados, só baixa se ela pedir.
+- As outras seis fases ganham posse e festa nas próximas versões.
 
 ### 0.16.0 — 2026-12-26
 

@@ -4,7 +4,7 @@ import { audio } from "../audio/AudioManager";
 import { CASE_BY_NUM, DECISION_BY_ID } from "../content/cases";
 import { levelOf } from "../content/levels";
 import { CONV_BY_ID } from "../content/conversations";
-import { filmeDoFim } from "../content/filmes";
+import { filmeDoComeco, filmeDoFim } from "../content/filmes";
 import { LOCATIONS } from "../content/locations";
 import { viaPromocao } from "../engine/endings";
 import { apply, makeCtx, txt } from "../engine/rules";
@@ -20,7 +20,7 @@ import { World3D, type Modo, type RoomPin } from "./three/World3D";
 import { Hud } from "./Hud";
 import { useGame } from "./store";
 import { Ending } from "./Ending";
-import { prepararFilme } from "./Filme";
+import { Filme, prepararFilme } from "./Filme";
 import { TransicaoNivel } from "./TransicaoNivel";
 
 type Overlay =
@@ -30,7 +30,7 @@ type Overlay =
   | { t: "panel"; p: "dossie" | "agenda" | "caderno" | "conta" | "dados" | "conquistas" | "mapa" | "config" | "menu" } | null;
 
 export function Play({ onExit }: { onExit: () => void }) {
-  const { state: st, dispatch, settings, sync, session } = useGame();
+  const { state: st, dispatch, settings, sync, session, momento, viuMomento } = useGame();
   const s = st!;
   const [ov, setOv] = useState<Overlay>(null);
   const hy = useHydrated();
@@ -47,13 +47,14 @@ export function Play({ onExit }: { onExit: () => void }) {
   const [transicao, setTransicao] = useState<number | null>(null);
   useEffect(() => { if (s.nivel > nivelVisto.current) setTransicao(s.nivel); nivelVisto.current = s.nivel; }, [s.nivel]);
   const fimTransicao = useCallback(() => setTransicao(null), []);
+  const posse = momento?.tipo === "comeco" ? filmeDoComeco(momento.nivel) : null;   // a fase começou agora: a posse passa antes do primeiro caso
 
   // abertura do caso: cartão de episódio uma única vez por caso
   useEffect(() => {
-    if (s.phase === "jogando" && s.casoAberto && shown.current !== s.caso && !ov) { shown.current = s.caso; setOv({ t: "caso" }); }
-  }, [s.phase, s.casoAberto, s.caso, ov]);
+    if (s.phase === "jogando" && s.casoAberto && shown.current !== s.caso && !ov && !posse) { shown.current = s.caso; setOv({ t: "caso" }); }
+  }, [s.phase, s.casoAberto, s.caso, ov, posse]);
   const acabou = s.phase === "encerrada" || s.phase === "abandonada";   // daí em diante, a música é do encerramento
-  useEffect(() => { if (!acabou) audio.music(s.personal.evidencias >= 6 ? "tenso" : s.pub.qualidade >= 70 ? "alegre" : "calmo"); }, [acabou, s.personal.evidencias, s.pub.qualidade]);
+  useEffect(() => { if (!acabou) audio.music(posse && transicao === null ? null : s.personal.evidencias >= 6 ? "tenso" : s.pub.qualidade >= 70 ? "alegre" : "calmo"); }, [acabou, posse, transicao, s.personal.evidencias, s.pub.qualidade]);
   // última decisão da carreira tomada: o desfecho já se sabe, e o vídeo dele baixa enquanto a pessoa lê as consequências
   useEffect(() => {
     if (s.phase !== "jogando" || s.casoAberto || s.caso !== levelOf(s).ultimo) return;
@@ -118,6 +119,8 @@ export function Play({ onExit }: { onExit: () => void }) {
       </>
     );
   }
+
+  if (posse && transicao === null) return <Filme key={posse} id={posse} s={s} onFim={viuMomento} />;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1320px] flex-col gap-2 p-2 sm:p-3" data-estado-jogo={s.version}>

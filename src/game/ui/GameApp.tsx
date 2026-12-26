@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { audio } from "../audio/AudioManager";
 import { AVATARS, avatarLook } from "../content/characters";
+import { filmeDoComeco } from "../content/filmes";
 import { QUIZ } from "../content/concepts";
 import { fictionalScenario } from "../content/scenario";
 import { CONTENT_VERSION, RULES_VERSION, type Scenario } from "../engine/types";
@@ -19,6 +20,7 @@ import { Portrait } from "./art/Portrait";
 import { ClassChip, FictionBadge, Modal, useHydrated } from "./atoms";
 import { SettingsPanel } from "./panels";
 import { Play } from "./Play";
+import { prepararFilme } from "./Filme";
 import { GameProvider, uid, useGame } from "./store";
 import { SearchBox } from "@/components/search-box";
 import { registrar } from "@/lib/observar";
@@ -154,8 +156,9 @@ function NewGame({ onBack }: { onBack: () => void }) {
 }
 
 function Quiz() {
-  const { state: st, dispatch } = useGame();
+  const { state: st, dispatch, settings } = useGame();
   const s = st!;
+  useEffect(() => { const f = filmeDoComeco(s.nivel); if (f) prepararFilme(f, s.player.avatar, settings.reduzirMovimento); }, [s.nivel, s.player.avatar, settings.reduzirMovimento]);
   const q = QUIZ[s.quizStep]!;
   const [eco, setEco] = useState<string | null>(null);
   const resp = (optionId: string, ecoTxt: string) => { audio.sfx("pick"); setEco(ecoTxt); setTimeout(() => { dispatch({ type: "quiz.answer", questionId: q.id, optionId }); setEco(null); }, 1700); };

@@ -51,7 +51,11 @@ interface Ctx {
   refreshSaves: () => Promise<void>;
   removeSave: (m: SaveMeta) => Promise<void>;
   setSession: (s: SessionInfo) => void;
+  /** A fase que acabou de começar ou de terminar agora, nesta tela: é quando passam a posse e a festa. Abrir uma partida salva não conta. */
+  momento: Momento | null;
+  viuMomento: () => void;
 }
+export interface Momento { tipo: "comeco" | "fim"; nivel: number }
 const C = createContext<Ctx | null>(null);
 export const useGame = () => { const c = useContext(C); if (!c) throw new Error("useGame fora do GameProvider"); return c; };
 
@@ -63,6 +67,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionInfo>(NO_SESSION);
   const [sync, setSync] = useState<SyncStatus>("local");
   const [saves, setSaves] = useState<SaveMeta[]>([]);
+  const [momento, setMomento] = useState<Momento | null>(null);
+  const viuMomento = useCallback(() => setMomento(null), []);
   const ref = useRef<GameState | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const sessionRef = useRef(session);
@@ -105,6 +111,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!r.ok) return { ok: false, error: r.error, state: antes };
     if (r.duplicate) return { ok: true, state: r.state };
     registrarMarco(a, antes, r.state);
+    if (r.state.phase !== antes?.phase) setMomento(r.state.phase === "jogando" ? { tipo: "comeco", nivel: r.state.nivel } : r.state.phase === "encerrada" ? { tipo: "fim", nivel: r.state.nivel } : null);
     ref.current = r.state; setState(r.state); saveLocal(r.state); setSaves(readIndex());
     pushServer(r.state, id, a);
     return { ok: true, note: r.note, state: r.state };
@@ -126,16 +133,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (origem === "conta") { try { const r = await fetch(`/api/game/saves/${id}`, { cache: "no-store" }); if (r.ok) s = ((await r.json()) as { state: GameState }).state; } catch { /* usa local */ } }
     s = migrarEstado(s) ?? loadLocal(id);
     if (!s) return false;
-    ref.current = s; setState(s); safe.set(K_ACTIVE, id); setSync(sessionRef.current.logado ? "sincronizado" : "local");
+    ref.current = s; setState(s); setMomento(null); safe.set(K_ACTIVE, id); setSync(sessionRef.current.logado ? "sincronizado" : "local");
     return true;
   }, []);
-  const close = useCallback(() => { ref.current = null; setState(null); void refreshSaves(); }, [refreshSaves]);
+  const close = useCallback(() => { ref.current = null; setState(null); setMomento(null); void refreshSaves(); }, [refreshSaves]);
   const removeSave = useCallback(async (m: SaveMeta) => {
     deleteLocal(m.id);
     if (m.origem === "conta") await fetch(`/api/game/saves/${m.id}`, { method: "DELETE" }).catch(() => undefined);
     await refreshSaves();
   }, [refreshSaves]);
 
-  const value = useMemo<Ctx>(() => ({ state, settings, setSettings, session, sync, saves, dispatch, load, close, refreshSaves, removeSave, setSession }), [state, settings, setSettings, session, sync, saves, dispatch, load, close, refreshSaves, removeSave]);
+  const value = useMemo<Ctx>(() => ({ state, settings, setSettings, session, sync, saves, dispatch, load, close, refreshSaves, removeSave, setSession, momento, viuMomento }), [state, settings, setSettings, session, sync, saves, dispatch, load, close, refreshSaves, removeSave, momento, viuMomento]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

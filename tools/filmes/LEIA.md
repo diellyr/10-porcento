@@ -1,11 +1,12 @@
-# Filmes do encerramento
+# Filmes do jogo
 
-A última fase termina com um vídeo: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
-**prisao** (final `imperador`: a Polícia Federal chega ao palácio, interrompe a coroação e leva quem estava no trono; 27 s). Quem vence ou
+A fase 1 começa com a **posse-1** (10,3 s) e termina com a **festa-1** (15,75 s); as outras seis estão em preparo, com o roteiro em
+`docs/ROTEIRO_POSSE_E_FESTA.md`. A última fase termina com um vídeo próprio: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
+**prisao** (final `imperador`: a Polícia Federal chega ao palácio, interrompe a coroação e leva quem estava no trono; 27 s). Quem toma posse, dança, vence ou
 é preso é o avatar que a pessoa escolheu, por isso há um arquivo por avatar.
 
 A imagem é feita aqui, com o elenco e as salas do próprio jogo (`tools/blender`), e não tem som nem texto. O resto entra no navegador, em
-`src/game/ui/Filme.tsx`, no tempo de `src/game/content/filmes.ts`: narração (as gravações `filme-*` de `tools/vozes`), trilha, legendas e
+`src/game/ui/Filme.tsx`, no tempo de `src/game/content/filmes.ts` e `filmes-fases.ts`: narração (as gravações `filme-*` de `tools/vozes`), trilha, legendas e
 os letreiros com o nome e os números da partida. Tudo é ficção: nenhum personagem, voz ou cenário imita gente ou lugar de verdade.
 
 ## Refazer
@@ -13,7 +14,7 @@ os letreiros com o nome e os números da partida. Tudo é ficção: nenhum perso
 ```bash
 export MEUS10_FILMES=~/filmes BASE_HUMANA=~/base            # pasta de trabalho; base dos personagens (tools/blender)
 python tools/filmes/atores.py av1 claudio pedro …           # 1. personagem com esqueleto e rosto
-python tools/filmes/cenarios.py praca palacio …             # 2. cenários e objetos
+python tools/filmes/cenarios.py praca palacio …             # 2. cenários e objetos (das fases: cenarios_fases.py posse1 festa1 objetos_fases)
 python tools/filmes/filmar.py v2 --avatar av1 --previa      # 3. rascunho rápido de um plano (--so 7.5,9 para instantes soltos)
 python tools/filmes/filmar.py v2 --avatar av1               # 4. quadros finais: 1280×720, 24 por segundo; retoma de onde parou
 python tools/filmes/montar.py                               # 5. vídeos, cartazes, trilha e src/game/content/filmes.json
@@ -35,7 +36,10 @@ cortadas pela borda. No aceno final (`v7`), a câmera para mais longe só com os
 Grave as falas **antes** de marcar o tempo dos planos: a voz de verdade demora mais do que a leitura em silêncio, e uma fala não pode começar com a outra
 no ar (o teste do passo 6 confere). Na festa, por exemplo, a música ganhou dois tempos antes do flagrante para a fala do bolo caber (`ANTES`).
 
-Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o
+Deixe as gravações em `public/audio/vozes` até filmar o **último** avatar. Quem fala perto da pessoa que joga é filmado de novo com cada avatar e, sem a gravação,
+sai de boca parada: aconteceu com a Joana em três dos seis. Hoje a filmagem para e diz qual fala falta; para uma prévia sem voz, `SEM_VOZ=1`.
+
+Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts` ou `filmes-fases.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o
 tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos afetados.
 
 ## Programas
@@ -49,9 +53,7 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `filmar.py` | grava os quadros de um plano |
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
-| `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: **em preparo**, ainda sem vídeo no jogo |
-| `vozes-fase-1/` | as 8 falas gravadas da posse e da festa da fase 1; vão para `public/audio/vozes/` junto com o remendo abaixo |
-| `fases-no-jogo.patch` | a parte do jogo (telas, falas e testes) da posse e da festa, guardada até os vídeos ficarem prontos; sai daqui quando entrar no código |
+| `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: cenários, cenas e trilha |
 
 ## Regras que os filmes seguem
 
