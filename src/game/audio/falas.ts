@@ -1,4 +1,6 @@
 import { CONVERSATIONS } from "../content/conversations";
+import { FALAS_DO_FIM } from "../content/encerramento";
+import { FILMES } from "../content/filmes";
 import type { Ctx } from "../content/types";
 import type { CharId, Emotion } from "../engine/types";
 
@@ -12,7 +14,7 @@ const contas = (desviado: number) => ({ state: { personal: { desviado } } }) as 
 /** Falas que mudam conforme a partida: cada versão tem a sua gravação, `<conversa>.<nó>.<versão>`. */
 const VERSOES: Record<string, Record<string, Ctx>> = { "guardiao-final.g2": { limpo: contas(0), desvio: contas(1) } };
 
-/** Todas as falas dos personagens, na ordem das conversas. É a lista que os gravadores e os testes usam. */
+/** Todas as falas dos personagens: conversas, encerramento das fases e vídeos finais. É a lista que os gravadores e os testes usam. */
 export function falasDoJogo(): Fala[] {
   const falas = CONVERSATIONS.flatMap((c) => Object.entries(c.nodes).flatMap(([no, n]): Fala[] => {
     if (n.who === "voce") return [];
@@ -21,5 +23,7 @@ export function falasDoJogo(): Fala[] {
     const versoes = VERSOES[id]; if (!versoes) throw new Error(`Fala calculada na hora sem versões gravadas: ${id}`);
     return Object.entries(versoes).map(([v, ctx]) => ({ id: `${id}.${v}`, ...base, texto: t(ctx) }));
   }));
-  return [...falas, FALA_DE_TESTE];
+  const fim = Object.entries(FALAS_DO_FIM).map(([k, [quem, emocao, texto]]): Fala => ({ id: `fim.${k}`, quem, emocao, texto }));
+  const filmes = Object.values(FILMES).flatMap((f) => f.falas.map(({ id, quem, emocao, texto }): Fala => ({ id: `filme-${f.id}.${id}`, quem, emocao, texto })));
+  return [...falas, ...fim, ...filmes, FALA_DE_TESTE];
 }

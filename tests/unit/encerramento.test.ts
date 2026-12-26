@@ -1,0 +1,91 @@
+import { statSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { falasDoJogo } from "@/game/audio/falas";
+import { enderecoDaFala, type Gravadas } from "@/game/audio/gravadas";
+import VOZES from "@/game/audio/vozes.json";
+import { encerramento, FALAS_DO_FIM, rotaDoFim, type FalaDoFim } from "@/game/content/encerramento";
+import { filmeDoFim, FILMES } from "@/game/content/filmes";
+import { LEVELS } from "@/game/content/levels";
+import { fictionalScenario } from "@/game/content/scenario";
+import { buildEnding } from "@/game/engine/endings";
+import { apply } from "@/game/engine/rules";
+import type { EndingResult, GameState } from "@/game/engine/types";
+
+/**
+ * O fim de cada fase tocava a voz do navegador porque as frases levavam o nome e os números da partida, e uma frase que muda não tem
+ * gravação. Aqui se percorrem os encerramentos das sete fases, com partidas de números quebrados, e se cobra uma gravação para cada fala.
+ */
+const inicio = (() => { const r = apply(null, "e0", { type: "start", playerName: "Zuleica Quadros", avatar: "av3", scenario: fictionalScenario("2026-10-08T00:00:00.000Z"), seed: 7, gameId: "fim" }); if (!r.ok) throw new Error(r.error); return r.state; })();
+type Muda = { pub?: Partial<GameState["pub"]>; attrs?: Partial<GameState["attrs"]>; personal?: Partial<GameState["personal"]>; eleicao?: GameState["eleicao"]; reparado?: boolean; viaRede?: boolean; elegivel?: boolean; bens?: number; legado?: number };
+/** Partida encerrada na fase `nv` com o desfecho pedido; os números são quebrados de propósito. */
+function partida(nv: number, id: EndingResult["id"], m: Muda = {}): GameState {
+  const s: GameState = { ...inicio, nivel: nv, phase: "encerrada", caso: LEVELS[nv]!.ultimo, pub: { ...inicio.pub, qualidade: 71.4, acesso: 66.6, filaMin: 37.3, ...m.pub }, attrs: { ...inicio.attrs, confianca: 63.7, ...m.attrs }, personal: { ...inicio.personal, ...m.personal }, eleicao: m.eleicao };
+  const e = buildEnding(s, id === "balanco-parcial" ? id : undefined);
+  return { ...s, ending: { ...e, id, reparado: !!m.reparado, bensPerdidos: m.bens ?? 0, legado: m.legado ?? 72, promocao: { ...e.promocao, viaRede: !!m.viaRede, elegivel: !!m.elegivel } } };
+}
+const desvio = { desviado: 1_234_567.89, restituido: 45_678.9, patrimonio: 987_654.32 }, seis = [1, 2, 3, 4, 5, 6], casos: Array<[string, GameState, boolean]> = [];
+for (const nv of seis) {
+  for (const livre of [false, true]) {
+    casos.push([`fase ${nv}, reconhecimento${livre ? ", passagem livre" : ""}`, partida(nv, "reconhecimento", { elegivel: !livre }), livre]);
+    for (const bens of [0, 54_321.98]) for (const reparado of [false, true]) for (const viaRede of [false, true]) casos.push([`fase ${nv}, responsabilização, bens ${bens}, reparado ${reparado}, rede ${viaRede}, livre ${livre}`, partida(nv, "responsabilizacao", { personal: desvio, bens, reparado, viaRede }), livre]);
+  }
+  casos.push([`fase ${nv}, reconhecimento sem promoção`, partida(nv, "reconhecimento"), false]);
+}
+for (const nv of [...seis, 7]) {
+  const ruins: Muda[] = [{}, { attrs: { confianca: 21.2 } }, { pub: { acesso: 12.9 } }, { pub: { qualidade: 8.1 } }, { legado: 11.7 }, { pub: { qualidade: 33, acesso: 44 }, attrs: { confianca: 47 }, legado: 55 }];
+  if (nv === 7) ruins.push({ eleicao: { pct: 41.37, venceu: false } }, { eleicao: { pct: 49.99, venceu: false }, attrs: { confianca: 10 } });
+  for (const r of ruins) for (const livre of nv === 7 ? [false] : [false, true]) casos.push([`fase ${nv}, insuficiente ${JSON.stringify(r)}, livre ${livre}`, partida(nv, "gestao-insuficiente", r), livre]);
+}
+casos.push(["presidência", partida(7, "presidencia", { eleicao: { pct: 57.31, venceu: true } }), false]);
+for (const bens of [0, 77_777.77]) casos.push([`imperador, bens ${bens}`, partida(7, "imperador", { personal: desvio, bens }), false]);
+
+const G = VOZES as unknown as Gravadas;
+describe("fim de cada fase", () => {
+  it("em toda partida, cada fala do encerramento tem gravação: nada cai na voz do navegador", () => {
+    expect(casos.length).toBeGreaterThan(150);
+    for (const [nome, s, livre] of casos) {
+      const c = encerramento(s, livre)!; expect(c, nome).not.toBeNull();
+      const visto: string[] = [];
+      for (let k: string | undefined = c.start; k; k = c.nodes[k]!.next) {
+        expect(visto, `${nome}: volta`).not.toContain(k); visto.push(k);
+        const texto = String(c.nodes[k]!.text); expect(enderecoDaFala(G, `${c.id}.${k}`, texto), `${nome}: ${k}`).toMatch(new RegExp(`^/audio/vozes/fim\\.${k}\\.mp3\\?v=`));
+        expect(texto, nome).not.toMatch(/Zuleica|\d/); // nem nome nem número dentro da frase
+      }
+      expect(visto.length, nome).toBeGreaterThanOrEqual(2); expect(Object.keys(c.nodes).sort(), nome).toEqual([...visto].sort());
+    }
+  });
+  it("toda frase gravada é usada em algum encerramento", () => {
+    const usadas = new Set(casos.flatMap(([, s, livre]) => rotaDoFim(s, livre).map(([k]) => k)));
+    expect((Object.keys(FALAS_DO_FIM) as FalaDoFim[]).filter((k) => !usadas.has(k))).toEqual([]);
+  });
+  it("o nome e os números da partida aparecem como etiquetas", () => {
+    const etiquetas = (s: GameState, livre = false) => new Map(rotaDoFim(s, livre).flatMap(([, d]) => d ?? []));
+    const boa = etiquetas(partida(1, "reconhecimento", { elegivel: true }));
+    expect(boa.get("Gestão de")).toBe("Zuleica Quadros"); expect([...boa.values()].join(" ")).toMatch(/\b37\b/);
+    const ruim = etiquetas(partida(2, "responsabilizacao", { personal: desvio, bens: 54_321.98, reparado: true }));
+    expect(ruim.get("Total (simulado)")).toMatch(/1,2/); expect(ruim.get("Bens perdidos (simulado)")).toMatch(/54/); expect(ruim.get("Devolvido (simulado)")).toMatch(/45|46/);
+    const urna = etiquetas(partida(7, "gestao-insuficiente", { eleicao: { pct: 41.37, venceu: false } }));
+    expect(urna.get("Votos")).toBe("41,4% (precisava de 50%)");
+  });
+  it("na gestão insuficiente, a última explicação é o que mais faltou", () => {
+    const ultima = (m: Muda) => rotaDoFim(partida(4, "gestao-insuficiente", m), false).at(-1)![0];
+    expect([ultima({ attrs: { confianca: 5 } }), ultima({ pub: { acesso: 5 } }), ultima({ pub: { qualidade: 5 } }), ultima({ legado: 5 }), ultima({ pub: { qualidade: 50, acesso: 10 } })]).toEqual(["confianca", "acesso", "qualidade", "legado", "acesso"]);
+  });
+  it("quem encerra no meio vai direto para o balanço", () => { for (let nv = 1; nv <= 7; nv++) expect(encerramento(partida(nv, "balanco-parcial"), false), String(nv)).toBeNull(); });
+});
+
+describe("vídeos do fim da carreira", () => {
+  it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; nas outras fases, nenhum", () => {
+    expect(filmeDoFim(partida(7, "presidencia"))).toBe("vitoria"); expect(filmeDoFim(partida(7, "imperador"))).toBe("prisao");
+    expect(filmeDoFim(partida(7, "gestao-insuficiente"))).toBeNull(); expect(filmeDoFim(partida(7, "balanco-parcial"))).toBeNull();
+    for (const nv of seis) for (const id of ["reconhecimento", "responsabilizacao", "gestao-insuficiente", "balanco-parcial"] as const) expect(filmeDoFim(partida(nv, id)), `${nv} ${id}`).toBeNull();
+  });
+  it("a narração está gravada e entra na ordem, sem uma fala por cima da outra", () => {
+    const todas = new Set(falasDoJogo().map((f) => f.id));
+    for (const f of Object.values(FILMES)) {
+      const fim = f.falas.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000); // MP3 de 64 kbit/s constantes
+      f.falas.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!));
+      for (const x of f.falas) { expect(todas.has(`filme-${f.id}.${x.id}`)).toBe(true); expect(enderecoDaFala(G, `filme-${f.id}.${x.id}`, x.texto), `${f.id} ${x.id}`).not.toBeNull(); }
+    }
+  });
+});

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AVATARS, CHARACTERS } from "@/game/content/characters";
+import { FALAS_DO_FIM } from "@/game/content/encerramento";
 import { LEVELS } from "@/game/content/levels";
 import FICHAS from "@/game/ui/three/elenco.json";
 import { figurantesDoNivel } from "@/game/ui/three/figurantes";
@@ -60,10 +61,8 @@ describe("retratos do elenco", () => {
   it("toda emoção usada nas conversas, nos cartões e nos avatares tem imagem", () => {
     for (const [id, x] of Object.entries(retratosPrecisos())) { for (const e of x.emo) existe(id, e, false); for (const e of x.fala) existe(id, e, true); }
   });
-  it("os finais também: as falas escritas em Ending.tsx", () => {
-    const s = fs.readFileSync(path.join(process.cwd(), "src/game/ui/Ending.tsx"), "utf8"), falas = [...s.matchAll(/\bn\((who|"[a-z]+"), "([^"]+)"/g)]; expect(falas.length).toBeGreaterThan(25);
-    const guias = [...s.match(/GUIA_NIVEL[^{]*\{([^}]*)\}/)![1]!.matchAll(/"([a-z]+)"/g)].map((m) => m[1]!); expect(guias.length).toBeGreaterThanOrEqual(4);
-    for (const [, who, emo] of falas) for (const id of who === "who" ? guias : [who!.slice(1, -1)]) existe(id, emo as Emotion, true);
+  it("as conversas de encerramento também", () => {
+    for (const [quem, emo] of Object.values(FALAS_DO_FIM)) existe(quem, emo, true);
   });
   it("sem imagem para a emoção, cai no neutro; sem personagem, no desenho", () => {
     expect(retratoDe("gestor", "surpreso")?.imagem).toContain("gestor-neutro.webp"); expect(retratoDe("ninguem", "feliz")).toBeNull(); expect(retratoDe(undefined, "feliz")).toBeNull();

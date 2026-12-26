@@ -95,6 +95,7 @@ export function Dialogue({ conv, s, onFinish, onExit }: { conv: ConversationDef;
           <div className="absolute -top-4 left-4 rounded-xl px-3 py-1 text-base font-extrabold shadow" style={{ color: onColor(char.cor), background: char.cor, fontFamily: "var(--g-display)" }}>{char.nome}</div>
           {eco && <p className="mb-2 mt-1 rounded-xl bg-[#eef2fe] px-3 py-1.5 text-sm font-semibold text-[color:var(--g-blue-d)]">Você: “{eco}”</p>}
           <p className="mt-2 min-h-[4.5rem] text-lg leading-relaxed" aria-live="polite" onClick={finish}>{shown}<span className="sr-only">{text.slice(shown.length)}</span></p>
+          {node.dados && <dl className="mt-3 flex flex-wrap gap-2" data-dados>{node.dados.map(([r, v]) => <div key={r} className="rounded-xl bg-[#eef2fe] px-3 py-1.5"><dt className="text-xs font-bold text-[color:var(--g-ink3)]">{r}</dt><dd className="text-base font-extrabold leading-tight text-[color:var(--g-blue-d)] [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {node.choices?.length ? (
               <div className="flex w-full flex-col gap-2" role="group" aria-label="Escolha sua resposta">

@@ -102,7 +102,11 @@ export interface FindingDef {
 }
 
 export interface ConvChoice { id: string; label: string; next: string; fx?: Effects; revela?: string[] }
-export interface ConvNode { who: CharId; emo: Emotion; text: Txt; next?: string; choices?: ConvChoice[]; fx?: Effects; revela?: string[] }
+export interface ConvNode {
+  who: CharId; emo: Emotion; text: Txt; next?: string; choices?: ConvChoice[]; fx?: Effects; revela?: string[];
+  /** números desta partida, em etiquetas ao lado da fala: a frase fica fixa (e gravada), o que muda aparece aqui */
+  dados?: Array<[rotulo: string, valor: string]>;
+}
 export interface ConversationDef {
   id: string;
   caso: number;
