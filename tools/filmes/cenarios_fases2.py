@@ -859,7 +859,7 @@ def objetos_cargos(s):
         with s.em(0, 0.475, 0):
             s.caixa("papelao", (0, -0.215, 0.015), (0.70, 0.43, 0.010), 0.003, mapa=False)
             with s.em(0, 0, 0.0262):
-                s.arte("promessa7", 0.68, 0.41, '<div class="f c col mao" style="background:#fffdf4;color:#1d4fb0"><div style="font-size:35cqh;line-height:.90;text-align:center;white-space:nowrap">PRAIA EM<br>BRASÍLIA</div><div style="font-size:18cqh;line-height:1;color:#b3261e;margin-top:3cqh;white-space:nowrap">fonte: confia</div></div>', ppm=900)
+                s.arte("promessa7", 0.68, 0.41, '<div class="f c col mao" style="background:#fffdf4;color:#1d4fb0"><div style="font-size:33cqh;line-height:1.06;text-align:center;white-space:nowrap">PRAIA EM<br>BRASÍLIA</div><div style="font-size:18cqh;line-height:1;color:#b3261e;margin-top:1cqh;white-space:nowrap">fonte: confia</div></div>', ppm=900)
             with s.em(0, 0, 0.0088, PI):
                 s.arte("promessa7v", 0.68, 0.41, '<div class="f c col mao" style="background:#d2b283;color:#5a3a1a"><div style="font-size:30cqh;line-height:1;text-align:center;white-space:nowrap">PROMESSA</div><div style="font-size:24cqh;line-height:1;white-space:nowrap">8 de 12</div></div>', ppm=700)
     for no, fundo, tinta, b in (("noar_aceso", "#c4000e", "#ffffff", 0.13), ("noar_apagado", "#3a1518", "#8a6a6a", 0.0)):      # pendurado no teto: a origem é o meio da caixa

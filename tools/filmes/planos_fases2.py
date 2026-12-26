@@ -359,7 +359,7 @@ def posse4a(_):
 
     def q(t):
         k = suave(t, 1.30, 2.45); s = suave(t, 0.25, 1.65); animar(gente, t, mix((1.14, 1.35, -0.8), (0.10, 1.60, 3.2), k), 0.03, vozes=diz); papel.em(t)
-        p = mix(mix((1.20, 0.93, -0.22), (1.30, 1.02, 0.02), s), (0.10, 1.62, 1.98), k) + na_mao(t, 0.5); enquadrar(cam, p, mix(mix((1.14, 0.885, -0.80), (1.14, 1.44, -0.86), s), (0.34, 1.33, -1.6), k), mix((1.14, 1.0, -0.76), olho(gente[0][0]), suave(t, 1.5, 2.2)), 30 + 10 * k)
+        p = mix(mix((1.20, 0.93, -0.22), (1.30, 1.02, 0.02), s), (0.10, 1.62, 1.98), k) + na_mao(t, 0.5); enquadrar(cam, p, mix(mix((1.14, 0.885, -0.80), (1.14, 1.44, -0.86), s), (0.34, 1.33, -1.6), k), mix((1.14, 1.0, -0.76), olho(gente[0][0]), suave(t, 1.5, 2.2)), 30 + 11.6 * k)
     rostos_livres(q, papel, gente, 2.9, (0.10, 1.62, 1.98)); return sc, q
 
 
@@ -527,7 +527,7 @@ def posse5a(_):
 
     def q(t):
         s, k = suave(t, 0.20, 1.45), suave(t, 1.40, 2.50); animar(gente, t, mix((0.6, 1.0, -0.6), (0.25, 1.60, 3.2), k), 0.03, vozes=diz); papel.em(t)
-        p = mix(mix((-0.46, 1.03, -0.12), (0.62, 1.10, -0.04), s), (0.25, 1.62, 1.82), k) + na_mao(t, 0.5); alvo = mix(mix((-0.56, 0.865, -0.82), (0.58, 0.83, -0.76), s), (0.49, 1.33, -1.7), k); enquadrar(cam, p, alvo, mix(mix((-0.56, 0.86, -0.80), (0.55, 0.83, -0.74), s), olho(gente[0][0]), suave(t, 1.6, 2.3)), 31 + 9 * k)
+        p = mix(mix((-0.46, 1.03, -0.12), (0.62, 1.10, -0.04), s), (0.25, 1.62, 1.82), k) + na_mao(t, 0.5); alvo = mix(mix((-0.56, 0.865, -0.82), (0.58, 0.83, -0.76), s), (0.49, 1.33, -1.7), k); enquadrar(cam, p, alvo, mix(mix((-0.56, 0.86, -0.80), (0.55, 0.83, -0.74), s), olho(gente[0][0]), suave(t, 1.6, 2.3)), 31 + 11 * k)
     rostos_livres(q, papel, gente, 2.9, (0.25, 1.62, 1.82)); return sc, q
 
 
@@ -815,7 +815,7 @@ def festa6a(_):
         if voz:
             n.fala(voz, t)
         n.aplicar(t, 0.45 * (1 - pego), 1 - pego); ch.em(); n.fk(); prato.em((palma(n, "l") + palma(n, "r")) / 2 + vira(n, (0.0, 0.040, 0.130)), n.ry); papel.em(t)
-        alvo = mix(mix(mix((-2.16, 0.93, -1.10), (-2.50, 0.95, -1.12), a), (-2.72, 1.26, -1.22), b), mix((0.33, 1.02, -2.60), (0.34, 1.30, -2.85), d), c); enquadrar(cam, p, alvo, mix(mix((-2.2, 0.95, -1.0), (-2.65, 1.25, -1.0), b), mix((X, 1.0, CORTINA6[1]), (X, 1.4, Z + 0.1), suave(t, 3.6, 3.9)), c), 34 + 2 * c)
+        alvo = mix(mix(mix((-2.16, 1.02, -1.10), (-2.50, 1.05, -1.12), a), (-2.72, 1.26, -1.22), b), mix((0.33, 1.02, -2.60), (0.34, 1.30, -2.85), d), c); enquadrar(cam, p, alvo, mix(mix((-2.2, 0.95, -1.0), (-2.65, 1.25, -1.0), b), mix((X, 1.0, CORTINA6[1]), (X, 1.4, Z + 0.1), suave(t, 3.6, 3.9)), c), 34 + 2 * c)
     return sc, q
 
 
