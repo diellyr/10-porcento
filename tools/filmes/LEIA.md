@@ -24,6 +24,11 @@ O Python é o do Blender (`bpy` 5.3), com `numpy`, `scipy` e `Pillow`. Os planos
 avatares; `v2 v4 v7` e `p2 p4 p6` são filmados uma vez para cada um. Sem placa de vídeo, com 4 núcleos, um quadro sai a cada 2,2 s:
 cerca de 50 minutos para o primeiro avatar dos dois filmes e 20 para cada um dos outros.
 
+Quando a câmera é igual para todos (`fixa=True` no plano), do segundo avatar em diante só se filma o retângulo onde a pessoa aparece, que é
+colado sobre o quadro do primeiro com a borda esfumada. As medidas ficam em `caixas.json`, na pasta de quadros do primeiro. `--inteiro` desliga.
+
+`montar.py --filme … --avatar … --saida <outra pasta>` faz um ensaio sem mexer na lista do jogo. `montar.py --lista` só refaz a lista.
+
 Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o
 tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos afetados.
 
@@ -38,12 +43,14 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `filmar.py` | grava os quadros de um plano |
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
+| `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: **em preparo**, ainda sem vídeo no jogo |
 
 ## Regras que os filmes seguem
 
 - **Nada pisca rápido.** Giroflex a 0,95 ciclo por segundo, em transição suave; menos de 3 flashes de imprensa por segundo.
 - **O vídeo é baixado inteiro antes de começar.** Os arquivos estáticos da Cloudflare não respondem a pedidos parciais, que o Safari exige.
-- **MP4 (H.264) para todos; WebM (VP9) só com o avatar 1**, reserva para navegador sem H.264 (é o caso do Chromium dos testes).
+- **MP4 (H.264, `crf` 28) para todos; WebM (VP9, `crf` 41) só com o avatar 1**, reserva para navegador sem H.264. São cerca de 4 MB por filme;
+  com `crf` 24 seriam 6 MB, sem diferença que se veja.
 - Com movimento reduzido ou economia de dados, nada começa sozinho: dá para assistir, ler o que é dito ou continuar.
 
 ## Licenças

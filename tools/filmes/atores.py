@@ -68,7 +68,8 @@ def poses(nome, P, B):
 # ───────────────────────── gestos de cada papel: (nome no filme, animação de base, pose dos braços, acertos) ─────────────────────────
 EM_PE, ANDA, SENTA = "Idle_Loop", "Walk_Formal_Loop", "Sitting_Idle_Loop"
 AVATAR = [("Vitoria", EM_PE, "vitoria"), ("Vitoria2", EM_PE, "vitoria2"), ("Aberto", EM_PE, "aberto"), ("Aceno", EM_PE, "aceno"), ("Aceno2", EM_PE, "aceno2"), ("Peito", EM_PE, "peito"), ("Rendido", EM_PE, "rendido"),
-          ("Algemado", ANDA, "algema"), ("AlgemadoParado", EM_PE, "algema"), ("Andar", ANDA, None), ("Trono", SENTA, "trono"), ("TronoRendido", SENTA, "rendido"), ("Susto", "Hit_Head", None)]
+          ("Algemado", ANDA, "algema"), ("AlgemadoParado", EM_PE, "algema"), ("Andar", ANDA, None), ("Trono", SENTA, "trono"), ("TronoRendido", SENTA, "rendido"), ("Susto", "Hit_Head", None),
+          ("Palmas", EM_PE, "palmas"), ("Palmas2", EM_PE, "palmas2"), ("Danca", "Dance_Loop", None)]
 TORCIDA = [("Torcida", EM_PE, "torcida"), ("Torcida2", EM_PE, "torcida2"), ("Palmas", EM_PE, "palmas"), ("Palmas2", EM_PE, "palmas2"), ("Danca", "Dance_Loop", None)]
 AGENTE = [("Andar", ANDA, None), ("Conduz", ANDA, "segura"), ("Conduz2", ANDA, "segura2"), ("ConduzParado", EM_PE, "segura"), ("ConduzParado2", EM_PE, "segura2"), ("Radio", EM_PE, "radio"), ("Aponta", EM_PE, "aponta"), ("Corre", "Jog_Fwd_Loop", None)]
 AVATARES = {f"av{i}": dict(faixa=dict(medalha=False), _gestos=AVATAR) for i in range(1, 7)}

@@ -316,8 +316,17 @@ def volume(x):
 
 
 def falas(filme):
-    """Quando alguém fala, tirado de src/game/content/filmes.ts e da duração de cada gravação (64 kbit/s: 8.000 bytes por segundo)."""
-    t = (RAIZ / "src/game/content/filmes.ts").read_text(); b = t[t.index(f"  {filme}: {{"):]; b = b[:b.index("\n  },")]; return [(float(a), float(a) + (RAIZ / f"public/audio/vozes/filme-{filme}.{i}.mp3").stat().st_size / 8000) for i, a in re.findall(r'id: "(n\d)", t: ([\d.]+)', b)]
+    """Quando alguém fala, tirado de src/game/content/filmes*.ts e da duração de cada gravação (64 kbit/s: 8.000 bytes por segundo)."""
+    r = []
+    for arq in sorted((RAIZ / "src/game/content").glob("filmes*.ts")):
+        t = arq.read_text(); m = re.search(rf'^  "?{re.escape(filme)}"?: \{{(.*?)^  \}},', t, re.S | re.M)
+        for i, a in re.findall(r'id: "(n\d[a-z]?)", t: ([\d.]+)', m[1] if m else ""):
+            v = RAIZ / f"public/audio/vozes/filme-{filme}.{i}.mp3"
+            if v.exists():
+                r.append((float(a), float(a) + v.stat().st_size / 8000))
+            else:
+                print(f"{filme}: a fala {i} ainda não foi gravada")
+    return r
 
 
 def abaixar(x, fs, db):
@@ -338,9 +347,14 @@ def gravar(x, arq, kbps):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-c:a", "libmp3lame", "-b:a", f"{kbps}k", "-map_metadata", "-1", str(arq)], input=x.astype(np.float32).tobytes(), check=True)
 
 
+def mixar(filme, musica, efeitos, saida, *fase):
+    """Os dois arquivos de um filme: acerta o volume, abaixa enquanto alguém fala, segura os picos e termina junto com a imagem."""
+    fs = falas(filme); fim = [(0, 1), (DUR[filme] - 0.5, 1), (DUR[filme] - 0.02, 0)]
+    for nome, x, alvo, db, k in (("musica", musica(*fase), -16.5, 9.0, 96), ("efeitos", efeitos(*fase), -22.0, 6.0, 64)):
+        x = envelope(x, fim); x = x * 10 ** ((alvo - volume(x)) / 20); x = limitar(abaixar(x, fs, db)); arq = Path(saida) / filme / f"{nome}.mp3"; arq.parent.mkdir(parents=True, exist_ok=True); gravar(x, arq, k); print(f"{filme}/{arq.name}: {len(x) / SR:.1f} s, {volume(x):.1f} LUFS, pico {np.abs(x).max():.2f}, {arq.stat().st_size // 1024} KB")
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); a = ap.parse_args()
-    for f, m, e in (("vitoria", musica_vitoria, efeitos_vitoria), ("prisao", musica_prisao, efeitos_prisao)):
-        fs = falas(f); fim = [(0, 1), (DUR[f] - 0.5, 1), (DUR[f] - 0.02, 0)]
-        for nome, x, alvo, db, k in (("musica", m(), -16.5, 9.0, 96), ("efeitos", e(), -22.0, 6.0, 64)):
-            x = envelope(x, fim); x = x * 10 ** ((alvo - volume(x)) / 20); x = limitar(abaixar(x, fs, db)); arq = Path(a.saida) / f / f"{nome}.mp3"; arq.parent.mkdir(parents=True, exist_ok=True); gravar(x, arq, k); print(f"{f}/{arq.name}: {len(x) / SR:.1f} s, {volume(x):.1f} LUFS, pico {np.abs(x).max():.2f}, {arq.stat().st_size // 1024} KB")
+    ap = argparse.ArgumentParser(); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); ap.add_argument("--filme", nargs="*", default=["vitoria", "prisao"]); a = ap.parse_args()
+    for f in a.filme:
+        mixar(f, *{"vitoria": (musica_vitoria, efeitos_vitoria), "prisao": (musica_prisao, efeitos_prisao)}[f], a.saida)

@@ -19,9 +19,11 @@ NOITE = [(-1, "#0a0d18"), (0, "#34386a"), (0.22, "#171e42"), (1, "#070a18")]
 MADRUGADA = [(-1, "#1a1d2a"), (0, "#f0a27a"), (0.16, "#8a80b0"), (0.5, "#2c3c78"), (1, "#121a40")]
 
 
-def plano(filme, de, ate, avatar=False):
+def plano(filme, de, ate, avatar=False, fixa=False, foto=None):
+    """`fixa`: a câmera e tudo o que não está em `quem` são iguais para todos os avatares; do segundo em diante, só essa região é filmada.
+    `foto`: instante em que a imagem para e vira retrato; dali em diante não há o que filmar (montar.py faz a moldura)."""
     def r(f):
-        PLANOS[f.__name__] = dict(filme=filme, de=de, ate=ate, avatar=avatar, f=f); return f
+        PLANOS[f.__name__] = dict(filme=filme, de=de, ate=ate, avatar=avatar, fixa=fixa, foto=foto, f=f); return f
     return r
 
 
@@ -194,7 +196,7 @@ def dia_no_palacio(sc):
     tirar("S", "fora_noite"); luz(sc, "area", (-3.2, 2.3, 2.0), 90, "#fff2dd", (0, 1.4, -1.0), 1.4); luz(sc, "area", (2.8, 2.5, 1.6), 55, "#dfeaff", (0, 1.4, -1.0), 1.4)
 
 
-@plano("vitoria", 14.3, 18.0, True)
+@plano("vitoria", 14.3, 18.0, True, fixa=True)
 def v4(av):
     """Palácio, de dia: o ex-presidente ajeita a faixa em quem acaba de tomar posse."""
     sc, info = abrir("palacio"); dia_no_palacio(sc); a = Ator(sc, av, 0.62, -1.25, -0.30, faixa=True); g = Ator(sc, "augusto", -0.16, -1.12, 1.02); voz = Voz("filme-vitoria.n3", 14.6); cam = camera(sc, 30, 2.0); h = alto(av)
@@ -208,7 +210,7 @@ def v4(av):
         for o, f in atras:
             festeja(o, t, "palmas", f, 0.0); o.olhar((0.3, 1.6, -1.2), 0.8); o.aplicar(t)
         p = mix((0.86, 1.60, 2.15), (0.58, 1.58, 1.85), suave(t, 13.6, 18.6)) + na_mao(t, 0.35); enquadrar(cam, p, (0.22, 1.36, -1.2), olho(a), 31)
-    return sc, q
+    q.quem = (a, g); return sc, q
 
 
 def g_fk(a):

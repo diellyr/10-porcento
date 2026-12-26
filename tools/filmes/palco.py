@@ -125,9 +125,9 @@ def enquadrar(o, p, alvo, foco=None, fov=None, gira_=0.0):
 class Objeto:
     """Objeto de peças.blend (nó inteiro), posto na cena por matriz a cada quadro."""
 
-    def __init__(s, sc, nome, esc=1.0):
+    def __init__(s, sc, nome, esc=1.0, arquivo="objetos"):
         s.esc = esc
-        with bpy.data.libraries.load(str(PASTA / "cenarios" / "objetos.blend"), link=False) as (de, para):
+        with bpy.data.libraries.load(str(PASTA / "cenarios" / f"{arquivo}.blend"), link=False) as (de, para):
             para.objects = [n for n in de.objects if (n.startswith("Coroa_") if nome == "coroa" else n.rstrip("0123456789.") == nome or n[:-3] == nome)]
         s.o = [o for o in para.objects if o is not None]; s.raiz = bpy.data.objects.new(nome, None); sc.collection.objects.link(s.raiz)
         for o in s.o:
@@ -358,12 +358,45 @@ def configurar(sc, larg=1280, alt=720, amostras=2, previa=False):
     c.use_fast_gi = True; c.ao_bounces_render = 1                            # do segundo rebatimento em diante, sombra de contato: metade do tempo, sem diferença visível
 
 
-def filmar(sc, quadro, de, ate, pasta, passo=1):
-    """Calcula os quadros que ainda não existem: se a máquina parar, recomeça de onde estava."""
+def caixa(sc, coisas):
+    """Retângulo da tela (x0, y0, x1, y1, de 0 a 1 a partir de baixo) que os atores e objetos ocupam neste quadro."""
+    dg = bpy.context.evaluated_depsgraph_get(); c = sc.camera; V = np.array(c.calc_matrix_camera(dg, x=sc.render.resolution_x, y=sc.render.resolution_y)) @ np.array(c.matrix_world.inverted()); L = []
+    for o in sum((x.malhas if isinstance(x, Ator) else [m for m in x.o if m.type == "MESH"] if isinstance(x, Objeto) else [x] for x in coisas), []):
+        if not o.hide_render:
+            e = o.evaluated_get(dg); v = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get("co", v); v = np.c_[v.reshape(-1, 3), np.ones(len(v) // 3)] @ (V @ np.array(e.matrix_world)).T; v = v[v[:, 3] > 0.01]; L.append(v[:, :2] / v[:, 3:] * 0.5 + 0.5)
+    p = np.concatenate(L); return [float(x) for x in np.clip([*p.min(0), *p.max(0)], 0, 1)]
+
+
+def medir(sc, quadro, de, ate, arq):
+    """Guarda as caixas de um plano inteiro (sem filmar nada): é com elas que os outros avatares sabem onde o primeiro estava."""
+    r = {}
+    for k in range(de, ate):
+        quadro(k / FPS); r[k] = caixa(sc, quadro.quem)
+    arq.parent.mkdir(parents=True, exist_ok=True); tmp = arq.with_name(f".{os.getpid()}.json"); tmp.write_text(json.dumps(r)); tmp.replace(arq)
+
+
+def colar(base, novo, c, sai, margem):
+    """Põe a região filmada por cima do quadro do primeiro avatar, com a borda esfumada."""
+    from PIL import Image
+    a, b = (np.asarray(Image.open(x).convert("RGB"), np.float32) for x in (base, novo)); h, w = a.shape[:2]; x = (np.arange(w) + 0.5) / w; y = 1 - (np.arange(h) + 0.5) / h; m = margem * 0.8
+    rampa = lambda v, i, f: np.clip(np.minimum((v - i) / m if i > 0 else 1.0, (f - v) / m if f < 1 else 1.0), 0, 1) * np.ones_like(v)
+    k = (rampa(x, c[0], c[2])[None, :] * rampa(y, c[1], c[3])[:, None])[..., None]; k = k * k * (3 - 2 * k); Image.fromarray((a * (1 - k) + b * k + 0.5).astype(np.uint8)).save(sai, compress_level=3)
+
+
+def filmar(sc, quadro, de, ate, pasta, passo=1, base=None, margem=0.05):
+    """Calcula os quadros que ainda não existem: se a máquina parar, recomeça de onde estava.
+    Com `base` (pasta do primeiro avatar, já filmada), só a região em que quem joga aparece é refeita: o resto da imagem é igual."""
     import time
-    pasta = Path(pasta); pasta.mkdir(parents=True, exist_ok=True); t0 = time.time(); n = 0; falta = [k for k in range(de, ate, passo) if not (pasta / f"{k:04d}.png").exists()]
+    pasta = Path(pasta); pasta.mkdir(parents=True, exist_ok=True); t0 = time.time(); n = 0; falta = [k for k in range(de, ate, passo) if not (pasta / f"{k:04d}.png").exists()]; r = sc.render
+    caixas = json.loads((base / "caixas.json").read_text()) if base else None
     for k in falta:
-        quadro(k / FPS); tmp = pasta / f".{k:04d}.png"; sc.render.filepath = str(tmp); bpy.ops.render.render(write_still=True); tmp.replace(pasta / f"{k:04d}.png"); n += 1
+        quadro(k / FPS); tmp = pasta / f".{k:04d}.png"; r.filepath = str(tmp); c = None
+        if base:
+            p, q = caixa(sc, quadro.quem), caixas[str(k)]; c = [max(0, min(p[0], q[0]) - margem), max(0, min(p[1], q[1]) - margem), min(1, max(p[2], q[2]) + margem), min(1, max(p[3], q[3]) + margem)]; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = c
+        bpy.ops.render.render(write_still=True)
+        if c:
+            colar(base / f"{k:04d}.png", tmp, c, tmp, margem)
+        tmp.replace(pasta / f"{k:04d}.png"); n += 1
         if n in (1, 5) or n % 25 == 0:
             print(f"{pasta.name}: {n} de {len(falta)} quadros, {(time.time() - t0) / n:.1f} s cada", flush=True)
     print(f"{pasta.name}: pronto, {len(falta)} quadros em {time.time() - t0:.0f} s", flush=True)

@@ -1,9 +1,10 @@
-"""Monta os filmes: junta os quadros de cada plano, comprime (sem som) em WebM/VP9 e MP4/H.264, faz o cartaz e atualiza a lista do jogo.
+"""Monta os filmes: junta os quadros de cada plano, comprime em MP4 (sem som), faz o cartaz e a trilha e atualiza a lista do jogo.
 
-    MEUS10_FILMES=<pasta> python tools/filmes/montar.py [--filme vitoria prisao] [--avatar av1 av2] [--saida public/jogo/filmes]
+    MEUS10_FILMES=<pasta> python tools/filmes/montar.py [--filme vitoria prisao posse-1] [--avatar av1 av2] [--saida public/jogo/filmes]
     python tools/filmes/montar.py --lista            # só refaz src/game/content/filmes.json com os arquivos que já estão na pasta
 
-O WebM é o que quase todo navegador toca; o MP4 é o do iPhone e do Safari. A narração, a trilha e os textos são do jogo (src/game/ui/Filme.tsx).
+O MP4 (H.264) toca em quase todo aparelho. O primeiro avatar também sai em WebM (VP9), para o navegador que não tem H.264: na mesma qualidade os
+dois pesam quase o mesmo, então repetir os outros só dobraria o projeto. Narração, trilha e textos entram no jogo (src/game/ui/Filme.tsx).
 """
 import argparse
 import hashlib
@@ -16,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]; FPS = 24
-CARTAZ = {"vitoria": 2.3, "prisao": 3.4}                                         # instante do filme que vira a imagem de espera
+CARTAZ = {"vitoria": 2.3, "prisao": 3.4, "posse": 1.9, "festa": 1.2}             # instante do filme que vira a imagem de espera
 COR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
 
 
@@ -27,12 +28,26 @@ def rodar(*c):
     return r.stdout
 
 
-def quadros(planos, pasta, filme, avatar):
+def retrato(q, n, pasta):
+    """A foto que fecha a festa: um clarão curto e o último quadro vira fotografia, com margem branca, que assenta de leve sobre o fundo desfocado."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    pasta.mkdir(parents=True, exist_ok=True); im = Image.open(q).convert("RGB"); W, H = im.size; m = round(H * 0.030); fundo = ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(H / 26)).resize((W, H))).enhance(0.42); L = []; e = 0.80
+    foto = Image.new("RGBA", (W + 2 * m, H + 2 * m), "#fdfcf7"); foto.paste(im, (m, m)); sombra = Image.new("RGBA", foto.size, (0, 0, 0, 150)); lado = lambda x, k, a: x.resize((round(x.width * k), round(x.height * k)), Image.LANCZOS).rotate(a, Image.BICUBIC, expand=True)
+    for i in range(n):
+        u = 1 - (1 - min(1, i / 12)) ** 3; k = 1.0 + (e - 1.0) * u; a = 2.2 * u; o = fundo.convert("RGBA"); f = lado(foto, k, a); s = lado(sombra, k, a).filter(ImageFilter.GaussianBlur(H / 60)); c = lambda x, dx=0, dy=0: ((W - x.width) // 2 + dx, (H - x.height) // 2 - round(H * 0.035 * u) + dy)
+        o.alpha_composite(Image.new("RGBA", o.size)); t_ = Image.new("RGBA", o.size); t_.paste(s, c(s, round(H * .008), round(H * .014)), s); o.alpha_composite(t_); t_ = Image.new("RGBA", o.size); t_.paste(f, c(f), f); o.alpha_composite(t_); o = o.convert("RGB")
+        claro = 0.92 * max(0.0, 1 - i / 7) ** 1.5; o = Image.blend(o, Image.new("RGB", o.size, "white"), claro) if claro > 0 else o; L.append(pasta / f"{i:04d}.png"); o.save(L[-1], compress_level=1)
+    return L
+
+
+def quadros(planos, pasta, filme, avatar, tmp=None):
     """Os quadros do filme inteiro, na ordem; para se faltar algum."""
     L = []
     for nome, p in planos.PLANOS.items():
         if p["filme"] == filme:
-            L += [pasta / (nome + (f"-{avatar}" if p["avatar"] else "")) / f"{k:04d}.png" for k in range(round(p["de"] * FPS), round(p["ate"] * FPS))]
+            onde = pasta / (nome + (f"-{avatar}" if p["avatar"] else "")); de, ate = round(p["de"] * FPS), round(p["ate"] * FPS); fim = round(p["foto"] * FPS) if p["foto"] else ate; L += [onde / f"{k:04d}.png" for k in range(de, fim)]
+            if fim < ate and L[-1].exists():
+                L += retrato(L[-1], ate - fim, Path(tmp) / f"{nome}-{avatar}")
     falta = [q for q in L if not q.exists()]
     if falta:
         sys.exit(f"{filme} {avatar}: faltam {len(falta)} quadros, o primeiro é {falta[0]}")
@@ -40,15 +55,13 @@ def quadros(planos, pasta, filme, avatar):
 
 
 def comprimir(L, dura, sai, threads):
-    """Um arquivo por formato. Começa e termina no preto; os cortes entre os planos são secos."""
+    """Um arquivo. Começa e termina no preto; os cortes entre os planos são secos."""
     with tempfile.TemporaryDirectory() as d:
         for i, q in enumerate(L):
             os.symlink(q.resolve(), Path(d) / f"{i:04d}.png")
-        ent = ["ffmpeg", "-v", "error", "-y", "-threads", threads, "-framerate", FPS, "-i", Path(d) / "%04d.png", "-an", "-map_metadata", "-1", "-vf", f"fade=t=in:d=0.35,fade=t=out:st={dura - 0.5:.2f}:d=0.5,scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p", *COR]
-        if sai.suffix == ".mp4":
-            rodar(*ent, "-c:v", "libx264", "-preset", "slow", "-crf", 24, "-maxrate", "2200k", "-bufsize", "4400k", "-profile:v", "high", "-level", "3.1", "-g", 96, "-movflags", "+faststart", sai)
-        else:
-            v = ["-c:v", "libvpx-vp9", "-crf", 35, "-b:v", "1500k", "-g", 192, "-row-mt", 1, "-tile-columns", 1, "-passlogfile", Path(d) / "passo"]; rodar(*ent, *v, "-pass", 1, "-deadline", "good", "-cpu-used", 4, "-f", "null", "/dev/null"); rodar(*ent, *v, "-pass", 2, "-deadline", "good", "-cpu-used", 1, sai)
+        cod = ["libx264", "-preset", "slow", "-crf", 28, "-profile:v", "high", "-level", "3.1", "-g", 96, "-movflags", "+faststart"] if sai.suffix == ".mp4" else ["libvpx-vp9", "-crf", 41, "-b:v", 0, "-g", 192, "-row-mt", 1, "-deadline", "good", "-cpu-used", 2]
+        rodar("ffmpeg", "-v", "error", "-y", "-threads", threads, "-framerate", FPS, "-i", Path(d) / "%04d.png", "-an", "-map_metadata", "-1",
+              "-vf", f"fade=t=in:d=0.35,fade=t=out:st={dura - 0.5:.2f}:d=0.5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", *COR, "-c:v", *cod, "-threads", threads, sai)
     t = float(rodar("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sai)); assert abs(t - dura) < 0.06, f"{sai.name}: {t} s em vez de {dura}"
     print(f"{sai.parent.name}/{sai.name}: {t:.2f} s, {sai.stat().st_size / 1e6:.2f} MB", flush=True)
 
@@ -62,15 +75,19 @@ def lista(saida):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--filme", nargs="*", default=["vitoria", "prisao"]); ap.add_argument("--avatar", nargs="*", default=[f"av{i}" for i in range(1, 7)]); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); ap.add_argument("--juntos", type=int, default=2); ap.add_argument("--threads", type=int, default=2); ap.add_argument("--lista", action="store_true"); a = ap.parse_args(); saida = Path(a.saida)
     if not a.lista:
-        sys.path.insert(0, str(Path(__file__).resolve().parent)); import palco, planos  # noqa: E401, E402
-        T = []
-        for f in a.filme:
-            (saida / f).mkdir(parents=True, exist_ok=True)
-            for i, av in enumerate(a.avatar):
-                L = quadros(planos, palco.PASTA / "quadros", f, av); T += [(L, planos.TOTAL[f], saida / f / f"{av}.{x}", a.threads) for x in ("webm", "mp4")]
-                if i == 0:
-                    rodar("ffmpeg", "-v", "error", "-y", "-i", L[round(CARTAZ[f] * FPS)], "-c:v", "libwebp", "-quality", 80, saida / f / "cartaz.webp")
-        with ThreadPoolExecutor(a.juntos) as ex:
-            list(ex.map(lambda x: comprimir(*x), T))
-        subprocess.run([sys.executable, str(Path(__file__).with_name("trilha.py")), "--saida", str(saida)], check=True)
-    lista(saida)
+        sys.path.insert(0, str(Path(__file__).resolve().parent)); import palco, planos, planos_fases  # noqa: E401, E402, F401
+        with tempfile.TemporaryDirectory() as tmp:
+            T = []
+            for f in a.filme:
+                (saida / f).mkdir(parents=True, exist_ok=True)
+                for i, av in enumerate(a.avatar):
+                    L = quadros(planos, palco.PASTA / "quadros", f, av, tmp); T += [(L, planos.TOTAL[f], saida / f / f"{av}.{x}", a.threads) for x in ("mp4", "webm")[:2 if av == "av1" else 1]]
+                    if i == 0:
+                        rodar("ffmpeg", "-v", "error", "-y", "-i", L[round(CARTAZ[f.split("-")[0]] * FPS)], "-c:v", "libwebp", "-quality", 80, saida / f / "cartaz.webp")
+            with ThreadPoolExecutor(a.juntos) as ex:
+                list(ex.map(lambda x: comprimir(*x), T))
+        for prog, fs in (("trilha.py", [f for f in a.filme if "-" not in f]), ("trilha_fases.py", [f for f in a.filme if "-" in f])):
+            if fs:
+                subprocess.run([sys.executable, str(Path(__file__).with_name(prog)), "--saida", str(saida), "--filme", *fs], check=True)
+    if saida.resolve() == RAIZ / "public/jogo/filmes":                            # um ensaio em outra pasta não mexe na lista do jogo
+        lista(saida)
