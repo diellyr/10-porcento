@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.4**
+**Versão atual: 0.15.5**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,13 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.5 — 2026-12-26
+
+- Nada muda para quem usa o site ou joga. O site foi montado com a ferramenta antiga e com a nova, e o resultado é o mesmo: a única diferença é o número da versão dela, que vai junto na lista de pacotes do projeto.
+- Ferramenta de desenvolvimento, que não vai para o site: o TypeScript, que confere o código antes de cada publicação, foi da versão 5.9 para a 7. Na montagem, essa conferência caiu de 9 para 1,4 segundo.
+- Conferido com 1.551 erros colocados de propósito em cópias do código: as duas versões reprovaram exatamente os mesmos arquivos.
+- Para quem edita o código: os avisos extras do Next dentro do editor (o complemento `next` do `tsconfig.json`) ainda dependem do TypeScript antigo e param de aparecer com o 7. A montagem e os testes não usam esse complemento.
 
 ### 0.15.4 — 2026-12-26
 
