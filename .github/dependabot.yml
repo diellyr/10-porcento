@@ -4,9 +4,23 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # Versão recém-lançada espera 7 dias antes de virar pedido (as de segurança não esperam).
+    cooldown: { default-days: 7 }
+    ignore:
+      # Os testes rodam no Node 22 (e a Cloudflare monta o site no 24): os tipos acompanham o Node usado, não o mais novo.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Banco dos testes: pglite 0.3 é o PostgreSQL 17, igual ao banco do site (a 0.6 é o 19). Subir só junto com o Supabase.
+      - dependency-name: "@electric-sql/pglite"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
+      # O three.js muda luz e materiais das salas e dos personagens: comparar fotos antes de aceitar.
+      tres-d:
+        patterns: ["three", "@types/three"]
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: ["three", "@types/three"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }

@@ -72,6 +72,8 @@ p a, .leading-relaxed a, [role="status"] a, [role="alert"] a { text-decoration: 
 .tabular { font-variant-numeric: tabular-nums; }
 
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+/* O gráfico recebe o foco também com clique ou toque: a moldura aparece só para quem usa o teclado. */
+.recharts-surface:focus:not(:focus-visible) { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

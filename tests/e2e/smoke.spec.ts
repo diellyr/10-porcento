@@ -16,6 +16,22 @@ test("busca “Praia Grande” → página do município com indicadores e fonte
   await expect(page.getByText("De cada R$ 100 gastos pela prefeitura de Praia Grande")).toBeVisible();
 });
 
+test("gráfico de evolução pelo teclado: as setas percorrem os anos e mostram os valores", async ({ page }) => {
+  await page.goto("/municipios/3541406");
+  await page.getByRole("heading", { name: /^Evolução/ }).scrollIntoViewIfNeeded(); // o gráfico só é baixado quando aparece
+  const grafico = page.getByRole("application", { name: /Gráfico de evolução anual: Arrecadação, Despesa liquidada/ });
+  await expect(grafico).toBeVisible({ timeout: 30_000 });
+  await grafico.focus();
+  const dica = page.locator(".recharts-tooltip-wrapper");
+  await expect(dica).toContainText(/20\d\d\s*Arrecadação : R\$\s.*Despesa liquidada : R\$\s/);
+  const ano = async () => Number((await dica.innerText()).match(/20\d\d/)?.[0]);
+  const primeiro = await ano();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(ano).toBe(primeiro + 1);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(ano).toBe(primeiro);
+});
+
 test("Para onde vão R$100: muda para ‘por tipo de gasto’", async ({ page }) => {
   await page.goto("/para-onde-vai");
   await expect(page.getByText(/De cada R\$ 100 gastos/)).toBeVisible({ timeout: 30_000 });

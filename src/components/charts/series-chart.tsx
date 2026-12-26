@@ -25,18 +25,20 @@ export default function SeriesChart({ series, unit = "BRL", kind = "auto", heigh
     return [`${fmtTip(v)}${c === null ? "" : ` (${formatPercent(c, { signed: true })} vs ${y - 1})`}`, name] as [string, string];
   };
   const useBars = kind === "bar" || (kind === "auto" && years.length <= 3);
-  const common = { data: rows, margin: { top: 8, right: 12, bottom: 0, left: 0 } };
-  // Recharts 2 só reconhece filhos diretos (um Fragment esconde os eixos): usamos array com keys.
+  // O gráfico recebe o foco do teclado: as setas percorrem os anos e a dica é lida em voz alta.
+  const common = { data: rows, margin: { top: 8, right: 12, bottom: 0, left: 0 }, "aria-label": `Gráfico de evolução anual: ${series.map((s) => s.name).join(", ")}.${years.length > 1 ? " Use as setas para a esquerda e para a direita para ver cada ano." : ""}` };
+  // A legenda e a dica seguem a ordem das séries (o padrão do Recharts 3 é a ordem alfabética).
+  const ordem = (item: { dataKey?: unknown }) => series.findIndex((s) => s.name === item.dataKey);
   const axes = [
       <CartesianGrid key="g" stroke="var(--color-line)" vertical={false} />,
       <XAxis key="x" dataKey="year" tickLine={false} axisLine={false} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} />,
       <YAxis key="y" tickFormatter={fmtAxis} tickLine={false} axisLine={false} width={64} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} />,
-      <Tooltip key="t" formatter={tip as never} contentStyle={{ borderRadius: 12, border: "1px solid var(--color-line)", fontSize: 13 }} />,
-      ...(series.length > 1 ? [<Legend key="l" wrapperStyle={{ fontSize: 13 }} />] : []),
+      <Tooltip key="t" itemSorter={ordem} formatter={tip as never} contentStyle={{ borderRadius: 12, border: "1px solid var(--color-line)", fontSize: 13 }} />,
+      ...(series.length > 1 ? [<Legend key="l" itemSorter={ordem} wrapperStyle={{ fontSize: 13 }} />] : []),
   ];
   return (
     <div>
-      <div style={{ height }} role="img" aria-label={`Gráfico de evolução anual: ${series.map((s) => s.name).join(", ")}`}>
+      <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           {useBars ? (
             <BarChart {...common}>{axes}{series.map((s) => <Bar key={s.name} dataKey={s.name} fill={s.color} radius={[6, 6, 0, 0]} maxBarSize={56} isAnimationActive={false} />)}</BarChart>

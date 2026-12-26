@@ -13,7 +13,7 @@ export function StatesMap() {
           const s = byUf.get(uf)!;
           return (
             <li key={uf} style={{ gridColumn: pos.col + 1, gridRow: pos.row + 1 }}>
-              <Link href={`/estados/${uf.toLowerCase()}`} title={s.name} aria-label={s.name} className="flex aspect-square items-center justify-center rounded-lg border border-line bg-surface text-sm font-semibold text-ink-2 shadow-[var(--shadow-card)] transition-colors hover:border-primary hover:bg-primary-50 hover:text-primary sm:text-base">
+              <Link href={`/estados/${uf.toLowerCase()}`} title={s.name} aria-label={`${uf}, ${s.name}`} className="flex aspect-square items-center justify-center rounded-lg border border-line bg-surface text-sm font-semibold text-ink-2 shadow-[var(--shadow-card)] transition-colors hover:border-primary hover:bg-primary-50 hover:text-primary sm:text-base">
                 {uf}
               </Link>
             </li>

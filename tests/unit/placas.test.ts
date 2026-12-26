@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOCATIONS } from "@/game/content/locations";
 import type { LocationId } from "@/game/engine/types";
+import { comPlaca } from "@/game/ui/comPlaca";
 import { caixaDe, encaixar, type Botao } from "@/game/ui/three/placas";
 
 const bate = (a: Botao, b: Botao) => { const p = caixaDe(a), q = caixaDe(b); return p.x1 > q.x0 && p.x0 < q.x1 && p.y1 > q.y0 && p.y0 < q.y1; };
@@ -29,5 +30,19 @@ describe("botões sobre a cena 3D", () => {
       const nomes = l.hotspots.filter((h) => h.kind === "porta").map((h) => LOCATIONS[h.entradas[0]!.ref as LocationId].curto);
       expect(new Set(nomes).size, l.id).toBe(nomes.length); for (const n of nomes) expect(n.length, `${l.id} → ${n}`).toBeLessThanOrEqual(16);
     }
+  });
+});
+
+describe("nome falado das portas e salas", () => {
+  const n = (t: string) => t.toLocaleLowerCase("pt-BR");
+  it("contém sempre o texto escrito na placa (quem usa comando de voz fala o que lê)", () => {
+    for (const [id, l] of Object.entries(LOCATIONS)) {
+      expect(n(comPlaca(l.nome, id as LocationId)), id).toContain(n(l.curto));
+      for (const h of l.hotspots.filter((x) => x.kind === "porta")) for (const e of h.entradas) expect(n(comPlaca(e.rotulo, e.ref as LocationId)), `${id} → ${e.ref}`).toContain(n(LOCATIONS[e.ref as LocationId].curto));
+    }
+  });
+  it("não repete a placa quando o nome já a contém", () => {
+    expect(comPlaca("Ir à farmácia", "farmacia")).toBe("Ir à farmácia");
+    expect(comPlaca("Ir à administração", "administracao")).toBe("Ir à administração, Gabinete");
   });
 });

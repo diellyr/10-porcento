@@ -52,7 +52,7 @@ export function ShareBar({ items, total, tail, onSelect, selected, lens }: { ite
                 </span>
               </Row>
               {lens && (
-                <button type="button" onClick={() => setOpen(explainItem(lens, it))} aria-label={`O que é ${it.label}?`}
+                <button type="button" onClick={() => setOpen(explainItem(lens, it))} aria-label={`O que é isso? ${it.label}`}
                   className="ml-8 w-fit shrink-0 whitespace-nowrap rounded-md bg-yellow-300 px-2 py-0.5 text-xs font-semibold text-yellow-950 hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:ml-0">
                   O que é isso?
                 </button>

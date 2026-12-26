@@ -193,7 +193,7 @@ export function CsvImport({ slug }: { slug: string }) {
                     </ul>
                   )}
                   {built.rows.length > 0 && (
-                    <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[34rem] text-xs">
+                    <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela: primeiras linhas já mapeadas"><table className="w-full min-w-[34rem] text-xs">
                       <caption className="sr-only">Primeiras linhas já mapeadas</caption>
                       <thead><tr className="text-left text-ink-3">{IMPORT_FIELDS.map((f) => <th key={f.key} className="py-1 pr-2 font-medium">{f.key}</th>)}</tr></thead>
                       <tbody>{built.rows.slice(0, 5).map((r, i) => <tr key={i} className="border-t border-line">{IMPORT_FIELDS.map((f) => <td key={f.key} className="py-1 pr-2">{String((r as unknown as Record<string, unknown>)[f.key] ?? "")}</td>)}</tr>)}</tbody>
@@ -220,7 +220,7 @@ export function CsvImport({ slug }: { slug: string }) {
           <div>
             <h3 className="mb-2 font-medium">Histórico de importações</h3>
             {data.history.length === 0 ? <p className="text-sm text-ink-3">Nenhuma importação ainda.</p> : (
-              <div className="overflow-x-auto"><table className="w-full min-w-[36rem] text-sm">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela: histórico de importações"><table className="w-full min-w-[36rem] text-sm">
                 <thead><tr className="text-left text-ink-3"><th className="py-1 pr-3 font-medium">Quando</th><th className="py-1 pr-3 font-medium">Arquivo</th><th className="py-1 pr-3 font-medium">Conjunto</th><th className="py-1 pr-3 font-medium">Situação</th><th className="py-1 pr-3 text-right font-medium">Gravadas</th><th className="py-1 pr-3 text-right font-medium">Rejeitadas</th><th className="py-1 font-medium"><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>{data.history.map((h) => (
                   <tr key={h.id} className="border-t border-line">

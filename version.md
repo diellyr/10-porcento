@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.2**
+**Versão atual: 0.15.3**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,20 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.3 — 2026-12-26
+
+- **Componentes do site atualizados**: Next 16.5.3 (traz as correções de segurança de 15/12/2026), React 19.3.1, acesso ao Supabase, OpenNext e Wrangler (Cloudflare), Tailwind e fontes.
+  Só entraram versões lançadas há mais de 7 dias.
+- **Servidor 35% menor** (de 4,3 MB para 2,8 MB compactados): o Next novo deixou de repetir o mesmo pedaço de código sete vezes. As telas são as mesmas, comparadas uma a uma no computador e no celular.
+- **Gráficos**: Recharts 3.11 no lugar do 2, que os autores deixaram de manter. O desenho e os números são os mesmos, com duas melhoras: dá para percorrer os anos com as setas do teclado, com a dica lida em
+  voz alta por leitores de tela, e, quando só há um ano, as barras ficam juntas em cima dele.
+- **Acessibilidade**: quem comanda por voz ou usa leitor de tela encontra pelo texto que está na tela a marca do site, o botão de compartilhar, a ajuda “O que é isso?”, os estados do mapa, as portas e as salas
+  do jogo. Em tela de celular, as tabelas largas podem ser roladas pelo teclado.
+- **Ficou como estava, de propósito**: `three` 0.186 (a versão nova muda o brilho dos metais dos personagens), `pglite` 0.3 (é o PostgreSQL 17, igual ao banco do site) e `@types/node` 22 (os testes rodam no Node 22).
+  O robô do GitHub deixou de sugerir os dois últimos e passou a esperar 7 dias por versões recém-lançadas.
+- Testes no GitHub: ferramentas na versão 7, que roda no Node 24.
+- Sem mudança no banco: nenhuma migration nova.
 
 ### 0.15.2 — 2026-12-25
 

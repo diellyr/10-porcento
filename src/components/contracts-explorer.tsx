@@ -147,7 +147,7 @@ export function ContractsExplorer() {
                   data.provenance.map((p) => `Fonte: ${p.provider} · ${p.dataset ?? ""} · coletado em ${p.fetchedAt.slice(0, 10)}`),
                 ))}>Baixar CSV</Button>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela: contratos">
                 <table className="w-full text-left text-sm">
                   <thead className="border-y border-line bg-surface-2 text-xs text-ink-3"><tr><th className="px-5 py-2">Nº</th><th className="px-3 py-2">Objeto</th><th className="px-3 py-2">{bySupplier ? "Órgão" : "Fornecedor"}</th><th className="px-3 py-2">Vigência</th><th className="px-3 py-2 text-right">Valor</th></tr></thead>
                   <tbody>

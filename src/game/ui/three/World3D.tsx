@@ -240,9 +240,9 @@ export function World3D(p: Props) {
     <div ref={host} className="relative aspect-[16/10] max-h-[72dvh] min-h-[320px] w-full select-none overflow-hidden rounded-[14px] outline-offset-2" tabIndex={0} role="group" aria-label={`Mapa 3D ${nivel === 1 ? "da UPA" : "das salas"}. Setas giram, mais e menos aproximam. Local atual: ${LOCATIONS[p.s.location].nome}.`} onKeyDown={onKey}>
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {ROOM_LIST.map((r) => { const pin = p.pins[r.id] ?? { novo: 0, objetivo: false }; return (
-          <button key={r.id} ref={(n) => { badges.current[r.id] = n; }} type="button" onClick={() => p.onGoRoom(r.id)} style={{ visibility: "hidden" }} aria-label={`Ir para ${LOCATIONS[r.id].nome}${pin.novo ? `, ${pin.novo} novidades` : ""}`}
+          <button key={r.id} ref={(n) => { badges.current[r.id] = n; }} type="button" onClick={() => p.onGoRoom(r.id)} style={{ visibility: "hidden" }} aria-label={`Ir para ${LOCATIONS[r.id].curto}${pin.novo ? `, ${pin.novo} ${pin.novo === 1 ? "novidade" : "novidades"}` : ""} (${LOCATIONS[r.id].nome})`}
             className={`pointer-events-auto absolute left-0 top-0 flex items-center gap-1 whitespace-nowrap rounded-full border-2 bg-white px-2 py-1 text-xs font-extrabold shadow-lg sm:gap-1.5 sm:border-[3px] sm:px-3 sm:py-1.5 sm:text-sm ${p.s.location === r.id ? "border-[color:var(--g-blue)]" : "border-white"}`}>
-            <span aria-hidden className={pin.objetivo ? undefined : "hidden sm:inline"}>{pin.objetivo ? "⭐" : "🏥"}</span>{LOCATIONS[r.id].curto}{pin.novo > 0 && <span className="grid size-[18px] place-items-center rounded-full bg-[color:var(--g-orange)] text-[10px] text-white sm:size-6 sm:text-xs">{pin.novo}</span>}
+            <span aria-hidden className={pin.objetivo ? undefined : "hidden sm:inline"}>{pin.objetivo ? "⭐" : "🏥"}</span>{LOCATIONS[r.id].curto}{" "}{pin.novo > 0 && <span className="grid size-[18px] place-items-center rounded-full bg-[color:var(--g-orange)] text-[10px] text-white sm:size-6 sm:text-xs">{pin.novo}</span>}
           </button>
         ); })}
         {p.hs.map((a) => <BotaoDaCena key={a.h.id} a={a} onPick={p.onPick} guardar={(n) => { marks.current[a.h.id] = n; }} style={{ visibility: "hidden" }} />)}

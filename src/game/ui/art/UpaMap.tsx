@@ -1,6 +1,7 @@
 "use client";
 import { LOCATIONS } from "@/game/content/locations";
 import type { LocationId } from "@/game/engine/types";
+import { comPlaca } from "../comPlaca";
 import { CENAS, arquivoDaCena, recorteDaSala } from "./cena";
 
 export interface MapPin { novo: number; objetivo: boolean }
@@ -18,7 +19,7 @@ export function UpaMap({ atual, pins, onSelect, nome, nivel, locais, obraConclui
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 ${aqui ? "opacity-90" : "opacity-0"}`}>
               <polygon points={area.map((p) => p.join(",")).join(" ")} fill="#fff" fillOpacity={aqui ? 0 : 0.16} stroke={aqui ? "#2a5be0" : "#fff"} strokeWidth={aqui ? 4 : 3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </svg>
-            <button type="button" onClick={() => onSelect(k)} aria-label={`${LOCATIONS[k].nome}${aqui ? " (você está aqui)" : ""}${pin.objetivo ? ", objetivo atual" : ""}${pin.novo ? `, ${pin.novo} novidade(s)` : ""}`}
+            <button type="button" onClick={() => onSelect(k)} aria-label={`${comPlaca(LOCATIONS[k].nome, k)}${aqui ? " (você está aqui)" : ""}${pin.objetivo ? ", objetivo atual" : ""}${pin.novo ? `, ${pin.novo} novidade(s)` : ""}`}
               className="absolute border-0 bg-transparent p-0 outline-none" style={recorteDaSala(area)} />
             {/* a placa fica sempre no mesmo ponto; no mapa estreito os avisos por extenso cobririam as vizinhas: bastam a placa azul e o 📍 */}
             <span aria-hidden className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>

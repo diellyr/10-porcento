@@ -115,7 +115,7 @@ export function RankingsView() {
           )}
           {data.items.length > 0 && (
             <Card className="p-0">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela: ranking">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line bg-surface-2 text-xs text-ink-3"><tr><th className="px-5 py-2">#</th><th className="px-3 py-2">{type === "STATE" ? "Estado" : "Município"}</th><th className="px-3 py-2 text-right">{compare ?? year}{compare ? ` → ${year}` : ""}</th>{!perCapita && !compare && <th className="px-3 py-2 text-right" title="Parte da soma dos itens desta lista">% da lista</th>}{compare && <th className="px-3 py-2 text-right">Variação</th>}</tr></thead>
                   <tbody>

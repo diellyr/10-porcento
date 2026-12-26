@@ -146,7 +146,7 @@ export function Explorer({ preset, initialPlace }: { preset?: Subject; initialPl
                 <h2 className="text-lg font-semibold">Tabela de dados</h2>
                 <Button variant="secondary" onClick={download}>Baixar CSV</Button>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela: valores por ano">
                 <table className="w-full text-sm">
                   <thead><tr className="border-y border-line bg-surface-2 text-left text-ink-3"><th className="sticky left-0 bg-surface-2 px-5 py-2 font-medium">Categoria</th>{yrs.map((y) => <th key={y} className="px-3 py-2 text-right font-medium">{y}</th>)}</tr></thead>
                   <tbody>{rows.map((r) => <tr key={r.key} className="border-b border-line last:border-0"><th scope="row" className="sticky left-0 bg-surface px-5 py-2 text-left font-normal">{r.name}</th>{r.cells.map((c, i) => <td key={i} className="tabular whitespace-nowrap px-3 py-2 text-right">{fmt(c)}</td>)}</tr>)}</tbody>

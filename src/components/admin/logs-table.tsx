@@ -34,7 +34,7 @@ export function LogsTable({ slug }: { slug: string }) {
         <Button variant="secondary" onClick={() => load(undefined, true)}>Recarregar</Button>
       </div>
       {err && <Notice tone="bad">{err.message}</Notice>}
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface" tabIndex={0} role="region" aria-label="Tabela: registros das consultas">
         <table className="w-full text-left text-sm">
           <thead className="bg-surface-2 text-xs text-ink-3"><tr><th className="px-3 py-2">Data</th><th className="px-3 py-2">Endpoint</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Duração</th><th className="px-3 py-2 text-right">Registros</th><th className="px-3 py-2">Erro</th></tr></thead>
           <tbody>
