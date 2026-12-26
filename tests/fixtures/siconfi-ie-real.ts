@@ -5,7 +5,7 @@
  * Despesas Pagas; Inscrição de Restos a Pagar Não Processados; Inscrição de Restos a Pagar Processados — rótulo único
  * "Total Geral da Despesa por Função" — `cod_conta` = "TotalDespesas" em todas as linhas e a função/subfunção no campo `conta`.
  * As demais linhas COMPLETAM esse layout (subfunções "01.031 - …", "Demais Subfunções", bloco intraorçamentário, totais) e NÃO
- * são cópia da API: devem ser substituídas por uma resposta completa assim que houver uma (veja docs/DATA_SOURCES.md).
+ * são cópia da API. Linhas oficiais dos outros anexos estão em siconfi-real.ts; a conferência completa, em DATA_SOURCES.md.
  */
 export const IE_COLUNAS = [
   "Despesas Empenhadas", "Despesas Liquidadas", "Despesas Pagas",
@@ -13,7 +13,7 @@ export const IE_COLUNAS = [
 ] as const;
 
 const ROTULO = "Total Geral da Despesa por Função";
-const base = (coluna: string, conta: string, valor: number) => ({ exercicio: 2024, anexo: "DCA-Anexo I-E", rotulo: ROTULO, coluna, cod_conta: "TotalDespesas", conta, valor, cod_ibge: 3541406 });
+const base = (coluna: string, conta: string, valor: number) => ({ exercicio: 2024, anexo: "DCA-Anexo I-E", rotulo: ROTULO, coluna, cod_conta: "TotalDespesas", conta, valor, cod_ibge: 3541000 });
 
 /** valor de cada linha, por coluna (índice 0..4) — facilita conferir no teste */
 export const IE_VALORES: Record<string, number[]> = {

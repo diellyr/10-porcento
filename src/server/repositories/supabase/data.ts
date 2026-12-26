@@ -3,7 +3,7 @@ import type { StoredContract } from "../../core/contracts";
 import type { RankingData, RankingQuery } from "../../core/ranking";
 import type {
   CatalogEntityInput,
-  CachedQuery, CoverageEntry, EntityCandidate, IAnalyticsRepository, ICacheRepository, IDataRepository, ImportFactsOptions, ImportFactsResult, UpsertSummary,
+  CachedQuery, CachedQueryInput, CoverageEntry, EntityCandidate, IAnalyticsRepository, ICacheRepository, IDataRepository, ImportFactsOptions, ImportFactsResult, UpsertSummary,
 } from "../../core/interfaces";
 import { unitKey } from "../../core/csv-import";
 import type { QuerySpec } from "../../core/query-spec";
@@ -18,12 +18,22 @@ const rowToEntity = (r: any): Entity => ({
 const chunk = <T>(arr: T[], n: number): T[][] => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
+const ENTITY_TTL_MS = 10 * 60_000, ENTITY_MAX = 2000;
+
 export class SupabaseDataRepository implements IDataRepository {
+  /** Nome, UF e código de um ente quase nunca mudam, e a mesma página pergunta por ele várias vezes. Só guarda o que existe. */
+  private known = new Map<string, { at: number; entity: Entity }>();
   constructor(private db: SupabaseClient) {}
 
   async findEntity(ref: EntityRef) {
+    const key = `${ref.type}:${ref.code}`, hit = this.known.get(key);
+    if (hit && Date.now() - hit.at < ENTITY_TTL_MS) return hit.entity;
     const r = must(await this.db.from("entities").select("*").eq("entity_type", ref.type).eq("code", ref.code).maybeSingle(), "findEntity");
-    return r ? rowToEntity(r) : null;
+    if (!r) return null;
+    const entity = rowToEntity(r);
+    if (this.known.size >= ENTITY_MAX) this.known.clear();
+    this.known.set(key, { at: Date.now(), entity });
+    return entity;
   }
 
   async searchEntities(query: string, types?: EntityRef["type"][], limit = 10) {
@@ -47,6 +57,7 @@ export class SupabaseDataRepository implements IDataRepository {
   async upsertEntities(cands: EntityCandidate[], sourceId: string) {
     const idByKey = new Map<string, string>();
     let total = 0;
+    this.known.clear();
     for (const type of ["COUNTRY", "STATE", "MUNICIPALITY"] as const) {
       const batch = cands.filter((c) => c.type === type);
       for (const part of chunk(batch, 1000)) {
@@ -65,6 +76,7 @@ export class SupabaseDataRepository implements IDataRepository {
 
   async upsertGenericEntities(items: CatalogEntityInput[], sourceId: string) {
     let total = 0;
+    this.known.clear();
     for (const part of chunk(items, 500)) {
       const rows = part.map((i) => ({ entity_type: i.type, code: i.code, name: i.name.slice(0, 300), attributes: i.attributes ?? {}, source_id: sourceId }));
       total += (must(await this.db.from("entities").upsert(rows, { onConflict: "entity_type,code" }).select("id"), "upsertGenericEntities") as unknown[]).length;
@@ -191,15 +203,23 @@ export class SupabaseCacheRepository implements ICacheRepository {
   constructor(private db: SupabaseClient) {}
 
   async getQuery(hash: string): Promise<CachedQuery | null> {
-    const r = must(await this.db.from("cached_queries").select("query_hash,query_type,expires_at,created_at,source_id,result_reference").eq("query_hash", hash).maybeSingle(), "getQuery") as any;
-    return r ? { queryHash: r.query_hash, queryType: r.query_type, expiresAt: r.expires_at, createdAt: r.created_at, sourceId: r.source_id, reference: r.result_reference ?? {} } : null;
+    return (await this.getQueries([hash]))[0] ?? null;
   }
 
-  async putQuery(q: Parameters<ICacheRepository["putQuery"]>[0]) {
-    must(await this.db.from("cached_queries").upsert({
+  async getQueries(hashes: string[]): Promise<CachedQuery[]> {
+    if (!hashes.length) return [];
+    const rows = must(await this.db.from("cached_queries").select("query_hash,query_type,expires_at,created_at,source_id,result_reference").in("query_hash", hashes), "getQueries") as any[];
+    return rows.map((r) => ({ queryHash: r.query_hash, queryType: r.query_type, expiresAt: r.expires_at, createdAt: r.created_at, sourceId: r.source_id, reference: r.result_reference ?? {} }));
+  }
+
+  async putQuery(q: CachedQueryInput) { await this.putQueries([q]); }
+
+  async putQueries(qs: CachedQueryInput[]) {
+    if (!qs.length) return;
+    must(await this.db.from("cached_queries").upsert(qs.map((q) => ({
       query_hash: q.hash, query_type: q.type, normalized_query: q.normalized, result_reference: q.reference, source_id: q.sourceId,
       record_count: q.recordCount, created_at: new Date().toISOString(), expires_at: q.expiresAt.toISOString(),
-    }, { onConflict: "query_hash" }), "putQuery");
+    })), { onConflict: "query_hash" }), "putQueries");
   }
 
   async touchQuery(hash: string) {
@@ -216,11 +236,14 @@ export class SupabaseCacheRepository implements ICacheRepository {
     }));
   }
 
-  async putCoverage(e: Omit<CoverageEntry, "fetchedAt">) {
-    must(await this.db.from("data_coverage").upsert({
+  async putCoverage(e: Omit<CoverageEntry, "fetchedAt">) { await this.putCoverages([e]); }
+
+  async putCoverages(es: Array<Omit<CoverageEntry, "fetchedAt">>) {
+    if (!es.length) return;
+    must(await this.db.from("data_coverage").upsert(es.map((e) => ({
       entity_id: e.entityId, source_id: e.sourceId, dataset: e.dataset, period_year: e.year, period_number: e.periodNumber,
       status: e.status, record_count: e.recordCount, fetched_at: new Date().toISOString(), expires_at: e.expiresAt,
-    }, { onConflict: "entity_id,source_id,dataset,period_year,period_number" }), "putCoverage");
+    })), { onConflict: "entity_id,source_id,dataset,period_year,period_number" }), "putCoverages");
   }
 
   async topQueries(sourceId: string, limit: number) {

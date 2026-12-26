@@ -140,7 +140,7 @@ export function templateRow(ds: DatasetDef): Record<ImportFieldKey, string> {
   const pr = periodRange(ds.periodType);
   return {
     ente_tipo: type,
-    ente_codigo: type === "COUNTRY" ? "1" : type === "STATE" ? "35" : type === "MUNICIPALITY" ? "3541406" : "36000",
+    ente_codigo: type === "COUNTRY" ? "1" : type === "STATE" ? "35" : type === "MUNICIPALITY" ? "3541000" : "36000",
     ano: String(new Date().getUTCFullYear() - 1),
     periodo: pr.max === 0 ? "" : String(pr.min),
     metrica: ds.metrics[0]!,

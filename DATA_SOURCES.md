@@ -2,7 +2,9 @@
 
 Todas são cadastradas automaticamente em `data_sources` na primeira execução (`ensureSources`, idempotente — não sobrescreve edições do admin) e administráveis em **/admin/fontes**.
 
-> **Status de verificação:** os adaptadores foram escritos a partir da documentação pública e **validados com fixtures sintéticas** (`tests/fixtures`). O ambiente de desenvolvimento não tinha acesso de rede aos domínios `*.gov.br`, então **nenhuma chamada real foi feita**. Antes de publicar, rode o checklist no final deste arquivo. Detalhes de formato que dependem de confirmação estão marcados com ⚠.
+> **O que já foi conferido com dados reais (26/12/2026):** o **SICONFI**. 141 respostas oficiais (União, SP, RJ, DF, Praia Grande, Santos e Adamantina, de 2014 a 2026) passaram pelos leitores, e os totais foram comparados com **outros** relatórios do Tesouro: a receita com o RREO e a despesa por tipo de gasto com a despesa por função. Estados e cidades batem com 0,000% de diferença; a União, com 0,01%. As linhas usadas nos testes estão em `tests/fixtures/siconfi-real.ts`.
+>
+> **O que ainda não foi:** Portal da Transparência (precisa da chave), arquivos da Receita Federal e do Tesouro (precisam de endereço). Esses adaptadores seguem a documentação pública, e os detalhes a confirmar estão marcados com ⚠.
 
 ## SICONFI — `siconfi`
 
@@ -12,13 +14,31 @@ Todas são cadastradas automaticamente em `data_sources` na primeira execução 
 | URL | `https://apidatalake.tesouro.gov.br/ords/siconfi/tt` |
 | Documentação | https://apidatalake.tesouro.gov.br/docs/siconfi/ |
 | Autenticação | nenhuma |
-| Limites | sem limite publicado; padrão do app: 60 req/min, TTL 24 h (×7 para anos fechados há > 1 ano) |
+| Limites | a especificação oficial não cita limite; padrão do app: 120 req/min, TTL 24 h (×7 para anos fechados há > 1 ano) |
 | Dados | `entes` (cadastro, população); DCA — Anexo I-C (receitas), I-D (despesas por natureza), I-E (despesas por função/subfunção); RGF — Anexo 02 (dívida consolidada e líquida) |
 | Periodicidade | DCA anual (ano fechado, divulgado no ano seguinte); RGF quadrimestral/semestral |
 | Paginação | `offset`/`limit` (5.000) até `hasMore=false` (máx. 30 páginas) |
-| Implementação | ✅ `entes`, DCA I-C/I-D/I-E, RGF-02 (⚠ códigos de conta/colunas e `co_poder`/`in_periodicidade` do RGF a confirmar com resposta real) · ⏳ RREO, MSC, extrato de entregas |
+| Implementação | ✅ `entes`, DCA I-C/I-D/I-E, RGF-02 · ⏳ RREO, MSC, extrato de entregas |
+| Primeiro ano | 2014. Antes disso a API responde sem nenhuma linha |
 
 Regras do parser (tolerante, nunca chuta): coluna ambígua ⇒ ignora; código de conta desconhecido ⇒ ignora e conta em `skipped`; **todas** as linhas recebidas e nenhuma reconhecida ⇒ erro explícito (`BAD_RESPONSE`).
+
+### Como cada relatório é lido
+
+| Relatório | O que a API manda | O que o site mostra |
+|---|---|---|
+| **Receita** (DCA I-C) | receita **bruta** e, em colunas separadas, o que sai por lei: FUNDEB, transferências a municípios e outras deduções. O sinal das deduções muda de um ano para outro | bruta **menos** as deduções, o mesmo total do RREO. O sinal é decidido pelo total de cada coluna. As contas 7 e 8 (dinheiro que circula entre órgãos do mesmo governo) ficam fora. Empréstimos (2.1) entram como receita, e o cartão “Resultado” avisa quando é só por eles que sobra dinheiro |
+| **Nível da receita** | códigos como `1.2.2.0.02.0.0`, com zero no meio; até 2017, dois dígitos nos últimos grupos | o nível é a posição do último grupo diferente de zero (`revenueLevel`), e os agregados saem sempre no formato atual |
+| **Tipo de gasto** (DCA I-D) | `DO3.1.00.00.00.00` é o grupo inteiro; `DI3.1.91.00.00.00`, a parte paga a órgãos do próprio governo | grupo menos a modalidade 91: dá o mesmo total da despesa por função |
+| **Dívida** (RGF 02) | o relatório de um período traz também os anteriores do ano. Cidades com menos de 50 mil habitantes podem publicar por semestre, no `RGF Simplificado`. O DF é pedido como estado (`co_esfera=E`) | um pedido por ano, no último período encerrado; só se ele vier vazio tenta o semestral e o período anterior |
+| **Cadastro** (`entes`) | esfera em letra (U, E, D, M), estados com `uf: "BR"`, população de anos misturados nos estados | sigla pelo código do IBGE; população do estado e do país é a soma dos municípios |
+
+A receita **prevista** não vem na DCA: está no RREO, que ainda não é lido.
+
+### Quantas chamadas uma visita faz
+
+O plano gratuito da Cloudflare aceita 50 chamadas externas por visita, somando governo e banco. Por isso uma página junta as consultas (`executeMany`), lê e grava o banco
+em lote (`router/lote.ts`) e não repete consulta (`pageEngine`, em `src/lib/server-api.ts`). `tests/unit/router-lote.test.ts` conta as idas e falha se elas voltarem a crescer.
 
 ### DCA Anexo I-E (despesa por função) — formato real e como validar
 
@@ -30,7 +50,7 @@ todas as linhas e a função/subfunção **no campo `conta`**: `"01 - Legislativ
 * **`Demais Subfunções`** é resíduo sem código próprio, já contido na função: descartado.
 * Uma linha por (coluna, função/subfunção): repetição mantém a primeira.
 
-⚠ Validação com a API real: o fixture `tests/fixtures/siconfi-ie-real.ts` tem **só as 2 primeiras linhas de cada coluna copiadas da API** (do erro exibido no painel); o restante completa o layout. Para validar de verdade, salve uma resposta completa (`curl "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo%20I-E&id_ente=3541406" > ie.json`, com `jq '.items'` se quiser) e rode o parser sobre ela; compare os totais por função com o demonstrativo oficial.
+Para conferir outro lugar ou ano, salve a resposta (`curl "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo%20I-E&id_ente=3541000" > ie.json`) e compare a soma das funções com a linha “Despesas Exceto Intraorçamentárias”, que é o total oficial.
 
 ## Portal da Transparência — `portal-transparencia`
 
@@ -117,7 +137,7 @@ de colunas, a codificação, o separador e o decimal são escolhidos na tela. Va
 
 1. *Admin → Saúde das APIs → Testar todas*: confira status/latência de cada fonte.
 2. Pesquise um município: o cadastro deve carregar (≥ 5.000 municípios).
-3. Abra o município: confira nos logs (*Admin → Logs*) as chamadas `dca` e se `records_received` > 0. Em caso de “nenhuma linha reconhecida”, compare uma resposta real com `parseDcaReceitas/parseDcaDespesasFuncao/parseDcaDespesasNatureza/parseRgfDivida` em `src/server/sources/siconfi.ts` e ajuste (os testes em `tests/unit/siconfi.test.ts` mostram o formato esperado).
+3. Abra o município: confira nos logs (*Admin → Logs*) as chamadas `dca` e se `records_received` > 0. Em caso de “nenhuma linha reconhecida”, compare uma resposta real com `parseDcaReceitas/parseDcaDespesasFuncao/parseDcaDespesasNatureza/parseRgfDivida` em `src/server/sources/siconfi.ts` e ajuste (`tests/unit/siconfi-oficial.test.ts` mostra o formato oficial).
 4. Compare 2–3 números com o Siconfi/Painel de Dados Fiscais oficiais.
 5. Configure a chave do Portal da Transparência e teste a conexão; abra *Benefícios*.
 6. Configure um CSV da Receita/Tesouro e valide a agregação.

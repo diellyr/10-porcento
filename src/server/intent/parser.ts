@@ -163,8 +163,8 @@ function finish(raw: unknown, entities: Entity[], deps: IntentDeps): IntentResul
     revenue: "REVENUE_REALIZED", debt: "DEBT", benefit_value: "BENEFIT_VALUE", beneficiaries: "BENEFICIARIES",
   };
   const metric = metricMap[intent.metric];
-  const catType = intent.category?.type ?? (intent.metric === "expense" ? "FUNCTION" : intent.metric === "revenue" ? "REVENUE_SOURCE" : intent.metric === "debt" ? (intent.entity_type === "COUNTRY" ? "DEBT_FEDERAL" : "DEBT_CONSOLIDATED") : undefined);
-  const catCode = intent.category?.code ?? (intent.metric === "debt" ? (intent.entity_type === "COUNTRY" ? undefined : "DC") : undefined);
+  const catType = intent.category?.type ?? (intent.metric === "expense" ? "FUNCTION" : intent.metric === "revenue" ? "REVENUE_SOURCE" : intent.metric === "debt" ? "DEBT_CONSOLIDATED" : undefined);
+  const catCode = intent.category?.code ?? (intent.metric === "debt" ? "DC" : undefined);
   if (intent.category?.type === "TAX" && intent.entity_type !== "COUNTRY")
     return { status: "unsupported", message: `Ainda não temos a arrecadação detalhada de ${intent.category.code} por ${intent.entity_type === "STATE" ? "estado" : "município"}. Hoje o detalhe por tributo vem dos dados da Receita Federal (tributos federais).` };
   if (intent.year_to > deps.now.getUTCFullYear()) return { status: "needs_clarification", message: "Esse período ainda não aconteceu." };

@@ -39,11 +39,11 @@ describe("leitura de CSV no navegador", () => {
   });
 
   it("monta linhas com valores fixos e aponta as inválidas com a linha do arquivo", () => {
-    const table = [["ibge", "ano", "cod", "valor"], ["3541406", "2023", "10", "1.000,50"], ["3541406", "20x3", "10", "5"], ["3541406", "2023", "10", "xyz"], ["", "2023", "10", "5"]];
+    const table = [["ibge", "ano", "cod", "valor"], ["3541000", "2023", "10", "1.000,50"], ["3541000", "20x3", "10", "5"], ["3541000", "2023", "10", "xyz"], ["", "2023", "10", "5"]];
     const m = { ente_codigo: 0, ano: 1, categoria_codigo: 2, valor: 3 };
     const r = buildRows(table, m, { ente_tipo: "MUNICIPALITY", metrica: "EXPENSE_LIQUIDATED" }, ",");
     expect(r.rows).toHaveLength(1);
-    expect(r.rows[0]).toMatchObject({ ente_tipo: "MUNICIPALITY", ente_codigo: "3541406", ano: 2023, metrica: "EXPENSE_LIQUIDATED", valor: 1000.5 });
+    expect(r.rows[0]).toMatchObject({ ente_tipo: "MUNICIPALITY", ente_codigo: "3541000", ano: 2023, metrica: "EXPENSE_LIQUIDATED", valor: 1000.5 });
     expect(r.invalid.map((i) => i.line)).toEqual([3, 4, 5]);
   });
 
@@ -56,7 +56,7 @@ describe("leitura de CSV no navegador", () => {
   });
 
   it("modelo de CSV tem cabeçalho canônico e uma linha de exemplo", () => {
-    const t = templateCsv({ ente_tipo: "MUNICIPALITY", ente_codigo: "3541406", ano: "2023", periodo: "", metrica: "DEBT", categoria_tipo: "X", categoria_codigo: "1", categoria_rotulo: "Ex", valor: "1,5" });
+    const t = templateCsv({ ente_tipo: "MUNICIPALITY", ente_codigo: "3541000", ano: "2023", periodo: "", metrica: "DEBT", categoria_tipo: "X", categoria_codigo: "1", categoria_rotulo: "Ex", valor: "1,5" });
     expect(t.split("\n")[0]).toBe("ente_tipo;ente_codigo;ano;periodo;metrica;categoria_tipo;categoria_codigo;categoria_rotulo;valor");
     expect(t.split("\n")).toHaveLength(3);
   });

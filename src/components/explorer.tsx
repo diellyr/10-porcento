@@ -10,7 +10,7 @@ import { buildQuery, categoriesFor, csvCell, metricFor, STAGES, SUBJECTS, type S
 import { formatBRL, formatNumber } from "@/lib/format";
 import { placeLabel } from "@/lib/places";
 import { useJson } from "@/lib/use-json";
-import { FUNCTIONS, EXPENSE_GROUPS, REVENUE_ORIGINS, METRIC_INFO } from "@/server/core/catalog-info";
+import { FIRST_YEAR, FUNCTIONS, EXPENSE_GROUPS, REVENUE_ORIGINS, METRIC_INFO } from "@/server/core/catalog-info";
 import type { FiscalMetric } from "@/server/core/types";
 
 const label = (p: Point) => {
@@ -32,7 +32,7 @@ export function Explorer({ preset, initialPlace }: { preset?: Subject; initialPl
   const [subject, setSubject] = useState<Subject>(preset ?? "revenue");
   const [stage, setStage] = useState<FiscalMetric>("EXPENSE_LIQUIDATED");
   const [measure, setMeasure] = useState<"value" | "people">("value");
-  const [place, setPlace] = useState<PlaceValue>(initialPlace ?? (subject === "benefit" ? { type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP" } : BRASIL));
+  const [place, setPlace] = useState<PlaceValue>(initialPlace ?? (subject === "benefit" ? { type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP" } : BRASIL));
   const [compare, setCompare] = useState<PlaceValue | null>(null);
   const [from, setFrom] = useState(thisYear - 5);
   const [to, setTo] = useState(thisYear - 1);
@@ -49,7 +49,7 @@ export function Explorer({ preset, initialPlace }: { preset?: Subject; initialPl
 
   const unit: "BRL" | "COUNT" = subject === "benefit" && measure === "people" ? "COUNT" : "BRL";
   const metric = metricFor(subject, stage, measure);
-  const years = Array.from({ length: thisYear - 2009 }, (_, i) => 2010 + i);
+  const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
   const sel = "h-10 rounded-lg border border-line bg-surface px-3 text-sm";
 
   const chartSeries = [
@@ -86,7 +86,7 @@ export function Explorer({ preset, initialPlace }: { preset?: Subject; initialPl
           {!preset && (
             <label className="text-sm">
               <span className="mb-1 block text-ink-3">Quero analisar</span>
-              <select className={sel} value={subject} onChange={(e) => { const s = e.target.value as Subject; setSubject(s); setCatId("total"); if (s === "benefit" && place.type !== "MUNICIPALITY") setPlace({ type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP" }); }}>
+              <select className={sel} value={subject} onChange={(e) => { const s = e.target.value as Subject; setSubject(s); setCatId("total"); if (s === "benefit" && place.type !== "MUNICIPALITY") setPlace({ type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP" }); }}>
                 {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>

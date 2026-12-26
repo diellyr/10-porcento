@@ -1,6 +1,7 @@
 import { AppError } from "../core/errors";
 import type { DatasetDef } from "../core/datasets";
 import type { FetchUnit } from "../core/interfaces";
+import { revenueLevel } from "../core/normalize";
 import type { FactInput } from "../core/types";
 
 const MAX_ABS = 1e15;
@@ -43,7 +44,7 @@ export function applyPersistencePolicy(facts: FactInput[]): { rows: FactInput[];
   });
   if (rows.length <= MAX_ROWS_PER_UNIT) return { rows, note: null };
   const before = rows.length;
-  rows = rows.filter((f) => f.category_type !== "SUBFUNCTION" && !(f.category_type === "REVENUE_SOURCE" && (f.category_code?.split(".").filter((g) => !/^0+$/.test(g)).length ?? 9) > 2));
+  rows = rows.filter((f) => f.category_type !== "SUBFUNCTION" && !(f.category_type === "REVENUE_SOURCE" && revenueLevel(f.category_code ?? "9.9.9") > 2));
   if (rows.length > MAX_ROWS_PER_UNIT) rows = [...rows].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, MAX_ROWS_PER_UNIT);
   return { rows, note: `unidade grande (${before} linhas): persistidas apenas ${rows.length} (níveis agregados / maiores valores)` };
 }

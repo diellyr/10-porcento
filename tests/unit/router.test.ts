@@ -14,7 +14,7 @@ const NOW = new Date("2026-10-07T12:00:00Z");
 const sleep = async () => undefined;
 
 const spec = (over: Record<string, unknown> = {}) => ({
-  kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED",
+  kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED",
   category_type: "FUNCTION", category_code: "10", year_from: 2023, year_to: 2023, ...over,
 });
 
@@ -45,7 +45,7 @@ async function setup(routes: FakeRoute[], adapters: IGovernmentSource[] = ADAPTE
   await stack.data.upsertEntities([
     { type: "COUNTRY", code: "1", name: "Brasil", uf: null, population: null, parentCode: null },
     { type: "STATE", code: "35", name: "São Paulo", uf: "SP", population: null, parentCode: "1" },
-    { type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP", population: 330000, parentCode: "35" },
+    { type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP", population: 330000, parentCode: "35" },
   ], "seed");
   return { ...stack, ff, router, runtime };
 }
@@ -80,7 +80,7 @@ describe("QueryRouter — fluxo principal", () => {
   it("consultas equivalentes (ordem das chaves) compartilham o cache", async () => {
     await s.router.execute(spec());
     const before = s.ff.calls.length;
-    await s.router.execute({ year_to: 2023, year_from: 2023, category_code: "10", category_type: "FUNCTION", metric: "EXPENSE_LIQUIDATED", entity_code: "3541406", entity_type: "MUNICIPALITY", kind: "series" });
+    await s.router.execute({ year_to: 2023, year_from: 2023, category_code: "10", category_type: "FUNCTION", metric: "EXPENSE_LIQUIDATED", entity_code: "3541000", entity_type: "MUNICIPALITY", kind: "series" });
     expect(s.ff.calls.length).toBe(before);
   });
 
@@ -194,7 +194,7 @@ describe("QueryRouter — falhas, desativação e fallback", () => {
 
   it("fonte que exige credencial sem credencial ⇒ NOT_CONFIGURED, sem chamar a rede", async () => {
     const s = await setup([]);
-    const r = await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "BENEFIT_VALUE", category_type: "BENEFIT", year_from: 2025, year_to: 2025 });
+    const r = await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "BENEFIT_VALUE", category_type: "BENEFIT", year_from: 2025, year_to: 2025 });
     expect(s.ff.calls).toHaveLength(0);
     expect(r.freshness).toBe("unavailable");
     expect(r.notice).toMatch(/ainda não foi configurada/);
@@ -206,7 +206,7 @@ describe("QueryRouter — falhas, desativação e fallback", () => {
     const s = await setup([{ match: /bolsa-familia/, body: (u: string) => (new URL(u).searchParams.get("pagina") === "1" ? [{ id: 1, valor: 1000, quantidadeBeneficiados: 10 }] : []) }]);
     const pt = [...s.store.sources.values()].find((x) => x.slug === "portal-transparencia")!;
     await s.registry.setCredential(pt.id, "SEGREDO-1234-ABCD", null);
-    const r = await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "BENEFICIARIES", category_type: "BENEFIT", year_from: 2025, year_to: 2025 });
+    const r = await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "BENEFICIARIES", category_type: "BENEFIT", year_from: 2025, year_to: 2025 });
     expect(r.facts.length).toBeGreaterThan(0);
     expect(r.facts.every((f) => f.metric === "BENEFICIARIES" && f.unit === "COUNT")).toBe(true);
     const call = s.ff.calls.find((c) => c.url.includes("bolsa-familia"))!;

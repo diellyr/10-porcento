@@ -1,7 +1,8 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { FIRST_YEAR } from "@/server/core/catalog-info";
 
-export function YearSelect({ year, minYear = 2010 }: { year: number; minYear?: number }) {
+export function YearSelect({ year, minYear = FIRST_YEAR }: { year: number; minYear?: number }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();

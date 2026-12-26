@@ -23,7 +23,7 @@ export function PlacePicker({ value, onChange, allow = ["COUNTRY", "STATE", "MUN
             const t = e.target.value as PlaceValue["type"];
             if (t === "COUNTRY") onChange(BRASIL);
             else if (t === "STATE") onChange({ type: "STATE", code: "35", name: "São Paulo", uf: "SP" });
-            else { onChange({ type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP" }); }
+            else { onChange({ type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP" }); }
             setSearching(false);
           }}
         >

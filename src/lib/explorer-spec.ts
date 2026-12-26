@@ -35,12 +35,11 @@ export function categoriesFor(subject: Subject, scope: PlaceValue["type"]): Cate
         ...Object.entries(EXPENSE_GROUPS).map(([k, label]) => ({ id: `gr:${k}`, label: `Tipo de gasto: ${label}`, categoryType: "EXPENSE_GROUP", categoryCode: k })),
       ];
     case "debt":
-      return scope === "COUNTRY"
-        ? [{ id: "fed", label: "Dívida Pública Federal", categoryType: "DEBT_FEDERAL" }]
-        : [
-            { id: "dc", label: "Dívida consolidada", categoryType: "DEBT_CONSOLIDATED", categoryCode: "DC" },
-            { id: "dcl", label: "Dívida consolidada líquida", categoryType: "DEBT_NET_CONSOLIDATED", categoryCode: "DCL" },
-          ];
+      return [
+        { id: "dc", label: "Dívida consolidada", categoryType: "DEBT_CONSOLIDATED", categoryCode: "DC" },
+        { id: "dcl", label: "Dívida consolidada líquida", categoryType: "DEBT_NET_CONSOLIDATED", categoryCode: "DCL" },
+        ...(scope === "COUNTRY" ? [{ id: "fed", label: "Dívida Pública Federal (arquivo do Tesouro)", categoryType: "DEBT_FEDERAL" }] : []),
+      ];
     case "benefit":
       return [
         { id: "bf", label: "Bolsa Família", categoryType: "BENEFIT", categoryCode: "BOLSA_FAMILIA" },

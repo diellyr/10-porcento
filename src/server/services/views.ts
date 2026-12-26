@@ -1,4 +1,5 @@
 import { EXPENSE_GROUPS, FUNCTIONS, METRIC_INFO, REVENUE_ORIGINS } from "../core/catalog-info";
+import { revenueLevel } from "../core/normalize";
 import type { Fact, FiscalMetric } from "../core/types";
 
 /** Ponto agregado: um número por (ano, categoria, relacionado). Fluxos somam; saldos usam o último período. */
@@ -36,18 +37,12 @@ export function aggregatePoints(facts: Fact[]): Point[] {
   return out.sort((a, b) => a.year - b.year || String(a.categoryCode).localeCompare(String(b.categoryCode)));
 }
 
-const level = (code: string) => {
-  let n = 0;
-  for (const g of code.split(".")) { if (/^0+$/.test(g)) break; n++; }
-  return n;
-};
-
 /** Total de despesa = soma das funções (partição exclusiva da despesa). Receita = receitas correntes + de capital (nível 1). */
 export function totalOf(points: Point[], year: number): number | null {
   const ps = points.filter((p) => p.year === year);
   const fn = ps.filter((p) => p.categoryType === "FUNCTION");
   if (fn.length) return sum(fn.map((p) => p.value));
-  const rev = ps.filter((p) => p.categoryType === "REVENUE_SOURCE" && p.categoryCode && level(p.categoryCode) === 1 && /^[12]\./.test(p.categoryCode));
+  const rev = ps.filter((p) => p.categoryType === "REVENUE_SOURCE" && p.categoryCode && revenueLevel(p.categoryCode) === 1 && /^[12]\./.test(p.categoryCode));
   if (rev.length) return sum(rev.map((p) => p.value));
   const grp = ps.filter((p) => p.categoryType === "EXPENSE_GROUP");
   if (grp.length) return sum(grp.map((p) => p.value));
@@ -77,7 +72,7 @@ export function breakdown(points: Point[], year: number, o: BreakdownOptions): {
       rows = ps.filter((p) => p.categoryType === "EXPENSE_GROUP").map((p) => ({ code: p.categoryCode!, label: EXPENSE_GROUPS[p.categoryCode!] ?? label(p), value: p.value }));
       break;
     case "origin":
-      ps = ps.filter((p) => p.categoryType === "REVENUE_SOURCE" && p.categoryCode && level(p.categoryCode) === 2);
+      ps = ps.filter((p) => p.categoryType === "REVENUE_SOURCE" && p.categoryCode && revenueLevel(p.categoryCode) === 2);
       rows = ps.map((p) => ({ code: p.categoryCode!.split(".").slice(0, 2).join("."), label: REVENUE_ORIGINS[p.categoryCode!.split(".").slice(0, 2).join(".")] ?? label(p), value: p.value }));
       break;
     case "tax":

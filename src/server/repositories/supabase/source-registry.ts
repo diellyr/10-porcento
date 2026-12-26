@@ -21,6 +21,7 @@ export function rowToSource(r: any): SourceRecord {
 const iso = (d?: Date | null) => (d ? d.toISOString() : undefined);
 
 export class SupabaseSourceRegistry implements ISourceRegistry {
+  private recent: { at: number; rows: SourceRecord[] } | null = null;
   constructor(private db: SupabaseClient) {}
 
   async ensureSources(defs: SourceDefinition[]): Promise<void> {
@@ -37,6 +38,7 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
   }
 
   async create(n: Parameters<ISourceRegistry["create"]>[0]) {
+    this.recent = null;
     const row = must(await this.db.from("data_sources").insert({
       name: n.name, slug: n.slug, description: n.description, provider: n.provider, category: n.category, source_type: n.sourceType, base_url: n.baseUrl,
       documentation_url: n.documentationUrl, auth_type: n.authType, requires_auth: n.requiresAuth, priority: n.priority, rate_limit_per_minute: n.rateLimitPerMinute,
@@ -45,8 +47,11 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
     return rowToSource(row);
   }
 
-  async list() {
-    return (must(await this.db.from("data_sources").select("*").order("priority"), "list sources") as any[]).map(rowToSource);
+  async list(o: { maxAgeMs?: number } = {}) {
+    if (o.maxAgeMs && this.recent && Date.now() - this.recent.at < o.maxAgeMs) return this.recent.rows;
+    const rows = (must(await this.db.from("data_sources").select("*").order("priority"), "list sources") as any[]).map(rowToSource);
+    this.recent = { at: Date.now(), rows };
+    return rows;
   }
 
   async getBySlug(slug: string) {
@@ -55,6 +60,7 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
   }
 
   async update(id: string, patch: Parameters<ISourceRegistry["update"]>[1]) {
+    this.recent = null;
     const row: Record<string, unknown> = {};
     if (patch.enabled !== undefined) row.enabled = patch.enabled;
     if (patch.priority !== undefined) row.priority = patch.priority;
@@ -104,15 +110,18 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
     must(await this.db.from("source_credentials").delete().eq("source_id", sourceId), "clear credential");
   }
 
-  async logRequest(l: RequestLog) {
-    must(await this.db.from("api_request_logs").insert({
+  async logRequest(l: RequestLog) { await this.logRequests([l]); }
+
+  async logRequests(ls: RequestLog[]) {
+    if (!ls.length) return;
+    must(await this.db.from("api_request_logs").insert(ls.map((l) => ({
       source_id: l.sourceId, query_type: l.queryType ?? null, endpoint: l.endpoint, request_method: l.method ?? "GET",
       parameters_hash: l.parametersHash ?? null, started_at: l.startedAt.toISOString(),
       completed_at: l.durationMs != null ? new Date(l.startedAt.getTime() + l.durationMs).toISOString() : null,
       duration_ms: l.durationMs, http_status: l.httpStatus ?? null, records_received: l.recordsReceived ?? 0,
       records_saved: l.recordsSaved ?? 0, cache_hit: l.cacheHit ?? false, success: l.success,
       error_type: l.errorType ?? null, error_message: l.errorMessage?.slice(0, 1000) ?? null, is_test: l.isTest ?? false,
-    }), "log request");
+    }))), "log requests");
   }
 
   async listLogs(sourceId: string, o: { limit: number; beforeId?: number; onlyErrors?: boolean }) {
@@ -129,7 +138,8 @@ export class SupabaseSourceRegistry implements ISourceRegistry {
 
   async countExternalCalls(sourceId: string, since: Date) {
     const res = await this.db.from("api_request_logs").select("id", { count: "exact", head: true })
-      .eq("source_id", sourceId).eq("cache_hit", false).eq("is_test", false).is("query_type", null).gte("started_at", since.toISOString());
+      .eq("source_id", sourceId).eq("cache_hit", false).eq("is_test", false).is("query_type", null).gte("started_at", since.toISOString())
+      .not("endpoint", "like", "persist %").not("endpoint", "like", "import %"); // mesma regra de isExternalCall
     if (res.error) throw new AppError("INTERNAL", `countExternalCalls: ${res.error.message}`);
     return res.count ?? 0;
   }

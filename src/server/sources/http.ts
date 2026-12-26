@@ -40,7 +40,7 @@ export async function assertPublicTarget(url: string, resolve?: HostResolver): P
 
 export interface HttpClientDeps {
   source: SourceRecord;
-  registry: ISourceRegistry;
+  registry: Pick<ISourceRegistry, "logRequest">;
   queryType?: string;
   isTest?: boolean;
   fetchImpl?: typeof fetch;

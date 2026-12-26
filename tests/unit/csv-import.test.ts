@@ -14,14 +14,14 @@ import { dcaDespesasRows } from "../fixtures/siconfi";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
 const ctx = { importId: "imp1", index: 1, now: NOW };
-const row = (o: Partial<ImportRow> = {}): ImportRow => ({ ente_codigo: "3541406", ano: 2023, valor: 1000.456, categoria_codigo: "10", ...o });
+const row = (o: Partial<ImportRow> = {}): ImportRow => ({ ente_codigo: "3541000", ano: 2023, valor: 1000.456, categoria_codigo: "10", ...o });
 
 describe("rowToFact — regras por conjunto de dados", () => {
   const ds = DATASETS["siconfi.dca.despesas_funcao"]!;
 
   it("converte, arredonda e marca a origem CSV", () => {
     const r = rowToFact(row({ ente_tipo: "município", metrica: "Despesas Liquidadas", categoria_tipo: "FUNCTION" }), ds, ctx);
-    expect(r).toMatchObject({ ok: true, fact: { entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_code: "10", value: 1000.46, period_number: 0, source_record_id: "csv:imp1:1", source_dataset: "siconfi.dca.despesas_funcao (CSV)" } });
+    expect(r).toMatchObject({ ok: true, fact: { entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_code: "10", value: 1000.46, period_number: 0, source_record_id: "csv:imp1:1", source_dataset: "siconfi.dca.despesas_funcao (CSV)" } });
   });
 
   it("exige o que não pode ser deduzido e recusa o que o conjunto não aceita", () => {
@@ -46,7 +46,7 @@ describe("rowToFact — regras por conjunto de dados", () => {
   it("estado por sigla, país com código 1, período obrigatório em dados mensais e beneficiários como contagem", () => {
     expect(rowToFact(row({ ente_tipo: "estado", ente_codigo: "SP", metrica: "EXPENSE_PAID", categoria_tipo: "FUNCTION" }), ds, ctx)).toMatchObject({ ok: true, fact: { entity_code: "35" } });
     const bolsa = DATASETS["transparencia.bolsa_familia"]!;
-    const base = { ente_codigo: "3541406", ano: 2024, valor: 3200, metrica: "BENEFICIARIES" };
+    const base = { ente_codigo: "3541000", ano: 2024, valor: 3200, metrica: "BENEFICIARIES" };
     expect(rowToFact(base, bolsa, ctx)).toMatchObject({ ok: false, reason: expect.stringMatching(/período/) });
     expect(rowToFact({ ...base, periodo: 13 }, bolsa, ctx)).toMatchObject({ ok: false });
     expect(rowToFact({ ...base, periodo: 3 }, bolsa, ctx)).toMatchObject({ ok: true, fact: { category_code: "BOLSA_FAMILIA", unit: "COUNT", period_type: "MONTH", period_number: 3 } });
@@ -59,7 +59,7 @@ describe("ImportService — CSV tem prioridade sobre a API", () => {
     match: /\/dca\?/,
     body: (url: string) => ({ items: dcaDespesasRows.map((r) => ({ ...r, exercicio: Number(new URL(url).searchParams.get("an_exercicio")) })), hasMore: false }),
   };
-  const spec = (year: number) => ({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: year, year_to: year });
+  const spec = (year: number) => ({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: year, year_to: year });
   const actor = { id: "u1", email: "admin@bf.test" };
 
   async function setup() {
@@ -72,15 +72,15 @@ describe("ImportService — CSV tem prioridade sobre a API", () => {
     await stack.data.upsertEntities([
       { type: "COUNTRY", code: "1", name: "Brasil", uf: null, population: null, parentCode: null },
       { type: "STATE", code: "35", name: "São Paulo", uf: "SP", population: null, parentCode: "1" },
-      { type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP", population: 330000, parentCode: "35" },
+      { type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP", population: 330000, parentCode: "35" },
     ], "seed");
     const svc = new ImportService({ registry: stack.registry, imports: new MemoryImports(stack.store), data: stack.data, cache: stack.cache, runtime });
     const apiCalls = () => ff.calls.filter((c) => c.url.includes("/dca?")).length;
     return { ...stack, router, svc, apiCalls };
   }
   const csvRows = (value: number) => [
-    { ente_tipo: "MUNICIPALITY", ente_codigo: "3541406", ano: 2023, metrica: "EXPENSE_LIQUIDATED", categoria_tipo: "FUNCTION", categoria_codigo: "10", categoria_rotulo: "Saúde", valor: value },
-    { ente_tipo: "MUNICIPALITY", ente_codigo: "3541406", ano: 2023, metrica: "EXPENSE_LIQUIDATED", categoria_tipo: "FUNCTION", categoria_codigo: "12", categoria_rotulo: "Educação", valor: value / 2 },
+    { ente_tipo: "MUNICIPALITY", ente_codigo: "3541000", ano: 2023, metrica: "EXPENSE_LIQUIDATED", categoria_tipo: "FUNCTION", categoria_codigo: "10", categoria_rotulo: "Saúde", valor: value },
+    { ente_tipo: "MUNICIPALITY", ente_codigo: "3541000", ano: 2023, metrica: "EXPENSE_LIQUIDATED", categoria_tipo: "FUNCTION", categoria_codigo: "12", categoria_rotulo: "Educação", valor: value / 2 },
   ];
 
   it("consulta o CSV primeiro: não chama a API para o que o CSV cobre, e chama para o resto", async () => {

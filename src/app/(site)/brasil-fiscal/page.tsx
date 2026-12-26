@@ -49,7 +49,7 @@ export default function Home() {
           <p className="mt-5 max-w-2xl text-pretty text-lg text-ink-2">Quanto o Brasil arrecada e gasta — da União ao seu município — com dados oficiais, fonte sempre à vista e sem jargão.</p>
           <div className="mt-8 max-w-2xl"><SearchBox size="lg" /></div>
           <p className="mt-4 text-sm text-ink-3">
-            Experimente: <Link className="text-primary hover:underline" href="/municipios/3541406">Praia Grande</Link>, <Link className="text-primary hover:underline" href="/municipios/3548500">Santos</Link>, <Link className="text-primary hover:underline" href="/estados/sp">São Paulo</Link>
+            Experimente: <Link className="text-primary hover:underline" href="/municipios/3541000">Praia Grande</Link>, <Link className="text-primary hover:underline" href="/municipios/3548500">Santos</Link>, <Link className="text-primary hover:underline" href="/estados/sp">São Paulo</Link>
           </p>
         </Container>
       </section>

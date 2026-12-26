@@ -24,10 +24,10 @@ describe("normalização de texto e números", () => {
 });
 
 describe("QuerySpec", () => {
-  const base = { kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: 2022, year_to: 2023 };
+  const base = { kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: 2022, year_to: 2023 };
   it("consultas equivalentes geram o mesmo hash (ordem, zeros à esquerda)", () => {
     const a = queryHash(normalizeSpec(base));
-    const b = queryHash(normalizeSpec({ year_to: 2023, year_from: 2022, category_code: "10", category_type: "FUNCTION", metric: "EXPENSE_LIQUIDATED", entity_code: "03541406".slice(1), entity_type: "MUNICIPALITY", kind: "series" }));
+    const b = queryHash(normalizeSpec({ year_to: 2023, year_from: 2022, category_code: "10", category_type: "FUNCTION", metric: "EXPENSE_LIQUIDATED", entity_code: "03541000".slice(1), entity_type: "MUNICIPALITY", kind: "series" }));
     expect(a).toBe(b);
   });
   it("métricas diferentes ⇒ hashes diferentes (despesa liquidada ≠ paga)", () => {

@@ -19,11 +19,11 @@ beforeAll(async () => {
     values ('Fonte Teste','siconfi','Tesouro','fiscal','REST_API','https://example.test','siconfi') returning id`))[0].id;
   estadoId = (await q(`insert into entities (entity_type, code, name, uf, esfera) values ('STATE','35','São Paulo','SP','E') returning id`))[0].id;
   muniId = (await q(`insert into entities (entity_type, code, name, uf, esfera, parent_id, population)
-    values ('MUNICIPALITY','3541406','Praia Grande','SP','M',$1,330000) returning id`, [estadoId]))[0].id;
+    values ('MUNICIPALITY','3541000','Praia Grande','SP','M',$1,330000) returning id`, [estadoId]))[0].id;
 });
 
 const row = (over: Record<string, unknown> = {}) => ({
-  entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED",
+  entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED",
   category_type: "FUNCTION", category_code: "10", category_label: "Saúde",
   period_type: "YEAR", period_year: 2023, period_number: 0, value: 1000.5, unit: "BRL",
   source_id: "", source_dataset: "DCA-Anexo I-E", ...over,
@@ -191,7 +191,7 @@ describe("importação de CSV (0010)", () => {
   });
 
   it("a cobertura anterior (ex.: EMPTY da API) é substituída por OK; entes desconhecidos são rejeitados sem quebrar o lote", async () => {
-    const m = (await q(`select id from entities where code='3541406'`))[0].id;
+    const m = (await q(`select id from entities where code='3541000'`))[0].id;
     await q(`insert into data_coverage (entity_id, source_id, dataset, period_year, period_number, status, expires_at) values ($1,$2,'siconfi.dca.despesas_funcao',2032,0,'EMPTY', now() + interval '1 hour')`, [m, sourceId]);
     const id = await imp();
     const r = await call([

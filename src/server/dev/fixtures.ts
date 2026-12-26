@@ -19,7 +19,7 @@ import { EXPENSE_GROUPS, FUNCTIONS } from "../core/catalog-info";
 export const DEV_FIXTURES_ENABLED = () => process.env.BRASIL_FISCAL_DEV_FIXTURES === "1" && process.env.NODE_ENV !== "production";
 
 const REAL_CITIES = [
-  { code: 3541406, name: "Praia Grande", uf: "SP", pop: 330000 }, { code: 3548500, name: "Santos", uf: "SP", pop: 420000 },
+  { code: 3541000, name: "Praia Grande", uf: "SP", pop: 330000 }, { code: 3548500, name: "Santos", uf: "SP", pop: 420000 },
   { code: 3550308, name: "São Paulo", uf: "SP", pop: 11400000 }, { code: 3304557, name: "Rio de Janeiro", uf: "RJ", pop: 6200000 },
 ];
 

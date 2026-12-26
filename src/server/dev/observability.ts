@@ -18,7 +18,7 @@ export function devSummary({ from, to, tz }: { from: Date; to: Date; tz: string 
     prev: { ...kpis, pageviews: Math.round(pageviews * 0.86), visitors: Math.round(visitors * 0.9), sessions: Math.round(sessions * 0.93), avg_duration_s: 268, bounce_rate: 33.9, cta_clicks: Math.round(kpis.cta_clicks * 0.8), form_submits: kpis.form_submits, conversion: 38.8, new_visitors: 0 },
     timeline,
     heatmap: Array.from({ length: 7 * 24 }, (_, i) => ({ d: Math.floor(i / 24) + 1, h: i % 24, n: Math.round(30 * Math.max(0, Math.sin(((i % 24) - 6) / 5.8)) * wave(i)) })).filter((c) => c.n),
-    pages: split(pageviews, { "/": 0.41, "/jogo": 0.33, "/brasil-fiscal": 0.09, "/elenco": 0.06, "/municipios": 0.04, "/entrar": 0.03, "/municipios/3541406": 0.02, "/glossario": 0.01 }),
+    pages: split(pageviews, { "/": 0.41, "/jogo": 0.33, "/brasil-fiscal": 0.09, "/elenco": 0.06, "/municipios": 0.04, "/entrar": 0.03, "/municipios/3541000": 0.02, "/glossario": 0.01 }),
     steps: falling(STEPS, visitors * 0.7, 0.72), sections: falling(SECTIONS, sessions * 0.92, 0.84),
     devices: split(sessions, { mobile: 0.71, desktop: 0.25, tablet: 0.04 }),
     browsers: split(sessions, { Chrome: 0.58, Safari: 0.23, "Samsung Internet": 0.09, Edge: 0.06, Firefox: 0.04 }),

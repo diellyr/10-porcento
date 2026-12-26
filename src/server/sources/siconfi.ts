@@ -1,8 +1,10 @@
+import { closedPeriods } from "../core/datasets";
 import { AppError } from "../core/errors";
 import type {
   EntityCandidate, FetchContext, FetchResult, FetchUnit, IGovernmentSource,
 } from "../core/interfaces";
-import { normalizeText, parseNumber } from "../core/normalize";
+import { UF_BY_CODE } from "../core/geo";
+import { normalizeText, parseNumber, revenueLevel } from "../core/normalize";
 import type { FactInput, SourceDefinition } from "../core/types";
 import { getJson, healthUrl, pingSource } from "./http";
 
@@ -18,7 +20,7 @@ export const SICONFI_DEFINITION: SourceDefinition = {
   authType: "NONE",
   requiresAuth: false,
   priority: 10,
-  rateLimitPerMinute: 60,
+  rateLimitPerMinute: 120, // a API não publica limite; a primeira visita a um lugar custa 4 pedidos, e à lista de estados, 81
   cacheTtlMinutes: 1440,
   healthPath: "/entes?offset=0&limit=1",
 };
@@ -44,10 +46,10 @@ export function describeRows(rows: SiconfiRow[]): string {
 
 /** Código SICONFI (id_ente) para um ente do nosso modelo. */
 export const toIdEnte = (e: { type: string; code: string }) => (e.type === "COUNTRY" ? "1" : e.code);
-export function esferaOf(e: { type: string; code: string }): "U" | "E" | "D" | "M" {
+/** Esfera pedida ao RGF. O Distrito Federal responde como estado ("E"); com "D" a API devolve lista vazia. */
+export function esferaOf(e: { type: string; code: string }): "U" | "E" | "M" {
   if (e.type === "COUNTRY") return "U";
-  if (e.type === "STATE") return e.code === "53" ? "D" : "E";
-  return "M";
+  return e.type === "STATE" ? "E" : "M";
 }
 
 async function fetchAll<T>(ctx: FetchContext, path: string, label: string): Promise<T[]> {
@@ -68,15 +70,32 @@ async function fetchAll<T>(ctx: FetchContext, path: string, label: string): Prom
 
 /* ───────────── parsers (puros, testados com fixtures) ───────────── */
 
-/** "1.1.0.0.00.0.0" → nível 2 (quantidade de grupos iniciais diferentes de zero). */
+/** As mesmas poucas colunas e contas se repetem em milhares de linhas: normaliza cada texto uma vez só. */
+function textoNormal() {
+  const vistos = new Map<string, string>();
+  return (s: string | null | undefined) => {
+    const k = s ?? "";
+    let v = vistos.get(k);
+    if (v === undefined) vistos.set(k, (v = normalizeText(k)));
+    return v;
+  };
+}
+
+/**
+ * Código de natureza da receita, com o prefixo da API ("RO1.1.0.0.00.0.0") ou sem.
+ * Até 2017 os dois últimos grupos tinham dois dígitos; os níveis agregados saem sempre no formato atual, para o mesmo código
+ * valer em todos os anos.
+ */
 export function revenueCodeInfo(raw: string | undefined): { code: string; level: number } | null {
   const m = raw?.match(/(\d(?:\.\d+){1,7})/);
   if (!m) return null;
-  const groups = m[1]!.split(".");
-  let level = 0;
-  for (const g of groups) { if (/^0+$/.test(g)) break; level++; }
-  return level === 0 ? null : { code: m[1]!, level };
+  const groups = m[1]!.split("."), level = revenueLevel(m[1]!);
+  if (level === 0) return null;
+  const code = level <= 4 && groups.length === 7 ? `${groups.slice(0, 4).join(".")}.00.0.0` : m[1]!;
+  return { code, level };
 }
+
+const nomeDaConta = (conta: string | undefined, codigo: string) => (conta ?? "").replace(/^\s*(?:R[OI]|D[OI])?\d(?:\.\d+)*\s*[-–]\s*/i, "").trim() || codigo;
 
 function pickColumn(cols: Set<string>, exact: string[], fuzzy: (c: string) => boolean): string | null {
   for (const e of exact) if (cols.has(e)) return e;
@@ -84,24 +103,57 @@ function pickColumn(cols: Set<string>, exact: string[], fuzzy: (c: string) => bo
   return f.length === 1 ? f[0]! : null; // ambíguo ⇒ não chuta
 }
 
+/**
+ * Receita por natureza (Anexo I-C). A API publica a receita BRUTA e, em colunas separadas, o que sai dela por lei: FUNDEB,
+ * transferências constitucionais e outras deduções. O que fica para o ente gastar é a bruta menos as deduções — o mesmo
+ * total do relatório bimestral (RREO, Anexo 01). Alguns anos trazem as deduções com sinal negativo (União 2025) e outros com
+ * positivo (União 2021): quem decide o sinal é o total de cada coluna.
+ */
 export function parseDcaReceitas(rows: SiconfiRow[], unit: FetchUnit): { facts: FactInput[]; skipped: number } {
-  const cols = new Set(rows.map((r) => normalizeText(r.coluna ?? "")));
+  const nome = textoNormal();
+  const cols = new Set(rows.map((r) => nome(r.coluna)));
   const colRealized = pickColumn(cols, ["receitas brutas realizadas"], (c) => /realizad/.test(c) && !/deduc|liquid/.test(c));
   const colForecast = pickColumn(cols, ["previsao inicial da receita orcada"], (c) => /previsao inicial/.test(c));
-  const facts: FactInput[] = [];
+  const deductions = new Set([...cols].filter((c) => /^(outras )?deducoes\b/.test(c)));
+
+  type Line = { code: string; level: number; label: string; value: number };
+  const gross = new Map<string, Line>(), forecast = new Map<string, Line>();
+  const cuts: Array<Line & { col: string }> = [];
   let skipped = 0;
   for (const r of rows) {
-    const col = normalizeText(r.coluna ?? "");
-    const metric = col === colRealized ? "REVENUE_REALIZED" : col === colForecast ? "REVENUE_FORECAST" : null;
+    const col = nome(r.coluna);
     const info = revenueCodeInfo(r.cod_conta);
     const value = parseNumber(r.valor);
-    if (!metric || !info || value === null || !/^[12]/.test(info.code) || info.level > 3) { skipped++; continue; }
-    facts.push({
-      entity_type: unit.entity.type, entity_code: unit.entity.code, metric,
-      category_type: "REVENUE_SOURCE", category_code: info.code, category_label: (r.conta ?? "").trim() || info.code,
-      period_type: "YEAR", period_year: unit.year, period_number: 0, value, unit: "BRL",
-      source_dataset: "DCA-Anexo I-C", source_record_id: `${info.code}|${col}`,
-    });
+    const known = col === colRealized || col === colForecast || deductions.has(col);
+    // só receitas correntes (1) e de capital (2): 7 e 8 são intraorçamentárias, e somá-las contaria o mesmo dinheiro duas vezes
+    if (!known || !info || value === null || !/^[12]/.test(info.code) || info.level > 3) { skipped++; continue; }
+    const line = { ...info, label: nomeDaConta(r.conta, info.code), value };
+    if (deductions.has(col)) { cuts.push({ ...line, col }); continue; }
+    const target = col === colRealized ? gross : forecast;
+    if (target.has(info.code)) skipped++; // linha repetida não soma duas vezes
+    else target.set(info.code, line);
+  }
+  if (colRealized) {
+    const sign = new Map<string, 1 | -1>();
+    for (const col of deductions) {
+      const own = cuts.filter((c) => c.col === col), top = own.filter((c) => c.level === 1);
+      sign.set(col, (top.length ? top : own).reduce((a, c) => a + c.value, 0) < 0 ? 1 : -1);
+    }
+    for (const c of cuts) {
+      const line = gross.get(c.code) ?? { code: c.code, level: c.level, label: c.label, value: 0 };
+      gross.set(c.code, { ...line, value: line.value + sign.get(c.col)! * c.value });
+    }
+  }
+  const facts: FactInput[] = [];
+  for (const [metric, lines, rec] of [["REVENUE_REALIZED", gross, "liquida"], ["REVENUE_FORECAST", forecast, "previsao"]] as const) {
+    for (const l of lines.values()) {
+      facts.push({
+        entity_type: unit.entity.type, entity_code: unit.entity.code, metric,
+        category_type: "REVENUE_SOURCE", category_code: l.code, category_label: l.label,
+        period_type: "YEAR", period_year: unit.year, period_number: 0, value: l.value, unit: "BRL",
+        source_dataset: "DCA-Anexo I-C", source_record_id: `${l.code}|${rec}`,
+      });
+    }
   }
   return { facts, skipped };
 }
@@ -132,17 +184,13 @@ export function parseFunctionFromConta(conta: string | undefined): { type: "FUNC
 
 type Block = "EXCETO" | "INTRA" | null;
 /** Linhas que não são função/subfunção: cabeçalhos de bloco (exceto intra / intra), totais e o resíduo "Demais Subfunções". */
-const blockOfConta = (conta: string): Block => {
-  const c = normalizeText(conta);
-  if (/^despesas? exceto intra/.test(c)) return "EXCETO";
-  if (/^despesas? intra/.test(c)) return "INTRA";
-  return null;
-};
-const isTotalizer = (conta: string) => /^(total|despesas? (exceto )?intra|despesas? correntes|despesas? de capital)/.test(normalizeText(conta));
-const isResidual = (conta: string) => /^demais subfuncoes/.test(normalizeText(conta));
+const blockOfConta = (c: string): Block => (/^despesas? exceto intra/.test(c) ? "EXCETO" : /^despesas? intra/.test(c) ? "INTRA" : null);
+const isTotalizer = (c: string) => /^(total|despesas? (exceto )?intra|despesas? correntes|despesas? de capital)/.test(c);
+const isResidual = (c: string) => /^demais subfuncoes/.test(c);
 
 export function parseDcaDespesasFuncao(rows: SiconfiRow[], unit: FetchUnit): { facts: FactInput[]; skipped: number } {
-  const cols = new Set(rows.map((r) => normalizeText(r.coluna ?? "")));
+  const nome = textoNormal();
+  const cols = new Set(rows.map((r) => nome(r.coluna)));
   const map = new Map<string, FactInput["metric"]>();
   const add = (metric: FactInput["metric"], exact: string, fuzzy: (c: string) => boolean) => {
     const c = pickColumn(cols, [exact], fuzzy);
@@ -156,15 +204,15 @@ export function parseDcaDespesasFuncao(rows: SiconfiRow[], unit: FetchUnit): { f
   const block = new Map<string, Block>(); // bloco corrente por coluna, na ordem em que a API devolve as linhas
   let skipped = 0;
   for (const r of rows) {
-    const col = normalizeText(r.coluna ?? "");
-    const conta = (r.conta ?? "").trim();
+    const col = nome(r.coluna);
+    const conta = (r.conta ?? "").trim(), contaNormal = nome(conta);
 
     // totalizadores e cabeçalhos de bloco: nunca viram fato; os cabeçalhos só dizem em que bloco estamos
-    const header = blockOfConta(conta);
+    const header = blockOfConta(contaNormal);
     if (header) block.set(col, header);
-    if (header || isTotalizer(conta)) { skipped++; continue; }
+    if (header || isTotalizer(contaNormal)) { skipped++; continue; }
     // "Demais Subfunções" é resíduo sem código próprio: já está dentro do total da função; guardá-lo geraria dupla contagem
-    if (isResidual(conta)) { skipped++; continue; }
+    if (isResidual(contaNormal)) { skipped++; continue; }
 
     const metric = map.get(col);
     const fromCod = parseFunctionCode(r.cod_conta);
@@ -172,7 +220,7 @@ export function parseDcaDespesasFuncao(rows: SiconfiRow[], unit: FetchUnit): { f
     const cat = fromCod ?? fromConta;
     const value = parseNumber(r.valor);
     // formato antigo informa o bloco no rótulo; o real, nas linhas-cabeçalho
-    const rot = normalizeText(r.rotulo ?? "");
+    const rot = nome(r.rotulo);
     const intraByLabel = rot.includes("intra") && !rot.includes("exceto");
     const intra = intraByLabel || block.get(col) === "INTRA"; // intraorçamentária fica à parte: somar com o bloco "exceto intra" duplicaria o consolidado
     if (!metric || !cat || value === null || intra) { skipped++; continue; }
@@ -190,14 +238,27 @@ export function parseDcaDespesasFuncao(rows: SiconfiRow[], unit: FetchUnit): { f
   return { facts, skipped };
 }
 
-/** Grupo de natureza da despesa: "3.1" Pessoal, "3.2" Juros, "3.3" Outras correntes, "4.4" Investimentos, "4.5" Inversões, "4.6" Amortização. */
-export function parseExpenseGroupCode(raw: string | undefined): string | null {
-  const m = (raw ?? "").trim().match(/^(?:ND)?([34])\.([1-6])(?:\.0+)*$/i);
-  return m ? `${m[1]}.${m[2]}` : null;
+/**
+ * Natureza da despesa (Anexo I-D): "DO3.1.00.00.00.00" é o grupo 3.1 inteiro e "DI3.1.91.00.00.00" a parte paga a outro órgão do
+ * próprio ente (modalidade 91, intraorçamentária). Aceita os prefixos da API (DO, DI), o antigo (ND) e o código puro.
+ */
+export function parseExpenseNature(raw: string | undefined): { group: string; intra: boolean } | null {
+  const m = (raw ?? "").trim().match(/^(?:ND|DO|DI)?([34])\.([1-6])(?:\.(\d{2})((?:\.\d{2})*))?$/i);
+  if (!m || /[1-9]/.test(m[4] ?? "")) return null; // só o grupo ou a modalidade, sem elemento
+  if (m[3] === undefined || m[3] === "00") return { group: `${m[1]}.${m[2]}`, intra: false };
+  return m[3] === "91" ? { group: `${m[1]}.${m[2]}`, intra: true } : null;
 }
 
+/** Grupo de natureza da despesa: "3.1" Pessoal, "3.2" Juros, "3.3" Outras correntes, "4.4" Investimentos, "4.5" Inversões, "4.6" Amortização. */
+export function parseExpenseGroupCode(raw: string | undefined): string | null {
+  const n = parseExpenseNature(raw);
+  return n && !n.intra ? n.group : null;
+}
+
+/** A linha do grupo já inclui o que foi pago a órgãos do próprio ente; esse pedaço sai, como nas despesas por função. */
 export function parseDcaDespesasNatureza(rows: SiconfiRow[], unit: FetchUnit): { facts: FactInput[]; skipped: number } {
-  const cols = new Set(rows.map((r) => normalizeText(r.coluna ?? "")));
+  const nome = textoNormal();
+  const cols = new Set(rows.map((r) => nome(r.coluna)));
   const map = new Map<string, FactInput["metric"]>();
   const add = (metric: FactInput["metric"], exact: string, fuzzy: (c: string) => boolean) => {
     const c = pickColumn(cols, [exact], fuzzy);
@@ -206,47 +267,58 @@ export function parseDcaDespesasNatureza(rows: SiconfiRow[], unit: FetchUnit): {
   add("EXPENSE_COMMITTED", "despesas empenhadas", (c) => /empenhad/.test(c) && !/restos|inscri/.test(c));
   add("EXPENSE_LIQUIDATED", "despesas liquidadas", (c) => /liquidad/.test(c) && !/restos|inscri/.test(c));
   add("EXPENSE_PAID", "despesas pagas", (c) => /^despesas? pagas?$/.test(c));
-  const facts: FactInput[] = [];
+  const groups = new Map<string, FactInput>();
+  const intra = new Map<string, number>();
   let skipped = 0;
   for (const r of rows) {
-    const col = normalizeText(r.coluna ?? "");
+    const col = nome(r.coluna);
     const metric = map.get(col);
-    const code = parseExpenseGroupCode(r.cod_conta);
+    const nature = parseExpenseNature(r.cod_conta);
     const value = parseNumber(r.valor);
-    const rot = normalizeText(r.rotulo ?? "");
-    const intra = rot.includes("intra") && !rot.includes("exceto");
-    if (!metric || !code || value === null || intra) { skipped++; continue; }
-    facts.push({
-      entity_type: unit.entity.type, entity_code: unit.entity.code, metric, category_type: "EXPENSE_GROUP", category_code: code,
-      category_label: (r.conta ?? "").replace(/^\s*[\d.]+\s*[-–]?\s*/, "").trim() || code,
-      period_type: "YEAR", period_year: unit.year, period_number: 0, value, unit: "BRL", source_dataset: "DCA-Anexo I-D", source_record_id: `${r.cod_conta}|${col}`,
+    const rot = nome(r.rotulo);
+    if (!metric || !nature || value === null || (rot.includes("intra") && !rot.includes("exceto"))) { skipped++; continue; }
+    const key = `${nature.group}|${col}`;
+    if (nature.intra) { intra.set(key, (intra.get(key) ?? 0) + value); continue; }
+    if (groups.has(key)) { skipped++; continue; }
+    groups.set(key, {
+      entity_type: unit.entity.type, entity_code: unit.entity.code, metric, category_type: "EXPENSE_GROUP", category_code: nature.group,
+      category_label: nomeDaConta(r.conta, nature.group),
+      period_type: "YEAR", period_year: unit.year, period_number: 0, value, unit: "BRL", source_dataset: "DCA-Anexo I-D", source_record_id: key,
     });
   }
-  return { facts, skipped };
+  return { facts: [...groups].map(([key, f]) => ({ ...f, value: f.value - (intra.get(key) ?? 0) })), skipped };
 }
 
+/** Linhas de dívida do Anexo 02: a API identifica cada uma por `cod_conta`; o texto só serve de reserva. */
+function debtLine(r: SiconfiRow, nome: (s: string | null | undefined) => string): "DC" | "DCL" | null {
+  if (r.cod_conta === "DividaConsolidada") return "DC";
+  if (r.cod_conta === "DividaConsolidadaLiquida") return "DCL";
+  if (r.cod_conta) return null; // ex.: DividaConsolidadaPrevidenciaria — outro demonstrativo
+  const text = nome(r.conta) || nome(r.rotulo);
+  return /^divida consolidada liquida/.test(text) ? "DCL" : /^divida consolidada\s*-?\s*dc\b/.test(text) ? "DC" : null;
+}
+
+/**
+ * Dívida (RGF, Anexo 02). O relatório de um período repete os anteriores do mesmo ano, uma coluna para cada ("Até o 1º Quadrimestre",
+ * "Até o 2º Quadrimestre"…): uma resposta resolve o ano inteiro. "Saldo do exercício anterior" é do ano passado e fica de fora.
+ */
 export function parseRgfDivida(rows: SiconfiRow[], unit: FetchUnit, periodType: "QUARTER" | "SEMESTER"): { facts: FactInput[]; skipped: number } {
+  const nome = textoNormal();
   const facts: FactInput[] = [];
+  const seen = new Set<string>();
   let skipped = 0;
-  const wanted = rows.filter((r) => {
-    const rot = normalizeText(r.rotulo ?? "");
-    return /^divida consolidada( - dc| liquida - dcl|\b)/.test(rot) && !/deducoes|ajuste|precatorios/.test(rot);
-  });
-  // coluna do saldo "até o período" (nunca o saldo anterior)
-  const cols = [...new Set(wanted.map((r) => normalizeText(r.coluna ?? "")))].filter((c) => /(ate o|saldo do exercicio de|saldo do periodo)/.test(c) && !/anterior/.test(c));
-  const col = cols.length === 1 ? cols[0]! : null;
   for (const r of rows) {
-    const rot = normalizeText(r.rotulo ?? "");
-    const isDcl = /^divida consolidada liquida/.test(rot);
-    const isDc = /^divida consolidada\s*-?\s*dc/.test(rot);
+    const line = debtLine(r, nome);
+    const period = nome(r.coluna).match(/^ate o (\d)\D*(quadrimestre|semestre)$/);
     const value = parseNumber(r.valor);
-    if (!col || normalizeText(r.coluna ?? "") !== col || (!isDc && !isDcl) || value === null) { skipped++; continue; }
+    if (!line || !period || value === null || (period[2] === "semestre") !== (periodType === "SEMESTER") || seen.has(`${line}|${period[1]}`)) { skipped++; continue; }
+    seen.add(`${line}|${period[1]}`);
     facts.push({
       entity_type: unit.entity.type, entity_code: unit.entity.code, metric: "DEBT",
-      category_type: isDcl ? "DEBT_NET_CONSOLIDATED" : "DEBT_CONSOLIDATED", category_code: isDcl ? "DCL" : "DC",
-      category_label: isDcl ? "Dívida consolidada líquida" : "Dívida consolidada",
-      period_type: periodType, period_year: unit.year, period_number: unit.periodNumber, value, unit: "BRL",
-      source_dataset: "RGF-Anexo 02", source_record_id: `${r.cod_conta ?? r.rotulo}|${col}`,
+      category_type: line === "DCL" ? "DEBT_NET_CONSOLIDATED" : "DEBT_CONSOLIDATED", category_code: line,
+      category_label: line === "DCL" ? "Dívida consolidada líquida" : "Dívida consolidada",
+      period_type: periodType, period_year: unit.year, period_number: Number(period[1]), value, unit: "BRL",
+      source_dataset: "RGF-Anexo 02", source_record_id: line,
     });
   }
   return { facts, skipped };
@@ -278,38 +350,71 @@ export const siconfiAdapter: IGovernmentSource = {
       return { facts: parsed.facts, recordsReceived: rows.length, skipped: parsed.skipped, endpoint: path };
     }
     if (unit.dataset === "siconfi.rgf.divida") {
-      // Quadrimestral por padrão; entes pequenos publicam semestralmente.
-      for (const [per, pt] of [["Q", "QUARTER"], ["S", "SEMESTER"]] as const) {
-        if (per === "S" && unit.periodNumber > 2) break;
-        const path = `/rgf?an_exercicio=${unit.year}&in_periodicidade=${per}&nr_periodo=${unit.periodNumber}&co_tipo_demonstrativo=RGF&no_anexo=${enc("RGF-Anexo 02")}&co_esfera=${esferaOf(unit.entity)}&co_poder=E&id_ente=${id}`;
+      // Um pedido basta para o ano: o relatório do último período traz também os anteriores. A maioria publica por quadrimestre;
+      // cidades com menos de 50 mil habitantes podem publicar por semestre, no demonstrativo simplificado.
+      const forms = (back: number) => [
+        { per: "Q", pt: "QUARTER", kind: "RGF", n: closedPeriods(unit.year, ctx.now, 3) - back, last: 3 },
+        ...(unit.entity.type === "MUNICIPALITY" ? [{ per: "S", pt: "SEMESTER", kind: "RGF Simplificado", n: closedPeriods(unit.year, ctx.now, 2) - back, last: 2 }] as const : []),
+      ] as const;
+      for (const { per, pt, kind, n, last } of [...forms(0), ...forms(1)]) {
+        if (n < 1) continue;
+        const path = `/rgf?an_exercicio=${unit.year}&in_periodicidade=${per}&nr_periodo=${n}&co_tipo_demonstrativo=${enc(kind)}&no_anexo=${enc("RGF-Anexo 02")}&co_esfera=${esferaOf(unit.entity)}&co_poder=E&id_ente=${id}`;
         const rows = await fetchAll<SiconfiRow>(ctx, path, "siconfi RGF-Anexo 02");
         if (rows.length === 0) continue;
         const parsed = parseRgfDivida(rows, unit, pt);
         if (parsed.facts.length === 0) throw new AppError("BAD_RESPONSE", `siconfi RGF-Anexo 02: ${rows.length} linhas recebidas, nenhuma reconhecida pelo parser v${ctx.source.parserVersion} ${describeRows(rows)}`);
-        return { facts: parsed.facts, recordsReceived: rows.length, skipped: parsed.skipped, endpoint: path };
+        // fechou o ano ⇒ os três quadrimestres estão resolvidos (no semestral, o 3º não existe); senão, só os que vieram
+        const covers = n === last ? [1, 2, 3] : Array.from({ length: n }, (_, i) => i + 1);
+        return { facts: parsed.facts, recordsReceived: rows.length, skipped: parsed.skipped, endpoint: path, covers };
       }
-      return { facts: [], recordsReceived: 0, skipped: 0, endpoint: "rgf" };
+      return { facts: [], recordsReceived: 0, skipped: 0, endpoint: "rgf", covers: [1, 2, 3] };
     }
     throw new AppError("INTERNAL", `siconfi não suporta o dataset ${unit.dataset}`);
   },
 
   async listEntities(ctx): Promise<EntityCandidate[]> {
-    interface EnteRow { cod_ibge: number | string; ente: string; uf: string; esfera: string; populacao?: number | string | null; cnpj?: string | null }
-    const rows = await fetchAll<EnteRow>(ctx, "/entes", "siconfi entes");
-    return parseEntes(rows);
+    return parseEntes(await fetchAll<EnteRow>(ctx, "/entes", "siconfi entes"));
   },
 };
 
-export function parseEntes(rows: Array<{ cod_ibge: number | string; ente: string; uf: string; esfera: string; populacao?: number | string | null; cnpj?: string | null }>): EntityCandidate[] {
+export interface EnteRow { cod_ibge: number | string; ente: string; uf?: string | null; esfera: string; populacao?: number | string | null; cnpj?: string | null }
+
+/** A API responde a esfera com uma letra (U, E, D, M); versões antigas usavam a palavra. */
+function enteType(esfera: string): EntityCandidate["type"] | null {
+  const e = normalizeText(esfera);
+  if (e === "u" || e.startsWith("uniao")) return "COUNTRY";
+  if (e === "e" || e === "d" || e === "estado" || e === "distrito federal") return "STATE";
+  return e === "m" || e === "municipio" ? "MUNICIPALITY" : null;
+}
+
+/**
+ * Cadastro de entes. Estados e DF vêm com `uf: "BR"`, então a sigla sai do código do IBGE. A população dos municípios é a
+ * estimativa mais recente, mas a dos estados mistura anos e a da União não é a do país: com o cadastro completo, as duas saem
+ * da soma dos municípios.
+ */
+export function parseEntes(rows: EnteRow[]): EntityCandidate[] {
   const out = new Map<string, EntityCandidate>();
+  const byUf = new Map<string, number>();
+  let cities = 0;
   for (const r of rows) {
     const code = String(r.cod_ibge ?? "").trim();
-    const esfera = normalizeText(r.esfera ?? "");
-    const pop = parseNumber(r.populacao ?? null);
-    if (!code || !r.ente) continue;
-    if (esfera.startsWith("uniao")) out.set("COUNTRY:1", { type: "COUNTRY", code: "1", name: "Brasil", uf: null, population: pop, parentCode: null, cnpj: r.cnpj ?? null });
-    else if (esfera === "estado" || esfera === "distrito federal") out.set(`STATE:${code}`, { type: "STATE", code, name: cleanEnteName(r.ente), uf: r.uf, population: pop, parentCode: "1", cnpj: r.cnpj ?? null });
-    else if (esfera === "municipio" && code.length === 7) out.set(`MUNICIPALITY:${code}`, { type: "MUNICIPALITY", code, name: cleanEnteName(r.ente), uf: r.uf, population: pop, parentCode: code.slice(0, 2), cnpj: r.cnpj ?? null });
+    const type = enteType(r.esfera ?? "");
+    const population = parseNumber(r.populacao ?? null);
+    if (!code || !r.ente || !type) continue;
+    const uf = UF_BY_CODE[code.slice(0, 2)] ?? null;
+    const cnpj = r.cnpj ?? null;
+    if (type === "COUNTRY") out.set("COUNTRY:1", { type, code: "1", name: "Brasil", uf: null, population: null, parentCode: null, cnpj });
+    else if (type === "STATE" && uf) out.set(`STATE:${code}`, { type, code, name: cleanEnteName(r.ente), uf, population, parentCode: "1", cnpj });
+    else if (type === "MUNICIPALITY" && uf && code.length === 7) {
+      out.set(`MUNICIPALITY:${code}`, { type, code, name: cleanEnteName(r.ente), uf, population, parentCode: code.slice(0, 2), cnpj });
+      byUf.set(code.slice(0, 2), (byUf.get(code.slice(0, 2)) ?? 0) + (population ?? 0));
+      cities++;
+    }
+  }
+  if (cities >= 5000) {
+    for (const [uf, total] of byUf) { const st = out.get(`STATE:${uf}`); if (st && total > 0) st.population = total; }
+    const br = out.get("COUNTRY:1"), all = [...byUf.values()].reduce((a, b) => a + b, 0);
+    if (br && all > 0) br.population = all;
   }
   return [...out.values()];
 }

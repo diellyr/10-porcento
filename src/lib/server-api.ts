@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { container } from "@/server/container";
 import { AppError } from "@/server/core/errors";
-import type { QuerySpec } from "@/server/core/query-spec";
+import type { IQueryEngine, QueryResult } from "@/server/core/interfaces";
+import { normalizeSpec, queryHash, type QuerySpec } from "@/server/core/query-spec";
 import { buildOverview, buildPer100 } from "@/server/services/overview";
 import { toPublic } from "@/server/services/public-query";
 import { searchPlaces } from "@/server/services/search";
@@ -32,6 +34,25 @@ async function wrap<T>(fn: () => Promise<T>): Promise<Result<T>> {
 }
 
 export const defaultYear = () => new Date().getUTCFullYear() - 1;
+
+/** Resultados da página que está sendo montada. `cache` do React vale para uma visita só: nada passa de uma pessoa para outra. */
+const answersOfThisPage = cache(() => new Map<string, Promise<QueryResult>>());
+
+/** Motor de consultas da página: a mesma consulta, pedida por blocos diferentes, roda uma vez. */
+function pageEngine(): IQueryEngine {
+  const { router } = container();
+  const answers = answersOfThisPage();
+  const executeMany = async (specs: QuerySpec[]) => {
+    const asked = specs.map((s) => { const spec = normalizeSpec(s); return { spec, hash: queryHash(spec) }; });
+    const fresh = [...new Map(asked.filter((a) => !answers.has(a.hash)).map((a) => [a.hash, a.spec])).entries()];
+    if (fresh.length) {
+      const all = router.executeMany(fresh.map(([, spec]) => spec));
+      fresh.forEach(([hash], i) => answers.set(hash, all.then((r) => r[i]!)));
+    }
+    return Promise.all(asked.map((a) => answers.get(a.hash)!));
+  };
+  return { executeMany, execute: async (spec) => (await executeMany([spec]))[0]! };
+}
 
 export async function getPlace(type: PlaceDTO["type"], code: string): Promise<Result<{ place: PlaceDTO; breadcrumb: Array<{ type: string; code: string; name: string }> }>> {
   return wrap(async () => {
@@ -64,7 +85,7 @@ export async function getOverview(type: PlaceDTO["type"], code: string, year = d
     let e = await data.findEntity({ type, code });
     if (!e) { await router.catalog.ensure(); e = await data.findEntity({ type, code }); }
     if (!e) throw new AppError("NOT_FOUND", `${type}:${code}`);
-    return buildOverview(router, e, year);
+    return buildOverview(pageEngine(), e, year);
   });
 }
 
@@ -74,16 +95,19 @@ export async function getPer100(o: { type: PlaceDTO["type"]; code: string; side:
     await router.ensureRegistry();
     const e = await data.findEntity({ type: o.type, code: o.code });
     if (!e) throw new AppError("NOT_FOUND", `${o.type}:${o.code}`);
-    return buildPer100(router, e, o);
+    return buildPer100(pageEngine(), e, o);
   });
 }
 
-export async function getQuery(spec: QuerySpec): Promise<Result<QueryDTO>> {
+/** Várias consultas de um bloco da página, na mesma ordem. */
+export async function getQueries(specs: QuerySpec[]): Promise<Result<QueryDTO[]>> {
   return wrap(async () => {
-    const { router, data } = container();
-    const r = await router.execute(spec);
-    const ent = await data.findEntity({ type: spec.entity_type, code: spec.entity_code });
-    return toPublic(r, ent ? { name: ent.name, uf: ent.uf } : undefined) as QueryDTO;
+    const { data } = container();
+    const results = await pageEngine().executeMany!(specs);
+    return Promise.all(results.map(async (r) => {
+      const ent = await data.findEntity({ type: r.spec.entity_type, code: r.spec.entity_code });
+      return toPublic(r, ent ? { name: ent.name, uf: ent.uf } : undefined) as QueryDTO;
+    }));
   });
 }
 

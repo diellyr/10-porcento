@@ -6,7 +6,11 @@ import type { Overview } from "@/lib/dto";
 import { formatBRLCompact } from "@/lib/format";
 import { STATES } from "@/lib/places";
 import { StatesMap } from "@/components/states-map";
+import { createLimiter } from "@/lib/limiter";
 import { useJson } from "@/lib/use-json";
+
+/** Na primeira visita cada estado custa três pedidos ao Tesouro: quatro estados por vez não sobrecarregam a API do governo. */
+const inTurns = createLimiter(4);
 
 function StateCard({ s }: { s: (typeof STATES)[number] }) {
   const ref = useRef<HTMLAnchorElement>(null);
@@ -18,7 +22,7 @@ function StateCard({ s }: { s: (typeof STATES)[number] }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const { data, loading } = useJson<Overview>(vis ? `/api/v1/overview?entity_type=STATE&entity_code=${s.code}` : null);
+  const { data, loading } = useJson<Overview>(vis ? `/api/v1/overview?entity_type=STATE&entity_code=${s.code}` : null, inTurns);
   const val = (k: string) => data?.indicators.find((i) => i.key === k)?.value ?? null;
   const row = (label: string, k: string) => (
     <div className="flex items-baseline justify-between gap-2 text-sm"><dt className="text-ink-3">{label}</dt><dd className="tabular font-medium text-ink">{loading ? "…" : val(k) === null ? "—" : formatBRLCompact(val(k)!)}</dd></div>

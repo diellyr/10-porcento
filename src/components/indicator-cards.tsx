@@ -28,8 +28,9 @@ export function IndicatorCard({ i, link }: { i: Indicator; link?: { href: string
       </p>
       <p className="mt-2 text-xs text-ink-3">
         {i.value !== null && i.year ? <>Ano de referência: <span className="font-medium text-ink-2">{i.year}</span> · </> : null}
-        {i.key === "result" && i.value !== null ? (negative ? "gastou mais do que arrecadou" : "arrecadou mais do que gastou") : i.concept}
+        {i.key === "result" && i.value !== null ? (negative ? "gastou mais do que arrecadou" : i.remark ? "entrou mais do que saiu" : "arrecadou mais do que gastou") : i.concept}
       </p>
+      {i.remark && <p className="mt-2 text-xs text-ink-2">{i.remark}</p>}
       {i.notice && <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn">{i.notice}</p>}
       {link && (
         <Link href={link.href} className="mt-3 text-sm font-semibold text-primary after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">

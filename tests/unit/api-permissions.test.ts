@@ -177,7 +177,7 @@ describe("regressões encontradas pelo E2E", () => {
     for (const e of [new Error("x"), null, "x", { name: "AppError", kind: "NOT_FOUND" }]) expect(e instanceof (AppError as any)).toBe(false);
   });
   it("middleware: só caminhos de local mal formados viram 404", () => {
-    for (const p of ["/municipios/abc", "/municipios/123", "/municipios/35414069", "/estados/xyz", "/estados/s", "/municipios/ab-c"]) expect(isBadPlacePath(p), p).toBe(true);
-    for (const p of ["/municipios/3541406", "/municipios/3541406/", "/estados/sp", "/estados/SP", "/municipios", "/estados", "/admin"]) expect(isBadPlacePath(p), p).toBe(false);
+    for (const p of ["/municipios/abc", "/municipios/123", "/municipios/35410009", "/estados/xyz", "/estados/s", "/municipios/ab-c"]) expect(isBadPlacePath(p), p).toBe(true);
+    for (const p of ["/municipios/3541000", "/municipios/3541000/", "/estados/sp", "/estados/SP", "/municipios", "/estados", "/admin"]) expect(isBadPlacePath(p), p).toBe(false);
   });
 });

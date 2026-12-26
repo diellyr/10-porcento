@@ -8,7 +8,7 @@ test("busca “Praia Grande” → página do município com indicadores e fonte
   const box = page.getByRole("combobox").first();
   await box.fill("praia gra");
   await page.getByRole("option", { name: /Praia Grande/ }).first().click();
-  await expect(page).toHaveURL(/\/municipios\/3541406/, { timeout: 60_000 }); // a 1ª navegação compila a rota em dev
+  await expect(page).toHaveURL(/\/municipios\/3541000/, { timeout: 60_000 }); // a 1ª navegação compila a rota em dev
   await expect(page.getByRole("heading", { name: "Praia Grande - SP" })).toBeVisible();
   await expect(page.getByText("Arrecadação").first()).toBeVisible();
   await expect(page.locator("summary", { hasText: "Fonte e período" }).first()).toBeVisible({ timeout: 30_000 });
@@ -17,7 +17,7 @@ test("busca “Praia Grande” → página do município com indicadores e fonte
 });
 
 test("gráfico de evolução pelo teclado: as setas percorrem os anos e mostram os valores", async ({ page }) => {
-  await page.goto("/municipios/3541406");
+  await page.goto("/municipios/3541000");
   await page.getByRole("heading", { name: /^Evolução/ }).scrollIntoViewIfNeeded(); // o gráfico só é baixado quando aparece
   const grafico = page.getByRole("application", { name: /Gráfico de evolução anual: Arrecadação, Despesa liquidada/ });
   await expect(grafico).toBeVisible({ timeout: 30_000 });
@@ -97,7 +97,7 @@ test("códigos inválidos respondem 404 de verdade (sem soft 404) com página am
   const res = await page.goto("/municipios/abc");
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: /Não encontramos esta página/ })).toBeVisible();
-  expect((await request.get("/municipios/3541406")).status()).toBe(200);
+  expect((await request.get("/municipios/3541000")).status()).toBe(200);
   expect((await request.get("/estados/sp")).status()).toBe(200);
 });
 
@@ -114,8 +114,8 @@ test("Admin: importar CSV de uma fonte (mapear, importar, usar antes da API e de
   await expect(page.getByRole("heading", { name: "Importar CSV" })).toBeVisible({ timeout: 60_000 });
   const csv = [
     "ente_tipo;ente_codigo;ano;metrica;categoria_codigo;categoria_rotulo;valor",
-    "MUNICIPALITY;3541406;2019;REVENUE_REALIZED;1.1.0.0.00.0.0;Impostos (CSV de teste);1.234.567,89",
-    "MUNICIPALITY;3541406;2019;REVENUE_REALIZED;1.7.0.0.00.0.0;Transferências (CSV de teste);500,00",
+    "MUNICIPALITY;3541000;2019;REVENUE_REALIZED;1.1.0.0.00.0.0;Impostos (CSV de teste);1.234.567,89",
+    "MUNICIPALITY;3541000;2019;REVENUE_REALIZED;1.7.0.0.00.0.0;Transferências (CSV de teste);500,00",
     "MUNICIPALITY;354140;2019;REVENUE_REALIZED;9.9;Código inválido;10,00",
   ].join("\n");
   await page.getByLabel(/Arquivo CSV/).setInputFiles({ name: "receitas-teste.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
@@ -127,7 +127,7 @@ test("Admin: importar CSV de uma fonte (mapear, importar, usar antes da API e de
   await expect(page.getByRole("cell", { name: /receitas-teste.csv/ })).toBeVisible();
 
   // a consulta agora usa o CSV (valor e origem), sem depender da API
-  const q = "/api/v1/query?kind=series&entity_type=MUNICIPALITY&entity_code=3541406&metric=REVENUE_REALIZED&category_type=REVENUE_SOURCE&year_from=2019&year_to=2019&include_points=1";
+  const q = "/api/v1/query?kind=series&entity_type=MUNICIPALITY&entity_code=3541000&metric=REVENUE_REALIZED&category_type=REVENUE_SOURCE&year_from=2019&year_to=2019&include_points=1";
   const body = JSON.stringify(await (await page.request.get(q)).json());
   expect(body).toContain("1234567.89");
   expect(body).toContain("(CSV)");

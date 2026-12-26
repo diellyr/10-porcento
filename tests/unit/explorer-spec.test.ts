@@ -3,7 +3,7 @@ import { buildQuery, categoriesFor, csvCell, metricFor } from "@/lib/explorer-sp
 import { normalizeSpec } from "@/server/core/query-spec";
 import { datasetsFor } from "@/server/router/query-router";
 
-const praia = { type: "MUNICIPALITY" as const, code: "3541406", name: "Praia Grande", uf: "SP" };
+const praia = { type: "MUNICIPALITY" as const, code: "3541000", name: "Praia Grande", uf: "SP" };
 
 describe("construtor de consultas do Explorador", () => {
   it("toda combinação oferecida gera um QuerySpec válido", () => {
@@ -31,7 +31,7 @@ describe("construtor de consultas do Explorador", () => {
     expect(categoriesFor("revenue", "COUNTRY").some((c) => c.id === "tax")).toBe(true);
   });
   it("Bolsa Família e BPC não disparam o dataset um do outro", () => {
-    const base = { kind: "series" as const, entity_type: "MUNICIPALITY" as const, entity_code: "3541406", metric: "BENEFIT_VALUE" as const, category_type: "BENEFIT", year_from: 2024, year_to: 2024 };
+    const base = { kind: "series" as const, entity_type: "MUNICIPALITY" as const, entity_code: "3541000", metric: "BENEFIT_VALUE" as const, category_type: "BENEFIT", year_from: 2024, year_to: 2024 };
     expect(datasetsFor({ ...base, category_code: "BPC" }).map((d) => d.id)).toEqual(["transparencia.bpc"]);
     expect(datasetsFor({ ...base, category_code: "BOLSA_FAMILIA" }).map((d) => d.id)).toEqual(["transparencia.bolsa_familia"]);
   });

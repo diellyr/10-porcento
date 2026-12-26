@@ -11,7 +11,7 @@ async function deps() {
     { type: "STATE", code: "35", name: "São Paulo", uf: "SP", population: 1, parentCode: "1" },
     { type: "MUNICIPALITY", code: "3550308", name: "São Paulo", uf: "SP", population: 1, parentCode: "35" },
     { type: "MUNICIPALITY", code: "3548500", name: "Santos", uf: "SP", population: 1, parentCode: "35" },
-    { type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP", population: 1, parentCode: "35" },
+    { type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP", population: 1, parentCode: "35" },
   ], "t");
   return { data: s.data, now: NOW };
 }
@@ -33,7 +33,7 @@ describe("parser de linguagem natural → JSON estruturado → QuerySpec", () =>
     expect(r.status).toBe("ok");
     if (r.status !== "ok") return;
     expect(r.intent.intent).toBe("compare");
-    expect(r.specs.map((s) => s.entity_code).sort()).toEqual(["3541406", "3548500"]);
+    expect(r.specs.map((s) => s.entity_code).sort()).toEqual(["3541000", "3548500"]);
     expect(r.specs[0]!.category_code).toBe("12");
   });
   it("“estado” desambigua São Paulo (estado × capital)", async () => {

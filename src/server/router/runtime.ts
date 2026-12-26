@@ -1,4 +1,5 @@
 import type { FetchContext, IGovernmentSource, ISourceRegistry } from "../core/interfaces";
+import type { RequestLog } from "../core/interfaces";
 import type { SourceRecord } from "../core/types";
 import { ADAPTERS } from "../sources";
 import { createHttpClient } from "../sources/http";
@@ -42,11 +43,13 @@ export class SourceRuntime {
     return env ? { value: env, origin: "env" } : { value: null, origin: "none" };
   }
 
-  async context(source: SourceRecord, opts: { isTest?: boolean } = {}): Promise<FetchContext> {
-    const cred = await this.credential(source);
+  /** `log`: destino dos registros de requisição (o roteador junta os de uma consulta e grava todos de uma vez). */
+  async context(source: SourceRecord, opts: { isTest?: boolean; log?: (l: RequestLog) => Promise<void> } = {}): Promise<FetchContext> {
+    const open = source.authType === "NONE" && !source.requiresAuth; // fonte aberta: não há credencial para procurar
+    const registry = opts.log ? { logRequest: opts.log } : this.deps.registry;
     return {
-      source, credential: cred.value, now: this.now(),
-      http: createHttpClient({ source, registry: this.deps.registry, isTest: opts.isTest, fetchImpl: this.deps.fetchImpl, sleep: this.deps.sleep }),
+      source, credential: open ? null : (await this.credential(source)).value, now: this.now(),
+      http: createHttpClient({ source, registry, isTest: opts.isTest, fetchImpl: this.deps.fetchImpl, sleep: this.deps.sleep }),
     };
   }
 }

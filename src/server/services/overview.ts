@@ -1,3 +1,4 @@
+import { formatBRLCompact } from "@/lib/format";
 import { METRIC_INFO } from "../core/catalog-info";
 import type { IQueryEngine, QueryResult } from "../core/interfaces";
 import type { QuerySpec } from "../core/query-spec";
@@ -13,6 +14,8 @@ export interface Indicator {
   glossary: string;
   value: number | null;
   year: number | null;
+  /** ressalva sobre o próprio número (ex.: resultado positivo só porque os empréstimos contam como receita) */
+  remark?: string | null;
   freshness: QueryResult["freshness"] | "unavailable";
   notice: string | null;
   provenance: Provenance[];
@@ -20,62 +23,93 @@ export interface Indicator {
 
 export interface Overview { entity: { type: string; code: string; name: string; uf: string | null }; year: number; indicators: Indicator[]; generatedAt: string }
 
+type Base = Omit<QuerySpec, "year_from" | "year_to">;
+type Pick1 = (r: QueryResult, y: number) => number | null;
 type Probe = { result: QueryResult; value: number | null; year: number | null };
+interface Want { base: Base; pick: Pick1 }
 
-/** Tenta o ano pedido e, se a fonte ainda não publicou, o anterior (informando o ano realmente usado). */
-async function probe(engine: IQueryEngine, base: Omit<QuerySpec, "year_from" | "year_to">, year: number, pick: (r: QueryResult, y: number) => number | null, tries = 2): Promise<Probe> {
-  let last: Probe | null = null;
-  for (let i = 0; i < tries; i++) {
-    const y = year - i;
-    const spec = { ...base, year_from: y, year_to: y } as QuerySpec;
-    const result = await engine.execute(spec).catch(() => null);
-    if (!result) continue;
-    const value = pick(result, y);
-    last = { result, value, year: y };
-    if (value !== null) return last;
-  }
-  return last ?? { result: emptyResult(base, year), value: null, year: null };
-}
-
-const emptyResult = (base: Omit<QuerySpec, "year_from" | "year_to">, year: number): QueryResult => ({
+const emptyResult = (base: Base, year: number): QueryResult => ({
   spec: { ...base, year_from: year, year_to: year } as QuerySpec, facts: [], provenance: [], freshness: "unavailable",
   notice: "Os dados oficiais não estão disponíveis no momento.", diagnostics: [], generatedAt: new Date().toISOString(),
 });
 
+/** Consultas de uma vez quando o motor sabe; uma falha não derruba as outras. */
+async function ask(engine: IQueryEngine, specs: QuerySpec[]): Promise<Array<QueryResult | null>> {
+  if (engine.executeMany) {
+    const all = await engine.executeMany(specs).catch(() => null);
+    if (all) return all;
+  }
+  return Promise.all(specs.map((s) => engine.execute(s).catch(() => null)));
+}
+
+/** Tenta o ano pedido e, para o que a fonte ainda não publicou, o anterior (informando o ano realmente usado). */
+async function probe(engine: IQueryEngine, wants: Want[], year: number, tries = 2): Promise<Probe[]> {
+  const out: Probe[] = wants.map((w) => ({ result: emptyResult(w.base, year), value: null, year: null }));
+  let open = wants.map((_, i) => i);
+  for (let t = 0; t < tries && open.length; t++) {
+    const y = year - t;
+    const results = await ask(engine, open.map((i) => ({ ...wants[i]!.base, year_from: y, year_to: y }) as QuerySpec));
+    open = open.filter((i, k) => {
+      const result = results[k];
+      if (!result) return true;
+      const value = wants[i]!.pick(result, y);
+      out[i] = { result, value, year: y };
+      return value === null;
+    });
+  }
+  return out;
+}
+
+const totalPick: Pick1 = (r, y) => totalOf(aggregatePoints(r.facts), y);
+const stockPick: Pick1 = (r, y) => aggregatePoints(r.facts).find((p) => p.year === y)?.value ?? null;
+/** Empréstimos que entraram no ano (origem 2.1, operações de crédito): contam como receita orçamentária, mas são dívida nova. */
+const loansOf = (r: QueryResult, y: number) => aggregatePoints(r.facts).filter((p) => p.year === y && /^2\.1\.0(\.0+)*$/.test(p.categoryCode ?? "")).reduce((a, p) => a + p.value, 0);
+
 export async function buildOverview(engine: IQueryEngine, entity: Pick<Entity, "type" | "code" | "name" | "uf">, year: number): Promise<Overview> {
   const common = { kind: "breakdown" as const, entity_type: entity.type as QuerySpec["entity_type"], entity_code: entity.code };
-  const totalPick = (r: QueryResult, y: number) => totalOf(aggregatePoints(r.facts), y);
-
   const isUnion = entity.type === "COUNTRY";
-  // Para a União, se o SICONFI não tiver o dado, tentamos as fontes federais (Receita por tributo; Transparência por órgão).
-  const withFallback = async (first: Probe, base: Omit<QuerySpec, "year_from" | "year_to">) =>
-    first.value !== null || !isUnion ? first : await probe(engine, base, year, totalPick).then((p) => (p.value !== null ? p : first));
-  const [rev, exp, debt] = await Promise.all([
-    probe(engine, { ...common, metric: "REVENUE_REALIZED", category_type: "REVENUE_SOURCE" }, year, totalPick)
-      .then((p) => withFallback(p, { ...common, metric: "REVENUE_REALIZED", category_type: "TAX" })),
-    probe(engine, { ...common, metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION" }, year, totalPick)
-      .then((p) => withFallback(p, { ...common, metric: "EXPENSE_LIQUIDATED", category_type: "AGENCY" })),
-    probe(engine, { ...common, kind: "series", metric: "DEBT", category_type: entity.type === "COUNTRY" ? "DEBT_FEDERAL" : "DEBT_CONSOLIDATED" }, year, (r, y) => aggregatePoints(r.facts).find((p) => p.year === y)?.value ?? null),
-  ]);
+  const want = (metric: FiscalMetric, category_type: string, pick: Pick1 = totalPick, kind: "breakdown" | "series" = "breakdown"): Want =>
+    ({ base: { ...common, kind, metric, category_type } as Base, pick });
+
+  const wants = [
+    want("REVENUE_REALIZED", "REVENUE_SOURCE"),
+    want("EXPENSE_LIQUIDATED", "FUNCTION"),
+    want("DEBT", "DEBT_CONSOLIDATED", stockPick, "series"),
+  ];
+  let [rev, exp, debt] = await probe(engine, wants, year) as [Probe, Probe, Probe];
+  let debtConcept = isUnion ? "Dívida consolidada da União (último período do ano)" : "Dívida consolidada (último período do ano)";
+  if (isUnion) {
+    // Sem o dado no SICONFI, a União tem as fontes federais: Receita por tributo, Transparência por órgão e Tesouro para a dívida.
+    const plans = [
+      { missing: rev.value === null, want: want("REVENUE_REALIZED", "TAX"), use: (p: Probe) => { rev = p; } },
+      { missing: exp.value === null, want: want("EXPENSE_LIQUIDATED", "AGENCY"), use: (p: Probe) => { exp = p; } },
+      { missing: debt.value === null, want: want("DEBT", "DEBT_FEDERAL", stockPick, "series"), use: (p: Probe) => { debt = p; debtConcept = "Dívida Pública Federal"; } },
+    ].filter((p) => p.missing);
+    const found = await probe(engine, plans.map((p) => p.want), year);
+    plans.forEach((p, i) => { if (found[i]!.value !== null) p.use(found[i]!); });
+  }
 
   const sameYear = rev.year !== null && rev.year === exp.year;
   const result = rev.value !== null && exp.value !== null && sameYear ? Math.round((rev.value - exp.value) * 100) / 100 : null;
-  const prov = (...ps: Probe[]) => ps.flatMap((p) => p.result.provenance);
+  const loans = result !== null ? loansOf(rev.result, rev.year!) : 0;
+  // saldo positivo que existe só porque o governo tomou empréstimos: dizer isso é parte do número
+  const remark = result !== null && result > 0 && result < loans
+    ? `A conta inclui ${formatBRLCompact(loans)} de empréstimos, que são dívida nova. Sem eles, faltariam ${formatBRLCompact(loans - result)}.` : null;
   const mk = (i: Omit<Indicator, "freshness" | "notice" | "provenance" | "year" | "value">, p: Probe[], value: number | null, y: number | null): Indicator => ({
     ...i, value, year: y,
     freshness: value === null ? "unavailable" : p.some((x) => x.result.freshness === "stale") ? "stale" : p[0]!.result.freshness,
     notice: p.map((x) => x.result.notice).find(Boolean) ?? (value === null ? "Dado oficial ainda não disponível para este período." : null),
-    provenance: prov(...p),
+    provenance: p.flatMap((x) => x.result.provenance),
   });
   return {
     entity: { type: entity.type, code: entity.code, name: entity.name, uf: entity.uf },
     year,
     generatedAt: new Date().toISOString(),
     indicators: [
-      mk({ key: "revenue", label: "Arrecadação", metric: "REVENUE_REALIZED", concept: "Receita orçamentária arrecadada (correntes + capital, exceto intraorçamentárias)", glossary: METRIC_INFO.REVENUE_REALIZED.glossary }, [rev], rev.value, rev.year),
+      mk({ key: "revenue", label: "Arrecadação", metric: "REVENUE_REALIZED", concept: "Receita arrecadada, já sem o que é repassado por lei a outros governos e ao FUNDEB; inclui empréstimos", glossary: METRIC_INFO.REVENUE_REALIZED.glossary }, [rev], rev.value, rev.year),
       mk({ key: "expense", label: "Despesas", metric: "EXPENSE_LIQUIDATED", concept: "Despesa liquidada (serviço/produto entregue)", glossary: METRIC_INFO.EXPENSE_LIQUIDATED.glossary }, [exp], exp.value, exp.year),
-      mk({ key: "result", label: "Resultado", metric: null, concept: "Receita arrecadada menos despesa liquidada, no mesmo ano", glossary: "resultado-primario" }, [rev, exp], result, sameYear ? rev.year : null),
-      mk({ key: "debt", label: "Dívida", metric: "DEBT", concept: entity.type === "COUNTRY" ? "Dívida Pública Federal" : "Dívida consolidada (último período do ano)", glossary: METRIC_INFO.DEBT.glossary }, [debt], debt.value, debt.year),
+      mk({ key: "result", label: "Resultado", metric: null, concept: "Receita arrecadada menos despesa liquidada, no mesmo ano", glossary: "resultado-orcamentario", remark }, [rev, exp], result, sameYear ? rev.year : null),
+      mk({ key: "debt", label: "Dívida", metric: "DEBT", concept: debtConcept, glossary: METRIC_INFO.DEBT.glossary }, [debt], debt.value, debt.year),
     ],
   };
 }

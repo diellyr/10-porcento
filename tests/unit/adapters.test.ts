@@ -17,10 +17,10 @@ import { memoryStack } from "@/server/dev/memory";
 import { SourceRuntime } from "@/server/router/runtime";
 
 const baseFact = (over: Partial<FactInput> = {}): FactInput => ({
-  entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10",
+  entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10",
   period_type: "YEAR", period_year: 2023, period_number: 0, value: 10, unit: "BRL", source_dataset: "x", ...over,
 });
-const unit: FetchUnit = { dataset: "siconfi.dca.despesas_funcao", entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2023, periodNumber: 0 };
+const unit: FetchUnit = { dataset: "siconfi.dca.despesas_funcao", entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2023, periodNumber: 0 };
 
 async function ctxFor(slug: string, routes: Parameters<typeof fakeFetch>[0], cred: string | null = null, sleep = async () => undefined) {
   resetRateWindows();
@@ -96,13 +96,13 @@ describe("cliente HTTP", () => {
 
 describe("Portal da Transparência", () => {
   it("benefícios: separa valor (BRL) e beneficiários (COUNT)", () => {
-    const u: FetchUnit = { dataset: "transparencia.bolsa_familia", entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2025, periodNumber: 3 };
+    const u: FetchUnit = { dataset: "transparencia.bolsa_familia", entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2025, periodNumber: 3 };
     const { facts, skipped } = parseBenefit([{ id: 1, valor: "1.000,50", quantidadeBeneficiados: 10 }, { id: 2 }], u, "BOLSA_FAMILIA", "Bolsa Família", "d");
     expect(facts.map((f) => [f.metric, f.value, f.unit, f.period_type, f.period_number])).toEqual([["BENEFIT_VALUE", 1000.5, "BRL", "MONTH", 3], ["BENEFICIARIES", 10, "COUNT", "MONTH", 3]]);
     expect(skipped).toBe(1);
   });
   it("benefícios: nunca contém dados pessoais (só agregados por município)", () => {
-    const u: FetchUnit = { dataset: "transparencia.bpc", entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2025, periodNumber: 1 };
+    const u: FetchUnit = { dataset: "transparencia.bpc", entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2025, periodNumber: 1 };
     const { facts } = parseBenefit([{ id: 1, valor: 1, quantidadeBeneficiados: 1, ...( { nome: "FULANO", cpf: "123" } as object) }], u, "BPC", "BPC", "d");
     expect(JSON.stringify(facts)).not.toMatch(/FULANO|123/);
   });
@@ -114,7 +114,7 @@ describe("Portal da Transparência", () => {
   });
   it("sem chave ⇒ SOURCE_NOT_CONFIGURED sem tocar a rede", async () => {
     const { ctx, ff } = await ctxFor("portal-transparencia", []);
-    await expect(transparenciaAdapter.fetchUnit({ dataset: "transparencia.bpc", entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2024, periodNumber: 1 }, ctx)).rejects.toMatchObject({ kind: "SOURCE_NOT_CONFIGURED" });
+    await expect(transparenciaAdapter.fetchUnit({ dataset: "transparencia.bpc", entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2024, periodNumber: 1 }, ctx)).rejects.toMatchObject({ kind: "SOURCE_NOT_CONFIGURED" });
     expect(ff.calls).toHaveLength(0);
   });
 });
@@ -163,8 +163,8 @@ describe("catálogos", () => {
     expect(() => parseCatalog({ foo: 1 })).toThrow(AppError);
   });
   it("IBGE: municípios com UF", () => {
-    expect(parseMunicipios([{ id: 3541406, nome: "Praia Grande", microrregiao: { mesorregiao: { UF: { id: 35, sigla: "SP" } } } }, { id: 12, nome: "inválido" }])).toEqual([
-      { type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP", population: null, parentCode: "35" }]);
+    expect(parseMunicipios([{ id: 3541000, nome: "Praia Grande", microrregiao: { mesorregiao: { UF: { id: 35, sigla: "SP" } } } }, { id: 12, nome: "inválido" }])).toEqual([
+      { type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP", population: null, parentCode: "35" }]);
   });
 });
 

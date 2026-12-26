@@ -40,6 +40,11 @@ export interface FetchResult {
    * é apresentado como parcial — nunca como total.
    */
   incomplete?: { done: number; total: number; reason: string };
+  /**
+   * Períodos do mesmo ano que esta resposta também resolveu (ex.: o relatório de dívida do 3º quadrimestre repete os dois
+   * anteriores). O roteador marca a cobertura de todos e não volta a perguntar por eles.
+   */
+  covers?: number[];
 }
 
 export interface HttpRequest {
@@ -170,13 +175,21 @@ export interface CachedQuery {
   queryHash: string; queryType: string; expiresAt: string; createdAt: string; sourceId: string | null; reference?: Record<string, unknown>;
 }
 
+export interface CachedQueryInput {
+  hash: string; type: string; normalized: QuerySpec | Record<string, unknown>; sourceId: string | null; recordCount: number; expiresAt: Date; reference: Record<string, unknown>;
+}
+
+/** As formas no plural leem ou gravam tudo em uma ida só ao banco: cada visita tem um limite de chamadas no Cloudflare. */
 export interface ICacheRepository {
   getQuery(hash: string): Promise<CachedQuery | null>;
-  putQuery(q: { hash: string; type: string; normalized: QuerySpec | Record<string, unknown>; sourceId: string | null; recordCount: number; expiresAt: Date; reference: Record<string, unknown> }): Promise<void>;
+  getQueries(hashes: string[]): Promise<CachedQuery[]>;
+  putQuery(q: CachedQueryInput): Promise<void>;
+  putQueries(qs: CachedQueryInput[]): Promise<void>;
   touchQuery(hash: string): Promise<void>;
   /** Cobertura (de qualquer fonte) das unidades pedidas de UM ente. */
   getCoverage(entityId: string, keys: Array<{ dataset: string; year: number; periodNumber: number }>): Promise<CoverageEntry[]>;
   putCoverage(entry: Omit<CoverageEntry, "fetchedAt">): Promise<void>;
+  putCoverages(entries: Array<Omit<CoverageEntry, "fetchedAt">>): Promise<void>;
   topQueries(sourceId: string, limit: number): Promise<QuerySpec[]>;
   clearBySource(sourceId: string): Promise<{ queries: number; coverage: number }>;
   /** Só os resultados de consulta em cache da fonte (e os resolvidos sem fonte), mantendo a cobertura: usado após importar/desfazer CSV. */
@@ -202,6 +215,10 @@ export interface RequestLog {
   isTest?: boolean;
 }
 
+/** Requisição feita de verdade à fonte. Linhas "persist …" e "import …" registram a gravação do que ela respondeu: não contam no limite. */
+export const isExternalCall = (l: Pick<RequestLog, "queryType" | "cacheHit" | "isTest" | "endpoint">) =>
+  l.queryType == null && !l.cacheHit && !l.isTest && !/^(persist|import) /.test(l.endpoint);
+
 export interface SourceHealthPatch {
   status?: SourceRecord["status"];
   lastSuccessAt?: Date;
@@ -222,7 +239,8 @@ export interface NewSource {
 export interface ISourceRegistry {
   ensureSources(defs: SourceDefinition[]): Promise<void>;
   create(src: NewSource): Promise<SourceRecord>;
-  list(): Promise<SourceRecord[]>;
+  /** `maxAgeMs`: aceita uma leitura recente em vez de ir ao banco de novo (o painel administrativo sempre lê a atual). */
+  list(o?: { maxAgeMs?: number }): Promise<SourceRecord[]>;
   getBySlug(slug: string): Promise<SourceRecord | null>;
   update(id: string, patch: Partial<Pick<SourceRecord, "enabled" | "priority" | "cacheTtlMinutes" | "rateLimitPerMinute" | "baseUrl" | "config" | "status">> & { disabledBy?: string | null; disabledAt?: Date | null }): Promise<SourceRecord>;
   recordHealth(id: string, patch: SourceHealthPatch): Promise<void>;
@@ -231,6 +249,7 @@ export interface ISourceRegistry {
   setCredential(sourceId: string, plaintext: string, actorId: string | null): Promise<{ last4: string }>;
   clearCredential(sourceId: string): Promise<void>;
   logRequest(log: RequestLog): Promise<void>;
+  logRequests(logs: RequestLog[]): Promise<void>;
   listLogs(sourceId: string, opts: { limit: number; beforeId?: number; onlyErrors?: boolean }): Promise<Array<RequestLog & { id: number }>>;
   /** requisições externas na última janela (para rate limit global entre instâncias) */
   countExternalCalls(sourceId: string, since: Date): Promise<number>;
@@ -295,6 +314,8 @@ export interface QueryResult {
 
 export interface IQueryEngine {
   execute(spec: QuerySpec, opts?: { forceRefresh?: boolean; sourceSlug?: string }): Promise<QueryResult>;
+  /** Várias consultas de uma vez, na mesma ordem: dividem as leituras do banco e nunca buscam a mesma unidade duas vezes. */
+  executeMany?(specs: QuerySpec[]): Promise<QueryResult[]>;
 }
 
 export type { DatasetDef, Provenance };

@@ -22,16 +22,18 @@ export interface DatasetDef {
 }
 
 const whole = () => [0];
-const upToLastClosedMonth = (year: number, now: Date) => {
-  const last = year < now.getUTCFullYear() ? 12 : now.getUTCMonth(); // mês corrente ainda não fechou
-  return Array.from({ length: Math.max(0, last) }, (_, i) => i + 1);
-};
+/** Quantos períodos do ano (de `perYear`) já terminaram: o relatório de um período aberto ainda não existe. */
+export function closedPeriods(year: number, now: Date, perYear: 2 | 3 | 12): number {
+  if (year !== now.getUTCFullYear()) return year < now.getUTCFullYear() ? perYear : 0;
+  return Math.floor(now.getUTCMonth() / (12 / perYear));
+}
+const closed = (perYear: 2 | 3 | 12) => (year: number, now: Date) => Array.from({ length: closedPeriods(year, now, perYear) }, (_, i) => i + 1);
 
 export const DATASETS: Record<string, DatasetDef> = {
   "siconfi.dca.receitas": {
     id: "siconfi.dca.receitas",
     label: "Receitas orçamentárias (DCA, Anexo I-C)",
-    description: "Receita prevista e realizada por natureza, declarada anualmente por cada ente.",
+    description: "Receita arrecadada por natureza, já sem as deduções, declarada anualmente por cada ente.",
     metrics: ["REVENUE_FORECAST", "REVENUE_REALIZED"],
     categoryTypes: ["REVENUE_SOURCE"],
     entityTypes: ["COUNTRY", "STATE", "MUNICIPALITY"],
@@ -69,7 +71,7 @@ export const DATASETS: Record<string, DatasetDef> = {
     categoryTypes: ["DEBT_CONSOLIDATED", "DEBT_NET_CONSOLIDATED"],
     entityTypes: ["COUNTRY", "STATE", "MUNICIPALITY"],
     periodType: "QUARTER", // quadrimestre armazenado em period_number (1..3)
-    periods: () => [1, 2, 3],
+    periods: closed(3),
     availableForYear: (y, now) => y <= now.getUTCFullYear(),
   },
   "transparencia.despesas_orgao": {
@@ -92,7 +94,7 @@ export const DATASETS: Record<string, DatasetDef> = {
     categoryCodes: ["BOLSA_FAMILIA"],
     entityTypes: ["MUNICIPALITY"],
     periodType: "MONTH",
-    periods: upToLastClosedMonth,
+    periods: closed(12),
     availableForYear: (y, now) => y <= now.getUTCFullYear(),
   },
   "transparencia.bpc": {
@@ -104,7 +106,7 @@ export const DATASETS: Record<string, DatasetDef> = {
     categoryCodes: ["BPC"],
     entityTypes: ["MUNICIPALITY"],
     periodType: "MONTH",
-    periods: upToLastClosedMonth,
+    periods: closed(12),
     availableForYear: (y, now) => y <= now.getUTCFullYear(),
   },
   "receita.arrecadacao": {

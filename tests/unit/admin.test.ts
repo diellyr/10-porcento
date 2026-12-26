@@ -18,7 +18,7 @@ async function setup(routes: FakeRoute[]) {
   const runtime = new SourceRuntime({ registry: stack.registry, fetchImpl: ff.impl, sleep: async () => undefined, now: () => NOW, env: {} });
   const router = new QueryRouter({ data: stack.data, cache: stack.cache, registry: stack.registry, runtime });
   const admin = new SourceAdminService(stack.registry, runtime, stack.cache, router);
-  await stack.data.upsertEntities([{ type: "MUNICIPALITY", code: "3541406", name: "Praia Grande", uf: "SP", population: 1, parentCode: "35" }], "t");
+  await stack.data.upsertEntities([{ type: "MUNICIPALITY", code: "3541000", name: "Praia Grande", uf: "SP", population: 1, parentCode: "35" }], "t");
   return { ...stack, ff, admin, router };
 }
 
@@ -44,7 +44,7 @@ describe("Source Registry (primeira execução)", () => {
 describe("habilitar / desabilitar", () => {
   it("desabilita sem apagar dados, registra quem/quando e audita", async () => {
     const s = await setup([{ match: /\/dca\?/, body: { items: dcaDespesasRows, hasMore: false } }]);
-    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
+    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
     const facts = s.store.facts.size;
     const v = await s.admin.setEnabled("siconfi", false, actor);
     expect(v).toMatchObject({ enabled: false, status: "DISABLED", disabledBy: "u1" });
@@ -175,7 +175,7 @@ describe("painel de saúde", () => {
 describe("logs, cache e atualização forçada", () => {
   it("lista logs da fonte (data, endpoint, status, duração, erro) e filtra erros", async () => {
     const s = await setup([{ match: /\/dca\?/, status: 503, text: "x" }]);
-    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
+    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
     const all = await s.admin.logs("siconfi", { limit: 50 });
     expect(all.length).toBeGreaterThan(0);
     expect(all[0]).toMatchObject({ httpStatus: 503, success: false, errorType: "HTTP_503" });
@@ -184,7 +184,7 @@ describe("logs, cache e atualização forçada", () => {
   });
   it("limpar cache de uma fonte mantém os fatos e audita", async () => {
     const s = await setup([{ match: /\/dca\?/, body: { items: dcaDespesasRows, hasMore: false } }]);
-    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
+    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
     const facts = s.store.facts.size;
     const r = await s.admin.clearCache("siconfi", actor);
     expect(r.queries).toBe(1);
@@ -195,12 +195,12 @@ describe("logs, cache e atualização forçada", () => {
   it("forçar atualização refaz as consultas mais usadas e versiona diferenças", async () => {
     let v = 450;
     const s = await setup([{ match: /\/dca\?/, body: () => ({ items: dcaDespesasRows.map((r) => ({ ...r, valor: r.cod_conta === "FU10" && r.coluna === "Despesas Liquidadas" && r.rotulo.startsWith("Despesas (") ? v : r.valor })), hasMore: false }) }]);
-    const spec = { kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: 2023, year_to: 2023 };
+    const spec = { kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", category_code: "10", year_from: 2023, year_to: 2023 };
     await s.router.execute(spec);
     v = 470;
     const r = await s.admin.forceRefresh("siconfi", actor);
     expect(r.cleared.queries).toBe(1);
-    expect(r.refreshed).toEqual([{ ok: true, metric: "EXPENSE_LIQUIDATED", entity: "MUNICIPALITY:3541406", freshness: "fresh" }]);
+    expect(r.refreshed).toEqual([{ ok: true, metric: "EXPENSE_LIQUIDATED", entity: "MUNICIPALITY:3541000", freshness: "fresh" }]);
     expect(s.store.versions.map((x) => [x.previous, x.next])).toEqual([[450, 470]]);
   });
   it("não força atualização de fonte desativada", async () => {
@@ -219,7 +219,7 @@ describe("indicador de uso do banco", () => {
 describe("poda feita pelo app (cron)", () => {
   it("remove logs/cache/cobertura vazia antigos e preserva fatos e dados recentes", async () => {
     const s = await setup([{ match: /\/dca\?/, body: { items: dcaDespesasRows, hasMore: false } }]);
-    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541406", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
+    await s.router.execute({ kind: "series", entity_type: "MUNICIPALITY", entity_code: "3541000", metric: "EXPENSE_LIQUIDATED", category_type: "FUNCTION", year_from: 2023, year_to: 2023 });
     const facts = s.store.facts.size;
     const old = new Date(Date.now() - 40 * 86_400_000);
     s.store.logs.push({ id: 900, sourceId: null, endpoint: "velho", startedAt: old, durationMs: 1, success: true });

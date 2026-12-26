@@ -9,6 +9,7 @@ import type {
   CachedQuery, CoverageEntry, EntityCandidate, ICacheRepository, IDataRepository, IImportRepository, ImportFactsOptions, ImportFactsResult, ImportRecord,
   ISourceRegistry, RequestLog, SourceHealthPatch, UpsertSummary,
 } from "@/server/core/interfaces";
+import { isExternalCall } from "@/server/core/interfaces";
 import { unitKey } from "@/server/core/csv-import";
 import { AppError } from "@/server/core/errors";
 import { hashOf } from "@/server/core/normalize";
@@ -148,6 +149,8 @@ export class MemoryData implements IDataRepository {
 export class MemoryCache implements ICacheRepository {
   constructor(private s: MemoryStore) {}
   async getQuery(hash: string) { return this.s.queries.get(hash) ?? null; }
+  async getQueries(hashes: string[]) { return hashes.map((h) => this.s.queries.get(h)).filter((q) => q !== undefined); }
+  async putQueries(qs: Array<Parameters<ICacheRepository["putQuery"]>[0]>) { for (const q of qs) await this.putQuery(q); }
   async putQuery(q: Parameters<ICacheRepository["putQuery"]>[0]) {
     this.s.queries.set(q.hash, { queryHash: q.hash, queryType: q.type, expiresAt: q.expiresAt.toISOString(), createdAt: new Date().toISOString(), sourceId: q.sourceId, hits: 0, recordCount: q.recordCount, spec: q.normalized as QuerySpec, reference: q.reference });
   }
@@ -159,6 +162,7 @@ export class MemoryCache implements ICacheRepository {
     this.s.coverage = this.s.coverage.filter((c) => !(c.entityId === e.entityId && c.sourceId === e.sourceId && c.dataset === e.dataset && c.year === e.year && c.periodNumber === e.periodNumber));
     this.s.coverage.push({ ...e, fetchedAt: new Date().toISOString() });
   }
+  async putCoverages(es: Array<Omit<CoverageEntry, "fetchedAt">>) { for (const e of es) await this.putCoverage(e); }
   async topQueries(sourceId: string, limit: number) {
     return [...this.s.queries.values()].filter((q) => q.sourceId === sourceId && (q.queryType === "series" || q.queryType === "breakdown")).sort((a, b) => b.hits - a.hits).slice(0, limit).map((q) => q.spec);
   }
@@ -247,11 +251,12 @@ export class MemoryRegistry implements ISourceRegistry {
   async setCredential(id: string, plaintext: string, _actor?: string | null) { this.s.credentials.set(id, plaintext); return { last4: plaintext.slice(-4) }; }
   async clearCredential(id: string) { this.s.credentials.delete(id); }
   async logRequest(l: RequestLog) { this.s.logs.push({ ...l, id: this.s.logs.length + 1 }); }
+  async logRequests(ls: RequestLog[]) { for (const l of ls) await this.logRequest(l); }
   async listLogs(sourceId: string, o: { limit: number; beforeId?: number; onlyErrors?: boolean }) {
     return this.s.logs.filter((l) => l.sourceId === sourceId && (!o.onlyErrors || !l.success) && (!o.beforeId || l.id < o.beforeId)).slice(-o.limit).reverse();
   }
   async countExternalCalls(sourceId: string, since: Date) {
-    return this.s.logs.filter((l) => l.sourceId === sourceId && !l.cacheHit && !l.isTest && l.queryType == null && l.startedAt >= since).length;
+    return this.s.logs.filter((l) => l.sourceId === sourceId && isExternalCall(l) && l.startedAt >= since).length;
   }
   async audit(e: Parameters<ISourceRegistry["audit"]>[0]) { this.s.audits.push({ ...e, at: new Date().toISOString() }); }
   async listAudit(limit: number, mask: { hidden: string[]; reveal: boolean } = { hidden: [], reveal: false }) {

@@ -44,3 +44,9 @@ export function formatCnpj(d: string): string {
   const x = onlyDigits(d);
   return x.length === 14 ? x.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : d;
 }
+
+/**
+ * Nível de um código de natureza da receita: a posição do ÚLTIMO grupo diferente de zero. "1.1.0.0…" é nível 2 e "1.9.0.9…" é nível 4.
+ * Parar no primeiro zero (ou contar os grupos diferentes de zero) confunde detalhe com agregado e soma o mesmo dinheiro duas vezes.
+ */
+export const revenueLevel = (code: string) => code.split(".").reduce((n, g, i) => (/^0+$/.test(g) ? n : i + 1), 0);

@@ -3,7 +3,7 @@ import { cleanEnteName, parseDcaDespesasFuncao, parseFunctionFromConta, parseDca
 import type { FetchUnit } from "@/server/core/interfaces";
 import { dcaDespesasRows, dcaReceitasRows, entesRows } from "../fixtures/siconfi";
 
-const unit = (dataset: string): FetchUnit => ({ dataset, entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2023, periodNumber: 0 });
+const unit = (dataset: string): FetchUnit => ({ dataset, entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2023, periodNumber: 0 });
 
 describe("SICONFI parsers (fixtures sintéticas)", () => {
   it("receitas: mantém níveis 1–3, separa previsão de realizada, ignora deduções/colunas desconhecidas/valores inválidos", () => {
@@ -16,7 +16,7 @@ describe("SICONFI parsers (fixtures sintéticas)", () => {
   });
   it("receitas: nível do código", () => {
     expect(revenueCodeInfo("1.1.0.0.00.0.0")).toEqual({ code: "1.1.0.0.00.0.0", level: 2 });
-    expect(revenueCodeInfo("RO1.7.2.1.50.0.1")?.level).toBe(5);
+    expect(revenueCodeInfo("RO1.7.2.1.50.0.1")?.level).toBe(7);
     expect(revenueCodeInfo("TOTAL")).toBeNull();
   });
   it("despesas por função: mapeia empenhada/liquidada/paga separadamente e não mistura com restos a pagar", () => {
@@ -46,7 +46,7 @@ describe("SICONFI parsers (fixtures sintéticas)", () => {
   });
   it("catálogo de entes", () => {
     const out = parseEntes(entesRows as never);
-    expect(out.map((e) => `${e.type}:${e.code}:${e.name}`)).toEqual(["COUNTRY:1:Brasil", "STATE:35:São Paulo", "MUNICIPALITY:3541406:Praia Grande", "MUNICIPALITY:3548500:Santos"]);
+    expect(out.map((e) => `${e.type}:${e.code}:${e.name}`)).toEqual(["COUNTRY:1:Brasil", "STATE:35:São Paulo", "MUNICIPALITY:3541000:Praia Grande", "MUNICIPALITY:3548500:Santos"]);
     expect(out[2]).toMatchObject({ uf: "SP", parentCode: "35", population: 330000 });
   });
   it("limpa prefixos de nomes de entes", () => {
@@ -59,7 +59,7 @@ describe("SICONFI parsers (fixtures sintéticas)", () => {
 import { IE_INTRA, IE_VALORES, ieReal } from "../fixtures/siconfi-ie-real";
 
 describe("DCA I-E no formato real (função/subfunção no campo `conta`, cod_conta = TotalDespesas)", () => {
-  const u = { dataset: "siconfi.dca.despesas_funcao", entity: { type: "MUNICIPALITY", code: "3541406" }, year: 2024, periodNumber: 0 } as const;
+  const u = { dataset: "siconfi.dca.despesas_funcao", entity: { type: "MUNICIPALITY", code: "3541000" }, year: 2024, periodNumber: 0 } as const;
   const { facts, skipped } = parseDcaDespesasFuncao(ieReal(), u);
   const get = (code: string, metric: string) => facts.filter((f) => f.category_code === code && f.metric === metric);
 

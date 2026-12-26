@@ -16,6 +16,9 @@ export const METRIC_INFO: Record<FiscalMetric, { label: string; kind: "flow" | "
   FISCAL_INDICATOR: { label: "Indicador fiscal", kind: "flow", glossary: "indicador-fiscal" },
 };
 
+/** Primeiro ano com contas anuais no SICONFI: antes de 2014 a API responde sem nenhuma linha. */
+export const FIRST_YEAR = 2014;
+
 /** Funções de governo (Portaria MOG/SOF nº 42/1999). */
 export const FUNCTIONS: Record<string, string> = {
   "01": "Legislativa", "02": "Judiciária", "03": "Essencial à Justiça", "04": "Administração", "05": "Defesa Nacional",
@@ -36,13 +39,13 @@ export const EXPENSE_GROUPS: Record<string, string> = {
 export const REVENUE_ORIGINS: Record<string, string> = {
   "1.1": "Impostos, taxas e contribuições de melhoria", "1.2": "Contribuições", "1.3": "Patrimonial", "1.4": "Agropecuária",
   "1.5": "Industrial", "1.6": "Serviços", "1.7": "Transferências correntes", "1.9": "Outras receitas correntes",
-  "2.1": "Operações de crédito", "2.2": "Alienação de bens", "2.3": "Amortização de empréstimos", "2.4": "Transferências de capital", "2.5": "Outras receitas de capital", "2.9": "Outras receitas de capital",
+  "2.1": "Operações de crédito (empréstimos)", "2.2": "Alienação de bens", "2.3": "Amortização de empréstimos", "2.4": "Transferências de capital", "2.5": "Outras receitas de capital", "2.9": "Outras receitas de capital",
 };
 
 /** Glossário: texto simples, sem exigir conhecimento de contabilidade pública. */
 export const GLOSSARY: Record<string, { term: string; text: string }> = {
   "receita-prevista": { term: "Receita prevista", text: "Quanto o governo estimou arrecadar no orçamento do ano." },
-  "receita-realizada": { term: "Receita arrecadada", text: "O dinheiro que de fato entrou nos cofres públicos (impostos, contribuições, transferências, etc.)." },
+  "receita-realizada": { term: "Receita arrecadada", text: "O dinheiro que de fato entrou nos cofres públicos: impostos, contribuições, transferências e também empréstimos. O que o governo é obrigado a repassar, como o FUNDEB, já foi descontado." },
   "despesa-orcada": { term: "Despesa orçada", text: "O limite de gastos autorizado no orçamento." },
   "despesa-empenhada": { term: "Despesa empenhada", text: "É quando o governo reserva o dinheiro e se compromete a pagar por um produto ou serviço. Ainda pode não ter sido entregue nem pago." },
   "despesa-liquidada": { term: "Despesa liquidada", text: "É quando o governo confirma que o produto ou serviço foi entregue e que o pagamento é devido." },
@@ -55,6 +58,7 @@ export const GLOSSARY: Record<string, { term: string; text: string }> = {
   "indicador-fiscal": { term: "Indicador fiscal", text: "Número que resume a situação das contas públicas, como o resultado primário." },
   funcao: { term: "Função de governo", text: "A grande área em que o dinheiro é aplicado (saúde, educação, segurança…)." },
   natureza: { term: "Natureza da despesa", text: "O tipo de gasto: pagar pessoal, pagar juros da dívida, investir em obras, etc." },
+  "resultado-orcamentario": { term: "Resultado do ano", text: "Tudo o que entrou menos tudo o que foi gasto no ano. Empréstimos contam como entrada, e pagar dívida conta como gasto. É diferente do resultado primário, que deixa de fora os empréstimos e os juros." },
   "resultado-primario": { term: "Resultado primário", text: "Diferença entre o que o governo arrecada e o que gasta, sem contar os juros da dívida." },
-  "dcl": { term: "Dívida consolidada líquida", text: "Dívida de longo prazo do governo menos o dinheiro e os direitos que ele tem em caixa." },
+  "dcl": { term: "Dívida consolidada líquida", text: "Dívida de longo prazo do governo menos o dinheiro e os direitos que ele tem em caixa. Fica negativa quando o caixa é maior que a dívida." },
 };
