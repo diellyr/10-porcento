@@ -69,6 +69,12 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
   const [tocando, setTocando] = useState(false), [comecou, setComecou] = useState(false), [pedeToque, setPedeToque] = useState(false), [fala, setFala] = useState(-1), [letra, setLetra] = useState(-1);
 
   const acabar = useCallback(() => { if (acabou.current) return; acabou.current = true; onFim(); }, [onFim]);
+  /** Fim da imagem. Se a última fala começou atrasada (aparelho ou internet lentos), o último quadro espera por ela, até 1,5 segundo. */
+  const acabouImagem = useCallback(() => {
+    const v = video.current, limite = performance.now() + 1500;
+    const ver = () => { if (video.current !== v) return; if (audio.falando && performance.now() < limite) setTimeout(ver, 50); else acabar(); };
+    ver();
+  }, [acabar]);
   const acertarSom = useCallback(() => { const v = video.current, t = trilha.current; if (!v || !t || v.paused) return; const p = t.posicao(); if (p === null || Math.abs(p - v.currentTime) > 0.12) t.tocar(v.currentTime); }, []);
   /** Esta forma não serviu: passa para a próxima, do ponto em que estava. */
   const naoTocou = useCallback(() => { setTocando(false); setComecou(false); setN((x) => (x === n ? n + 1 : x)); }, [n]);
@@ -124,7 +130,7 @@ export function Filme({ id, s, onFim }: { id: FilmeId; s: GameState; onFim: () =
   return (
     <div ref={caixa} className="mx-filme" role="dialog" aria-modal="true" aria-label={f.descricao} tabIndex={-1} onKeyDown={tecla} data-filme={id} data-estado={estado}>
       <div className="mx-filme-tela">
-        {url ? <video ref={video} src={url} poster={cartaz} muted playsInline preload="auto" disablePictureInPicture aria-hidden onPlaying={acertarSom} onPause={parouSozinho} onEnded={acabar} onError={naoTocou} /> : cartaz && <img src={cartaz} alt="" />}
+        {url ? <video ref={video} src={url} poster={cartaz} muted playsInline preload="auto" disablePictureInPicture aria-hidden onPlaying={acertarSom} onPause={parouSozinho} onEnded={acabouImagem} onError={naoTocou} /> : cartaz && <img src={cartaz} alt="" />}
         <FictionBadge className="mx-filme-ficcao" />
         {l && <div key={letra} className="mx-filme-letreiro"><span>{l.rotulo}</span><b>{l.texto}</b>{l.detalhe && <em>{l.detalhe}</em>}</div>}
         <span ref={barra} className="mx-filme-barra" aria-hidden />

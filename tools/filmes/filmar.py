@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import palco  # noqa: E402
 import planos  # noqa: E402
 import planos_fases  # noqa: E402, F401
+import planos_fases2  # noqa: E402, F401
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("plano"); ap.add_argument("--avatar"); ap.add_argument("--previa", action="store_true"); ap.add_argument("--amostras", type=int, default=2); ap.add_argument("--so"); ap.add_argument("--saida"); ap.add_argument("--passo", type=int, default=1); ap.add_argument("--inteiro", action="store_true"); ap.add_argument("--parte", default="0/1"); ap.add_argument("--tamanho", default="1280x720"); a = ap.parse_args()

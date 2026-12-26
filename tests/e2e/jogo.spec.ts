@@ -162,6 +162,7 @@ test("campanha competente pela interface: reconhecimento, relatório coerente e 
   await expect(transicao).toBeVisible({ timeout: 20000 });
   await transicao.getByRole("button", { name: /Começar/ }).click();
   await expect(transicao).toHaveCount(0);
+  await pularVideo(page, "posse-2");   // a Secretaria tem a sua própria posse, depois do cartão e antes do primeiro caso
   await expect(page.getByText("Episódio 1 de 8").first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText("Algo deu errado")).toHaveCount(0);
 });
@@ -201,6 +202,7 @@ test("campanha com desvio confirmado termina em responsabilização e o relatór
   await expect(transicao).toBeVisible({ timeout: 20000 });
   await expect(transicao.getByText("Caindo para cima")).toBeVisible();
   await transicao.getByRole("button", { name: /Começar/ }).click();
+  await pularVideo(page, "posse-2");
   await expect(page.getByText("Episódio 1 de 8").first()).toBeVisible({ timeout: 20000 });
 });
 
@@ -228,6 +230,17 @@ test("a fase começa com a posse, com o nome de quem joga, e ela não volta ao r
   await expect(page.getByRole("dialog", { name: /Episódio 1/ })).toBeVisible({ timeout: 15_000 }); await expect(f).toHaveCount(0);   // acaba sozinho e abre o primeiro caso
   await page.goto("/jogo?acao=continuar"); await page.getByRole("button", { name: "Continuar", exact: true }).first().click();
   await expect(page.getByRole("dialog", { name: /Episódio 1/ })).toBeVisible(); await expect(page.locator("[data-filme]")).toHaveCount(0);
+});
+
+test("se a última fala começa atrasada, o último quadro do vídeo espera ela acabar", async ({ page }) => {
+  await novaPartida(page, "Lia Teste", { ...CONFIG, mudo: false, voz: 0.9, reduzirMovimento: false }, true);
+  await expect(page.locator('[data-filme="posse-1"]')).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 });
+  // indo direto para o segundo 7, a fala do segundo 5,85 começa mais de 1 s atrasada
+  const espera = await page.evaluate(() => new Promise<number>((ok) => {
+    const v = document.querySelector("video")!; let fim = 0; v.addEventListener("ended", () => { fim = performance.now(); });
+    new MutationObserver(() => { if (fim && !document.querySelector("[data-filme]")) ok(performance.now() - fim); }).observe(document.body, { childList: true, subtree: true }); v.currentTime = 7;
+  }));
+  expect(espera).toBeGreaterThan(400); expect(espera).toBeLessThan(1900);
 });
 
 test("a fase termina com a festa, a última fala muda com o resultado, e dá para rever", async ({ page }) => {

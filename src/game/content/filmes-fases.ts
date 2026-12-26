@@ -27,4 +27,40 @@ export const FILMES_DAS_FASES: Record<string, Omit<Filme, "id">> = {
       { id: "n4c", t: 10.8, quem: "joana", emocao: "irônico", so: "fraca", texto: "O bolo saiu melhor que os números. Na próxima a gente acerta." },
     ],
   },
+  "posse-2": {
+    titulo: "A posse na prefeitura", descricao: "Vídeo: na prefeitura, a caneta da posse chega numa almofada e é maior do que a mão. Você assina e ergue o termo, e Dona Célia aparece com um caderno mais grosso.", dura: 10.3, letreiros: posse,
+    falas: [
+      { id: "n1", t: 0.5, quem: "lucia", emocao: "feliz", texto: "A caneta da Secretaria é maior. A verba, nem tanto." },
+      { id: "n2", t: 5.85, quem: "celia", emocao: "irônico", texto: "Caneta maior, caderno mais grosso. Trouxe os dois." },
+    ],
+  },
+  "festa-2": {
+    titulo: "A festa da fase 2", descricao: "Vídeo: no quintal da UBS, falta uma fatia no bolo, e Toninho está com ela atrás de um jaleco no varal. Todo mundo dança e posa para a foto, e alguém pisca.", dura: 15.75, letreiros: festa,
+    falas: [
+      { id: "n1", t: 0.45, quem: "celia", emocao: "irônico", texto: "Outro bolo. Outros dez por cento a menos." },
+      { id: "n2", t: 4.12, quem: "toninho", emocao: "preocupado", texto: "É a contrapartida do município." },
+      { id: "n3", t: 7.7, quem: "edu", emocao: "feliz", texto: "Foto! Quem piscar volta pra fila!" },
+      { id: "n4a", t: 10.8, quem: "lucia", emocao: "feliz", so: "boa", texto: "Segunda fase concluída, e a conta bateu!" },
+      { id: "n4b", t: 10.8, quem: "celia", emocao: "serio", so: "desvio", texto: "Na foto coube todo mundo. O que sumiu não coube." },
+      { id: "n4c", t: 10.8, quem: "rita", emocao: "irônico", so: "fraca", texto: "A festa andou mais rápido que a fila. Dá pra melhorar." },
+    ],
+  },
+  "posse-3": {
+    titulo: "A posse no consórcio", descricao: "Vídeo: uma ambulância de brinquedo passa pelas bandeirinhas de três cidades na mesa redonda. Você assina e ergue o termo de posse enquanto ela vai embora.", dura: 10.3, letreiros: posse,
+    falas: [
+      { id: "n1", t: 0.5, quem: "sonia", emocao: "feliz", texto: "Três prefeitos, uma ambulância e, enfim, alguém pra somar." },
+      { id: "n2", t: 5.85, quem: "osvaldo", emocao: "feliz", texto: "Assino embaixo. E empurro a ambulância, se precisar." },
+    ],
+  },
+  "festa-3": {
+    titulo: "A festa da fase 3", descricao: "Vídeo: na garagem das ambulâncias, falta uma fatia no bolo, e Toninho está com ela dentro de uma pilha de pneus. Todo mundo dança e posa para a foto.", dura: 15.75, letreiros: festa,
+    falas: [
+      { id: "n1", t: 0.45, quem: "celia", emocao: "irônico", texto: "Três cidades, um bolo e dez por cento a menos." },
+      { id: "n2", t: 4.12, quem: "toninho", emocao: "preocupado", texto: "É o rateio do consórcio." },
+      { id: "n3", t: 7.7, quem: "heitor", emocao: "feliz", texto: "Foto rápida! Tenho plantão!" },
+      { id: "n4a", t: 10.8, quem: "sonia", emocao: "feliz", so: "boa", texto: "Terceira fase concluída: três cidades e uma conta só!" },
+      { id: "n4b", t: 10.8, quem: "celia", emocao: "serio", so: "desvio", texto: "Três cidades na foto, e a mesma conta em aberto." },
+      { id: "n4c", t: 10.8, quem: "sonia", emocao: "irônico", so: "fraca", texto: "O bolo chegou. O resto da entrega ficou na estrada." },
+    ],
+  },
 };

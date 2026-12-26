@@ -1,7 +1,7 @@
 # Filmes do jogo
 
-A fase 1 começa com a **posse-1** (10,3 s) e termina com a **festa-1** (15,75 s); as outras seis estão em preparo, com o roteiro em
-`docs/ROTEIRO_POSSE_E_FESTA.md`. A última fase termina com um vídeo próprio: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
+Cada fase começa com uma posse (**posse-N**, 10,3 s) e termina com uma festa (**festa-N**, 15,75 s). As fases 1 a 4 estão no jogo; as fases 5, 6 e 7 já têm
+cenário e cenas aqui e estão sendo filmadas. Roteiro das sete: `docs/ROTEIRO_POSSE_E_FESTA.md`. A última fase termina com um vídeo próprio: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
 **prisao** (final `imperador`: a Polícia Federal chega ao palácio, interrompe a coroação e leva quem estava no trono; 27 s). Quem toma posse, dança, vence ou
 é preso é o avatar que a pessoa escolheu, por isso há um arquivo por avatar.
 
@@ -14,7 +14,8 @@ os letreiros com o nome e os números da partida. Tudo é ficção: nenhum perso
 ```bash
 export MEUS10_FILMES=~/filmes BASE_HUMANA=~/base            # pasta de trabalho; base dos personagens (tools/blender)
 python tools/filmes/atores.py av1 claudio pedro …           # 1. personagem com esqueleto e rosto
-python tools/filmes/cenarios.py praca palacio …             # 2. cenários e objetos (das fases: cenarios_fases.py posse1 festa1 objetos_fases)
+python tools/filmes/cenarios.py praca palacio …             # 2. cenários e objetos (fase 1: cenarios_fases.py posse1 festa1 objetos_fases;
+                                                            #    fases 2 a 7: cenarios_fases2.py posse2 festa2 … objetos_cargos)
 python tools/filmes/filmar.py v2 --avatar av1 --previa      # 3. rascunho rápido de um plano (--so 7.5,9 para instantes soltos)
 python tools/filmes/filmar.py v2 --avatar av1               # 4. quadros finais: 1280×720, 24 por segundo; retoma de onde parou
 python tools/filmes/montar.py                               # 5. vídeos, cartazes, trilha e src/game/content/filmes.json
@@ -53,7 +54,10 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `filmar.py` | grava os quadros de um plano |
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
-| `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: cenários, cenas e trilha |
+| `cenarios_fases.py` `planos_fases.py` | a posse e a festa da fase 1, e o que as outras reaproveitam: plateia, assinatura, chapéu, foto |
+| `cenarios_fases2.py` `planos_fases2.py` | a posse e a festa das fases 2 a 7: 12 cenários, 103 objetos e 36 cenas |
+| `fios.py` | o que balança: corrente, corda, fila de senhas, bandeira |
+| `trilha_fases.py` | música e efeitos da posse e da festa; o tema muda de roupa a cada fase. Durante cada fala, a música abaixa o que for preciso para a voz ficar 8,5 dB acima dela e 13 dB acima dos efeitos, e perde mais 7 dB só na faixa das consoantes (1,2 a 5 kHz): sem isso, “Tribunal de Contas” era entendido como “Tribunal de Compras” |
 
 ## Regras que os filmes seguem
 
@@ -66,6 +70,9 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
   que passaria na frente de alguém naquele instante, igual para os seis avatares.
 - **Numa cerimônia, quem fala continua sorrindo**, e pele muito clara sob luz branca pede `maquiar` (compare com o retrato do jogo).
 - Ninguém entra na tela pela metade: se só o braço de um figurante aparece na borda, tire a pessoa daquele plano.
+- **Quem assina fica a 12 cm ou mais da borda da mesa.** Com a câmera no alto, mais perto do que isso as pernas parecem enfiadas no tampo.
+- **Objeto feito só para o filme precisa dos mesmos dados dos móveis do jogo** (mapa `uv` e os atributos `cor`, `asp`, `met` e `bri`). Sem eles, sai preto.
+- Quem anda, dança ou carrega algo é conferido nos quadros parados **e** em sequência: braço atravessado no corpo quase nunca aparece em um quadro só.
 - Com movimento reduzido ou economia de dados, nada começa sozinho: dá para assistir, ler o que é dito ou continuar.
 
 ## Licenças

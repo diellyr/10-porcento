@@ -78,16 +78,19 @@ def gravada(fala, inicio):
 
 
 def animar(gente, t, olhando=None, pulo=0.05, forca=0.75, vozes=()):
-    """`vozes`: pares (nome, voz) de quem fala enquanto comemora."""
+    """`vozes`: pares (nome, voz) de quem fala enquanto comemora. O jeito pode ser um objeto com `antes` (a pose) e `depois` (o que está na mão), para quem não festeja como os outros."""
     for a, jeito, f, ch in gente:
-        festeja(a, t, jeito, f, pulo); v = dict(vozes).get(a.nome)
+        (jeito.antes(a, t, f) if hasattr(jeito, "antes") else festeja(a, t, jeito, f, pulo)); v = dict(vozes).get(a.nome)
         if v is not None:
             k = v.falando(t); a.f["boca_aberta"] = a.f.get("boca_aberta", 0.0) * (1 - k); a.f["sorriso"] = a.f.get("sorriso", 0.0) * (1 - 0.2 * k); a.fala(v, t)
         if jeito == "dança":                                                   # o passo de dança inteiro cabe em dois tempos da música
             a.gesto("Danca", t * 1.0333 / (2 * BATIDA) + f, 1.0, "pernas"); a.gesto("Danca", t * 1.0333 / (2 * BATIDA) + f, 1.0, "braços")
-        if olhando is not None:
-            a.fk(); a.olhar(olhando, forca)
-        a.aplicar(t)
+        alvo = getattr(jeito, "olha", None); alvo = olhando if alvo is None else alvo
+        if alvo is not None:
+            a.fk(); a.olhar(alvo, forca)
+        a.aplicar(t, getattr(jeito, "olhos", lambda t: 0.0)(t))
+        if hasattr(jeito, "depois"):
+            jeito.depois(a, t)
         if ch:
             ch.em()
 

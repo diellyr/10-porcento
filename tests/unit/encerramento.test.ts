@@ -8,7 +8,7 @@ import { encerramento, FALAS_DO_FIM, rotaDoFim, type FalaDoFim } from "@/game/co
 import { arquivoDoFilme, falasDoFilme, filmeDoComeco, filmeDoFim, FILMES, videoDoFilme, type FilmeId } from "@/game/content/filmes";
 import ARQUIVOS from "@/game/content/filmes.json";
 import { LEVELS } from "@/game/content/levels";
-import { fictionalScenario } from "@/game/content/scenario";
+import { fictionalScenario, levelScenario } from "@/game/content/scenario";
 import { buildEnding } from "@/game/engine/endings";
 import { brlShort } from "@/game/engine/money";
 import { apply } from "@/game/engine/rules";
@@ -22,7 +22,7 @@ const inicio = (() => { const r = apply(null, "e0", { type: "start", playerName:
 type Muda = { pub?: Partial<GameState["pub"]>; attrs?: Partial<GameState["attrs"]>; personal?: Partial<GameState["personal"]>; eleicao?: GameState["eleicao"]; reparado?: boolean; viaRede?: boolean; elegivel?: boolean; bens?: number; legado?: number };
 /** Partida encerrada na fase `nv` com o desfecho pedido; os números são quebrados de propósito. */
 function partida(nv: number, id: EndingResult["id"], m: Muda = {}): GameState {
-  const s: GameState = { ...inicio, nivel: nv, phase: "encerrada", caso: LEVELS[nv]!.ultimo, pub: { ...inicio.pub, qualidade: 71.4, acesso: 66.6, filaMin: 37.3, ...m.pub }, attrs: { ...inicio.attrs, confianca: 63.7, ...m.attrs }, personal: { ...inicio.personal, ...m.personal }, eleicao: m.eleicao };
+  const s: GameState = { ...inicio, nivel: nv, scenario: levelScenario(inicio.scenario, nv), phase: "encerrada", caso: LEVELS[nv]!.ultimo, pub: { ...inicio.pub, qualidade: 71.4, acesso: 66.6, filaMin: 37.3, ...m.pub }, attrs: { ...inicio.attrs, confianca: 63.7, ...m.attrs }, personal: { ...inicio.personal, ...m.personal }, eleicao: m.eleicao };
   const e = buildEnding(s, id === "balanco-parcial" ? id : undefined);
   return { ...s, ending: { ...e, id, reparado: !!m.reparado, bensPerdidos: m.bens ?? 0, legado: m.legado ?? 72, promocao: { ...e.promocao, viaRede: !!m.viaRede, elegivel: !!m.elegivel } } };
 }
@@ -78,7 +78,7 @@ describe("fim de cada fase", () => {
   it("quem encerra no meio vai direto para o balanço", () => { for (let nv = 1; nv <= 7; nv++) expect(encerramento(partida(nv, "balanco-parcial"), false), String(nv)).toBeNull(); });
 });
 
-const FASES_COM_VIDEO = [1], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
+const FASES_COM_VIDEO = [1, 2, 3], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
 describe("vídeos", () => {
   it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; festa para toda fase terminada, com qualquer resultado", () => {
     expect(filmeDoFim(partida(7, "presidencia"))).toBe("vitoria"); expect(filmeDoFim(partida(7, "imperador"))).toBe("prisao");
@@ -101,11 +101,19 @@ describe("vídeos", () => {
     const todas = new Set(falasDoJogo().map((f) => f.id));
     for (const f of Object.values(FILMES)) {
       for (const d of ["boa", "desvio", "fraca"] as const) {
-        const L = f.falas.filter((x) => !x.so || x.so === d), fim = L.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000); // MP3 de 64 kbit/s constantes
+        const L = f.falas.filter((x) => !x.so || x.so === d), fim = L.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000 - 0.08); // MP3 de 64 kbit/s constantes; o formato acrescenta 0,08 s de silêncio
         L.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!)); expect(fim.at(-1), `${f.id}: a última fala cabe no vídeo`).toBeLessThan(f.dura);
       }
       for (const x of f.falas) { expect(todas.has(`filme-${f.id}.${x.id}`)).toBe(true); expect(enderecoDaFala(G, `filme-${f.id}.${x.id}`, x.texto), `${f.id} ${x.id}`).not.toBeNull(); }
     }
+  });
+  it("na posse, o letreiro diz o nome do lugar daquela fase, e as fichas dizem o que cada vídeo mostra", () => {
+    const lugar: Record<number, string> = { 1: "UPA 24h Dona Esperança", 2: "Secretaria Municipal de Saúde de Vila Esperança", 3: "Consórcio Intermunicipal de Saúde da Região de Vila Esperança", 4: "Secretaria Estadual de Saúde" };
+    for (const n of FASES_COM_VIDEO) {
+      const posse = FILMES[`posse-${n}`]!, festa = FILMES[`festa-${n}`]!, L = posse.letreiros(partida(n, "reconhecimento")); expect(L.map((l) => l.detalhe), `fase ${n}`).toEqual([lugar[n]]);
+      expect(festa.titulo).toContain(`fase ${n}`); for (const f of [posse, festa]) { expect(f.descricao, f.id).toMatch(/^Vídeo: [^A-Z].{60,}\.$/); expect(f.descricao, f.id).not.toMatch(/PROVISÓRIO|\b(?:o gestor|a gestora|eleito|eleita)\b/i); }
+    }
+    expect(new Set(Object.values(FILMES).map((f) => f.descricao)).size).toBe(VIDEOS.length); expect(new Set(Object.values(FILMES).map((f) => f.titulo)).size).toBe(VIDEOS.length);
   });
   it("os letreiros entram um de cada vez, com o nome e os números da partida", () => {
     const boa = partida(7, "presidencia", { eleicao: { pct: 57.31, venceu: true } }), ruim = partida(7, "imperador", { personal: desvio, bens: 77_777.77 });

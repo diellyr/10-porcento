@@ -1,6 +1,6 @@
 # Roteiro: posse e festa de cada fase
 
-**Situação (26/12/2026):** estilo e roteiro aprovados pelo dono do projeto. A fase 1 está no jogo desde a versão 0.17.0; as fases 2 a 7 estão em produção.
+**Situação (26/12/2026):** estilo e roteiro aprovados pelo dono do projeto. A fase 1 está no jogo desde a versão 0.17.0, e as fases 2, 3 e 4, desde a 0.18.0; as fases 5, 6 e 7 estão em produção.
 
 Cada fase começa com um vídeo de **posse** (cerca de 10 s) e termina com um de **festa** (cerca de 16 s). Três piadas voltam sempre:
 
@@ -19,7 +19,7 @@ O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se 
   - com desvio: Dona Célia: “A foto ficou ótima. A conta do que sumiu continua aberta.”
   - abaixo do mínimo: Joana: “O bolo saiu melhor que os números. Na próxima a gente acerta.”
 
-## Fase 2: Secretaria Municipal
+## Fase 2: Secretaria Municipal (no jogo)
 
 - **Posse**, no salão da prefeitura. Prefeita Lúcia: “A caneta da Secretaria é maior. A verba, nem tanto.” Dona Célia: “Caneta maior, caderno mais grosso. Trouxe os dois.”
 - **Festa**, no quintal da UBS. Dona Célia: “Outro bolo. Outros dez por cento a menos.” Toninho: “É a contrapartida do município.” Edu: “Foto! Quem piscar volta pra fila!”
@@ -28,7 +28,7 @@ O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se 
   - com desvio: Dona Célia: “Na foto coube todo mundo. O que sumiu não coube.”
   - abaixo do mínimo: Rita: “A festa andou mais rápido que a fila. Dá pra melhorar.”
 
-## Fase 3: Consórcio Regional
+## Fase 3: Consórcio Regional (no jogo)
 
 - **Posse**, na mesa redonda, com três bandeirinhas. Sônia: “Três prefeitos, uma ambulância e, enfim, alguém pra somar.” Prefeito Osvaldo: “Assino embaixo. E empurro a ambulância, se precisar.”
 - **Festa**, na garagem do transporte. Dona Célia: “Três cidades, um bolo e dez por cento a menos.” Toninho: “É o rateio do consórcio.” Dr. Heitor: “Foto rápida! Tenho plantão!”
@@ -37,7 +37,7 @@ O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se 
   - com desvio: Dona Célia: “Três cidades na foto, e a mesma conta em aberto.”
   - abaixo do mínimo: Sônia: “O bolo chegou. O resto da entrega ficou na estrada.”
 
-## Fase 4: Secretaria Estadual
+## Fase 4: Secretaria Estadual (no jogo)
 
 - **Posse**, no gabinete estadual. Governador Teodoro: “Agora é o estado inteiro. Cuidado pra não assinar a mesa.” Conselheira Iara: “O Tribunal de Contas deseja boa sorte. E os recibos.”
 - **Festa**, no canteiro de obras. Dona Célia: “O bolo cresceu. O sumiço cresceu junto.” Toninho: “É a reserva técnica.” Leandro: “Foto! Cuidado com o cimento fresco!”
@@ -61,7 +61,7 @@ O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se 
 - **Festa**, na casa do governo. Dona Célia: “Esse bolo veio de caminhão. E faltam dez por cento.” Toninho: “Foi contingenciado.” Deputado Gonçalo: “Foto! A base aliada sai na frente!”
 - **Última fala**
   - conta certa: Ministra Helena: “Sexta fase concluída. Até a Fazenda sorriu!”
-  - com desvio: Dona Célia: “Essa foto vai pro álbum. E pro processo.”
+  - com desvio: Dona Célia: “Essa foto vai pro álbum da gente. E pro processo também.”
   - abaixo do mínimo: Ministra Helena: “A festa coube no orçamento. O resultado, ainda não.”
 
 ## Fase 7: Presidência

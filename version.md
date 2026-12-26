@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.17.0**
+**Versão atual: 0.18.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,20 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.18.0 — 2026-12-26
+
+- **As fases 2, 3 e 4 também começam com uma posse e terminam com uma festa.**
+  - Fase 2, Secretaria Municipal: posse na prefeitura e festa no quintal da UBS.
+  - Fase 3, Consórcio Regional: posse em volta da mesa redonda e festa na garagem das ambulâncias.
+  - Fase 4, Secretaria Estadual: posse no gabinete e festa no canteiro de obras.
+- A caneta da posse cresce a cada cargo, e o bolo continua chegando sem uma fatia: a desculpa do Toninho é que muda.
+- São 24 falas novas, gravadas com as vozes dos personagens. A última fala de cada festa muda com o resultado da fase.
+- Funciona como na fase 1: aparece o personagem que a pessoa escolheu, com o nome na tela, e dá para pausar, pular, tirar o som e rever a festa na tela de resultado.
+- A posse nova baixa enquanto a pessoa lê o resultado da fase anterior. Cada vídeo tem cerca de 2 MB.
+- As falas ficaram mais fáceis de entender: a música abre espaço enquanto alguém fala, também na posse e na festa da fase 1.
+- Se a internet ou o aparelho atrasar a voz, o último quadro do vídeo espera a fala acabar.
+- As fases 5, 6 e 7 ganham posse e festa na próxima versão.
 
 ### 0.17.0 — 2026-12-26
 

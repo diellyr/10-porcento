@@ -316,25 +316,33 @@ def volume(x):
 
 
 def falas(filme):
-    """Quando alguém fala, tirado de src/game/content/filmes*.ts e da duração de cada gravação (64 kbit/s: 8.000 bytes por segundo)."""
+    """Quando alguém fala e com que força (dB), tirado de src/game/content/filmes*.ts e de cada gravação (64 kbit/s: 8.000 bytes por segundo)."""
     r = []
     for arq in sorted((RAIZ / "src/game/content").glob("filmes*.ts")):
         t = arq.read_text(); m = re.search(rf'^  "?{re.escape(filme)}"?: \{{(.*?)^  \}},', t, re.S | re.M)
         for i, a in re.findall(r'id: "(n\d[a-z]?)", t: ([\d.]+)', m[1] if m else ""):
             v = RAIZ / f"public/audio/vozes/filme-{filme}.{i}.mp3"
             if v.exists():
-                r.append((float(a), float(a) + v.stat().st_size / 8000))
+                y = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", v, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32); r.append((float(a), float(a) + v.stat().st_size / 8000, forca(y)))
             else:
                 print(f"{filme}: a fala {i} ainda não foi gravada")
     return r
 
 
-def abaixar(x, fs, db):
-    """Baixa `db` enquanto alguém fala, com 0,25 s para descer e 0,45 s para voltar."""
-    t = np.arange(len(x)) / SR; g = np.zeros(len(x))
-    for a, b in fs:
-        g = np.maximum(g, np.clip(np.minimum((t - a + 0.25) / 0.25, (b + 0.45 - t) / 0.45), 0, 1))
-    return x * (10 ** (-db * g / 20))[:, None]
+def forca(y):
+    """Força média de um som, em dB."""
+    return 20 * np.log10(np.sqrt(np.mean(np.square(y))) + 1e-9)
+
+
+def abaixar(x, fs, db, folga=0.0, vao=0.0):
+    """Baixa `db` enquanto alguém fala, com 0,25 s para descer e 0,45 s para voltar. Se for pouco (música no auge, voz mais fraca), baixa o que faltar para a voz ficar `folga` dB acima.
+    `vao`: quantos dB a mais tirar só da faixa das consoantes (1,2 a 5 kHz), que é onde o fundo encobre a fala."""
+    t = np.arange(len(x)) / SR; g = np.zeros(len(x)); w = np.zeros(len(x))
+    for a, b, v in fs:
+        r = np.clip(np.minimum((t - a + 0.25) / 0.25, (b + 0.45 - t) / 0.45), 0, 1); w = np.maximum(w, r); g = np.maximum(g, max(db, folga + forca(x[int(a * SR):int(b * SR)].mean(1)) - v) * r)
+    if vao:
+        k = 10 ** (-vao / 20); x = x + (filtro(x, [(0, 1), (800, 1), (1200, k), (5000, k), (7500, 1), (22050, 1)]) - x) * w[:, None]
+    return x * (10 ** (-g / 20))[:, None]
 
 
 def limitar(x, teto=0.86):
@@ -347,11 +355,11 @@ def gravar(x, arq, kbps):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-c:a", "libmp3lame", "-b:a", f"{kbps}k", "-map_metadata", "-1", str(arq)], input=x.astype(np.float32).tobytes(), check=True)
 
 
-def mixar(filme, musica, efeitos, saida, *fase, abaixa=(9.0, 6.0)):
-    """Os dois arquivos de um filme: acerta o volume, abaixa (`abaixa`, em dB) enquanto alguém fala, segura os picos e termina junto com a imagem."""
+def mixar(filme, musica, efeitos, saida, *fase, abaixa=(9.0, 6.0), folga=(0.0, 0.0), vao=0.0):
+    """Os dois arquivos de um filme: acerta o volume, abaixa (`abaixa`, `folga` e `vao`, em dB) enquanto alguém fala, segura os picos e termina junto com a imagem."""
     fs = falas(filme); fim = [(0, 1), (DUR[filme] - 0.5, 1), (DUR[filme] - 0.02, 0)]
-    for nome, x, alvo, db, k in (("musica", musica(*fase), -16.5, abaixa[0], 96), ("efeitos", efeitos(*fase), -22.0, abaixa[1], 64)):
-        x = envelope(x, fim); x = x * 10 ** ((alvo - volume(x)) / 20); x = limitar(abaixar(x, fs, db)); arq = Path(saida) / filme / f"{nome}.mp3"; arq.parent.mkdir(parents=True, exist_ok=True); gravar(x, arq, k); print(f"{filme}/{arq.name}: {len(x) / SR:.1f} s, {volume(x):.1f} LUFS, pico {np.abs(x).max():.2f}, {arq.stat().st_size // 1024} KB")
+    for nome, x, alvo, db, fo, k in (("musica", musica(*fase), -16.5, abaixa[0], folga[0], 96), ("efeitos", efeitos(*fase), -22.0, abaixa[1], folga[1], 64)):
+        x = envelope(x, fim); x = x * 10 ** ((alvo - volume(x)) / 20); x = limitar(abaixar(x, fs, db, fo, vao)); arq = Path(saida) / filme / f"{nome}.mp3"; arq.parent.mkdir(parents=True, exist_ok=True); gravar(x, arq, k); print(f"{filme}/{arq.name}: {len(x) / SR:.1f} s, {volume(x):.1f} LUFS, pico {np.abs(x).max():.2f}, {arq.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

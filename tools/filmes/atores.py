@@ -77,9 +77,14 @@ corpo, car, pele = E.corpo, E.car, E.pele
 PF = dict(_pf=True, _gestos=AGENTE, anims=E.FALA, abre_bracos=8)
 PAPEIS = {
     **AVATARES,
-    "claudio": dict(_gestos=[]), "celia": dict(pose="livro", pose_fala="livro", objetos=[dict(tipo="livro", mao="l", cor=5)], _gestos=TORCIDA, anims=E.FALA),
-    "augusto": dict(faixa=None, pose="frente", _gestos=[("Palmas", EM_PE, "palmas"), ("Palmas2", EM_PE, "palmas2"), ("Solto", EM_PE, None)]),
-    "pedro": dict(_gestos=[("Mandado", EM_PE, "mandado"), ("Andar", ANDA, None)]),
+    "claudio": dict(_gestos=TORCIDA), "celia": dict(pose="livro", pose_fala="livro", objetos=[dict(tipo="livro", mao="l", cor=5)], _gestos=TORCIDA, anims=E.FALA),
+    "augusto": dict(faixa=None, pose="frente", _gestos=[*TORCIDA, ("Solto", EM_PE, None)]),
+    "pedro": dict(_gestos=[*TORCIDA, ("Mandado", EM_PE, "mandado"), ("Andar", ANDA, None)]),
+    # quem festeja nas fases 2 a 7 deixa a prancheta, a pasta e o celular de lado, para bater palma e dançar; as fichas do jogo não mudam
+    **{n: dict(pose=None, pose_fala=None, objetos=None, _gestos=TORCIDA) for n in ("lucia", "nelson", "rita", "edu", "sonia", "osvaldo", "heitor", "valdemar", "teodoro", "leandro", "cecilia", "ramiro", "helena", "goncalo", "vivian")},
+    "iara": dict(_gestos=TORCIDA),
+    "iara_solta": dict(_de="iara", pose=None, pose_fala=None, objetos=None, _gestos=TORCIDA),                    # sem a pasta de sempre: leva a bandeja dos recibos
+    "celia_solta": dict(_de="celia", pose=None, pose_fala=None, objetos=None, _gestos=TORCIDA, anims=E.FALA),      # sem o caderno de sempre: leva outra coisa
     "toninho": dict(pose=None, pose_fala=None, objetos=None, _gestos=[*TORCIDA, ("Marmita", EM_PE, "entrega"), ("MarmitaAnda", ANDA, "entrega"), ("MarmitaFininho", "Crouch_Fwd_Loop", "entrega"), ("Rendido", EM_PE, "rendido")]),
     "juninho": dict(_gestos=TORCIDA), "joana": dict(pose=None, pose_fala=None, objetos=None, _gestos=TORCIDA), "guardiao": dict(_gestos=[]),
     **{f"fig_{n}": dict(_gestos=TORCIDA, anims=E.FIGURA) for n in ("enfermeira", "enfermeiro", "senhora", "senhor", "moca", "rapaz", "servidora", "servidor", "crianca", "operario")},
@@ -191,7 +196,7 @@ def ler_gestos(arm):
 
 def montar(ator, tmp):
     import bpy
-    papel = dict(PAPEIS[ator]); gestos = papel.pop("_gestos"); pf = papel.pop("_pf", False); base = papel if "receita" in papel else {**BO.ficha(ator), **papel}; cap = {}
+    papel = dict(PAPEIS[ator]); gestos = papel.pop("_gestos"); pf = papel.pop("_pf", False); base = papel if "receita" in papel else {**BO.ficha(papel.pop("_de", ator)), **papel}; cap = {}
     if not base.get("pose"):
         base["pose"] = "__nada__"
     orig = dict(ficha=BO.ficha, poses=G.poses, esq=H.esqueleto, mal=A.Extras.malhas, faixa=A.faixa, colete=Q.colete); BO.EXPR.update(BOCAS)

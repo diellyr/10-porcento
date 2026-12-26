@@ -19,6 +19,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]; FPS = 24
 CARTAZ = {"vitoria": 2.3, "prisao": 3.4, "posse": 2.9, "festa": 1.2}             # instante do filme que vira a imagem de espera
+VIAS = {"festa-5": ("#ffe88a", "#ffbfd0")}                                      # na Agência, até a foto sai em três vias
 COR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
 
 
@@ -29,20 +30,28 @@ def rodar(*c):
     return r.stdout
 
 
-def retrato(q, n, pasta):
+def retrato(q, n, pasta, vias=()):
     """A foto que fecha a festa: um clarão curto e o último quadro vira fotografia, com margem branca, que assenta de leve sobre o fundo desfocado e
-    continua chegando perto, bem devagar, enquanto alguém comenta. O encaixe é em fração de ponto, para o movimento lento não tremer."""
-    from PIL import Image, ImageEnhance, ImageFilter
-    pasta.mkdir(parents=True, exist_ok=True); im = Image.open(q).convert("RGB"); W, H = im.size; m = round(H * 0.030); fundo = ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(H / 26))).enhance(0.42).convert("RGBA"); e = 0.80; L = []
+    continua chegando perto, bem devagar, enquanto alguém comenta. O encaixe é em fração de ponto, para o movimento lento não tremer.
+    `vias`: cor do papel das outras cópias, que escorregam para fora por baixo da primeira."""
+    from PIL import Image, ImageChops, ImageEnhance, ImageFilter
+    pasta.mkdir(parents=True, exist_ok=True); im = Image.open(q).convert("RGB"); W, H = im.size; m = round(H * 0.030); fundo = ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(H / 26))).enhance(0.42).convert("RGBA"); e = 0.715 if vias else 0.80; L = []
     foto = Image.new("RGBA", (W + 2 * m, H + 2 * m), "#fdfcf7"); foto.paste(im, (m, m)); b = round(H * 0.07); sombra = Image.new("RGBA", (foto.width + 2 * b, foto.height + 2 * b)); sombra.paste((0, 0, 0, 150), (b, b, b + foto.width, b + foto.height)); sombra = sombra.filter(ImageFilter.GaussianBlur(H / 60))
-    menor = foto.resize((round(foto.width * e * 1.03), round(foto.height * e * 1.03)), Image.LANCZOS)
+    menor = foto.resize((round(foto.width * e * 1.03), round(foto.height * e * 1.03)), Image.LANCZOS); copias = []
+    for c in vias:                                                              # a cópia carbono: quase sem cor, no papel da via
+        x = Image.new("RGB", foto.size, c); x.paste(ImageChops.multiply(ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.25)).enhance(1.12), Image.new("RGB", im.size, c)), (m, m)); copias.append(x.convert("RGBA").resize(menor.size, Image.LANCZOS))
 
     def posta(x, k, a, cx, cy):
         """`x` com tamanho `k` e giro `a` (graus), centrado em (cx, cy)."""
         c, s = math.cos(math.radians(a)) / k, math.sin(math.radians(a)) / k; return x.transform((W, H), Image.AFFINE, (c, -s, x.width / 2 - c * cx + s * cy, s, c, x.height / 2 - s * cx - c * cy), Image.BICUBIC)
     for i in range(n):
         u = 1 - (1 - min(1, i / 12)) ** 3; v = i / max(1, n - 1); k = (1.0 + (e - 1.0) * u) * (1 + 0.03 * v); a = 2.2 * u - 0.7 * v; cx, cy = W / 2, H / 2 - H * 0.035 * u; x, r = (foto, k) if k > e * 1.06 else (menor, k * foto.width / menor.width)
-        o = Image.alpha_composite(Image.alpha_composite(fundo, posta(sombra, k, a, cx + H * .008, cy + H * .014)), posta(x, r, a, cx, cy)).convert("RGB")
+        o = fundo
+        for j in reversed(range(len(copias))):
+            s = 1 - (1 - min(1, max(0, (i - 9 - 5 * j) / 11))) ** 3; q_ = (1, -1)[j % 2]; ax, X, Y = a + q_ * 7.0 * s, cx + q_ * W * 0.052 * s, cy + H * 0.012 * s
+            if s > 0:
+                o = Image.alpha_composite(Image.alpha_composite(o, posta(sombra, k, ax, X + H * .006, Y + H * .010)), posta(copias[j], k * foto.width / menor.width, ax, X, Y))
+        o = Image.alpha_composite(Image.alpha_composite(o, posta(sombra, k, a, cx + H * .008, cy + H * .014)), posta(x, r, a, cx, cy)).convert("RGB")
         claro = 0.92 * max(0.0, 1 - i / 7) ** 1.5; o = Image.blend(o, Image.new("RGB", o.size, "white"), claro) if claro > 0 else o; L.append(pasta / f"{i:04d}.png"); o.save(L[-1], compress_level=1)
     return L
 
@@ -54,7 +63,7 @@ def quadros(planos, pasta, filme, avatar, tmp=None):
         if p["filme"] == filme:
             onde = pasta / (nome + (f"-{avatar}" if p["avatar"] else "")); de, ate = round(p["de"] * FPS), round(p["ate"] * FPS); fim = round(p["foto"] * FPS) if p["foto"] else ate; L += [onde / f"{k:04d}.png" for k in range(de, fim)]
             if fim < ate and L[-1].exists():
-                L += retrato(L[-1], ate - fim, Path(tmp) / f"{nome}-{avatar}")
+                L += retrato(L[-1], ate - fim, Path(tmp) / f"{nome}-{avatar}", VIAS.get(filme, ()))
     falta = [q for q in L if not q.exists()]
     if falta:
         sys.exit(f"{filme} {avatar}: faltam {len(falta)} quadros, o primeiro é {falta[0]}")
@@ -83,7 +92,7 @@ def lista(saida):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--filme", nargs="*", default=["vitoria", "prisao"]); ap.add_argument("--avatar", nargs="*", default=[f"av{i}" for i in range(1, 7)]); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); ap.add_argument("--juntos", type=int, default=2); ap.add_argument("--threads", type=int, default=2); ap.add_argument("--lista", action="store_true"); a = ap.parse_args(); saida = Path(a.saida)
     if not a.lista:
-        sys.path.insert(0, str(Path(__file__).resolve().parent)); import palco, planos, planos_fases  # noqa: E401, E402, F401
+        sys.path.insert(0, str(Path(__file__).resolve().parent)); import palco, planos, planos_fases, planos_fases2  # noqa: E401, E402, F401
         with tempfile.TemporaryDirectory() as tmp:
             T = []
             for f in a.filme:
