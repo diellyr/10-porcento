@@ -165,4 +165,4 @@ def efeitos_festa(fase=1):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--filme", nargs="*", default=[f"{t}-{n}" for n in range(1, 8) for t in ("posse", "festa")]); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); a = ap.parse_args()
     for f in a.filme:
-        t, n = f.split("-"); mixar(f, *((musica_posse, efeitos_posse) if t == "posse" else (musica_festa, efeitos_festa)), a.saida, int(n), abaixa=(7.0, 5.0))       # aqui se fala quase o tempo todo: baixar menos, para a festa não sumir
+        t, n = f.split("-"); mixar(f, *((musica_posse, efeitos_posse) if t == "posse" else (musica_festa, efeitos_festa)), a.saida, int(n), abaixa=(7.0, 10.0 if t == "posse" else 5.0))       # aqui se fala quase o tempo todo: baixar menos, para a festa não sumir. Na posse são as palmas que encobrem as consoantes ("UPA" virava "UFA")

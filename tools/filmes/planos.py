@@ -65,9 +65,18 @@ class Confete(Papel):
     def __init__(s, sc, n, caixa, semente=3, cores=("#ffd34a", "#1fae5a", "#2a6bff", "#ffffff", "#f4c81e", "#23c06a"), tam=0.020, luz_=0.10):
         super().__init__(sc, "confete", n, cores, luz_, semente); g = s.g; s.c = caixa; s.p = g.random((n, 3)); s.v = g.uniform(0.55, 1.05, n); s.w = g.uniform(1.0, 3.4, (n, 2)) * g.choice([-1, 1], (n, 2)); s.f = g.random((n, 3)) * 6.28; s.t = g.uniform(0.7, 1.3, n) * tam
 
+    def onde(s, t):
+        x0, x1, y0, y1, z0, z1 = s.c; H = y1 - y0; y = y1 - (s.p[:, 1] * H + s.v * (t + 8)) % H; x = x0 + s.p[:, 0] * (x1 - x0) + 0.16 * np.sin(1.7 * t + s.f[:, 0]); z = z0 + s.p[:, 2] * (z1 - z0) + 0.13 * np.cos(1.4 * t + s.f[:, 1]); return np.stack([x, y, z], 1)
+
+    def livrar(s, t, de, rostos, raio=0.21):
+        """Para a imagem que vai ficar parada na tela: some do plano inteiro o papel que, no instante `t`, passaria na frente de um rosto visto de `de`. `rostos`: (centro, folga para cima e para baixo)."""
+        P = s.onde(t) - de
+        for c, alto in rostos:
+            r = np.asarray(c, float) - de; L = np.linalg.norm(r); k = P @ (r / L); Q = P * (L / np.maximum(k, 1e-3))[:, None] - r; s.t[(k > 0) & (k < L + 0.1) & (np.hypot(Q[:, 0], np.maximum(np.abs(Q[:, 1]) - alto, 0)) < raio)] = 0
+
     def em(s, t):
-        x0, x1, y0, y1, z0, z1 = s.c; H = y1 - y0; y = y1 - (s.p[:, 1] * H + s.v * (t + 8)) % H; x = x0 + s.p[:, 0] * (x1 - x0) + 0.16 * np.sin(1.7 * t + s.f[:, 0]); z = z0 + s.p[:, 2] * (z1 - z0) + 0.13 * np.cos(1.4 * t + s.f[:, 1]); a, b = s.w[:, 0] * t * 1.6 + s.f[:, 1], s.w[:, 1] * t * 1.3 + s.f[:, 2]
-        U = np.stack([np.cos(a), np.zeros(s.n), np.sin(a)], 1) * s.t[:, None]; V = np.stack([-np.sin(a) * np.sin(b), np.cos(b), np.cos(a) * np.sin(b)], 1) * s.t[:, None] * 0.62; s.por(np.stack([x, y, z], 1), U, V)
+        a, b = s.w[:, 0] * t * 1.6 + s.f[:, 1], s.w[:, 1] * t * 1.3 + s.f[:, 2]
+        U = np.stack([np.cos(a), np.zeros(s.n), np.sin(a)], 1) * s.t[:, None]; V = np.stack([-np.sin(a) * np.sin(b), np.cos(b), np.cos(a) * np.sin(b)], 1) * s.t[:, None] * 0.62; s.por(s.onde(t), U, V)
 
 
 class Fogos(Papel):

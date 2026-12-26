@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]; FPS = 24
-CARTAZ = {"vitoria": 2.3, "prisao": 3.4, "posse": 1.9, "festa": 1.2}             # instante do filme que vira a imagem de espera
+CARTAZ = {"vitoria": 2.3, "prisao": 3.4, "posse": 2.9, "festa": 1.2}             # instante do filme que vira a imagem de espera
 COR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
 
 
@@ -62,11 +62,12 @@ def quadros(planos, pasta, filme, avatar, tmp=None):
 
 
 def comprimir(L, dura, sai, threads):
-    """Um arquivo. Começa e termina no preto; os cortes entre os planos são secos."""
+    """Um arquivo. Começa e termina no preto; os cortes entre os planos são secos. Os vídeos das fases são muitos e curtos: um degrau a mais de compressão."""
+    fase = "-" in sai.parent.name
     with tempfile.TemporaryDirectory() as d:
         for i, q in enumerate(L):
             os.symlink(q.resolve(), Path(d) / f"{i:04d}.png")
-        cod = ["libx264", "-preset", "slow", "-crf", 28, "-profile:v", "high", "-level", "3.1", "-g", 96, "-movflags", "+faststart"] if sai.suffix == ".mp4" else ["libvpx-vp9", "-crf", 41, "-b:v", 0, "-g", 192, "-row-mt", 1, "-deadline", "good", "-cpu-used", 2]
+        cod = ["libx264", "-preset", "slow", "-crf", 30 if fase else 28, "-profile:v", "high", "-level", "3.1", "-g", 96, "-movflags", "+faststart"] if sai.suffix == ".mp4" else ["libvpx-vp9", "-crf", 44 if fase else 41, "-b:v", 0, "-g", 192, "-row-mt", 1, "-deadline", "good", "-cpu-used", 2]
         rodar("ffmpeg", "-v", "error", "-y", "-threads", threads, "-framerate", FPS, "-i", Path(d) / "%04d.png", "-an", "-map_metadata", "-1",
               "-vf", f"fade=t=in:d=0.35,fade=t=out:st={dura - 0.5:.2f}:d=0.5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", *COR, "-c:v", *cod, "-threads", threads, sai)
     t = float(rodar("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sai)); assert abs(t - dura) < 0.06, f"{sai.name}: {t} s em vez de {dura}"

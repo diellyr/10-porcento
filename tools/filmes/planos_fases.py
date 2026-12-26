@@ -76,7 +76,7 @@ def animar(gente, t, olhando=None, pulo=0.05, forca=0.75, vozes=()):
     for a, jeito, f, ch in gente:
         festeja(a, t, jeito, f, pulo); v = dict(vozes).get(a.nome)
         if v is not None:
-            k = v.falando(t); a.f["boca_aberta"] = a.f.get("boca_aberta", 0.0) * (1 - k); a.f["sorriso"] = a.f.get("sorriso", 0.0) * (1 - 0.5 * k); a.fala(v, t)
+            k = v.falando(t); a.f["boca_aberta"] = a.f.get("boca_aberta", 0.0) * (1 - k); a.f["sorriso"] = a.f.get("sorriso", 0.0) * (1 - 0.2 * k); a.fala(v, t)
         if jeito == "dança":                                                   # o passo de dança inteiro cabe em dois tempos da música
             a.gesto("Danca", t * 1.0333 / (2 * BATIDA) + f, 1.0, "pernas"); a.gesto("Danca", t * 1.0333 / (2 * BATIDA) + f, 1.0, "braços")
         if olhando is not None:
@@ -86,6 +86,25 @@ def animar(gente, t, olhando=None, pulo=0.05, forca=0.75, vozes=()):
             ch.em()
 
 
+def rostos_livres(q, papel, gente, t, de, quem_joga=None, atraso=0.0):
+    """Na imagem que fica parada na tela (a foto da festa e o cartaz de espera), nenhum papel picado cobre um rosto. `t` é o instante no filme; `atraso`, o que o plano desconta dele.
+    A folga de quem joga vale para as seis alturas: a chuva tem de ser a mesma em todos os avatares."""
+    q(t); papel.livrar(t - atraso, np.asarray(de, float), [(olho(g[0]), 0.05) for g in gente] + ([(quem_joga, 0.14)] if quem_joga else []))
+
+
+def maquiar(gente, nome, valor, viva):
+    """A luz branca de dentro lava a pele muito clara: aqui ela escurece um pouco e ganha cor, até ficar como no jogo."""
+    for ob in next(g[0] for g in gente if g[0].nome == nome).malhas:
+        for m in ob.data.materials:
+            if m and m.name.startswith("pele") and not m.get("maquiada"):
+                T = m.node_tree; e = next(n for n in T.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]; h = T.nodes.new("ShaderNodeHueSaturation"); h.inputs["Value"].default_value, h.inputs["Saturation"].default_value = valor, viva
+                if e.links:
+                    T.links.new(e.links[0].from_socket, h.inputs["Color"])
+                else:
+                    h.inputs["Color"].default_value = e.default_value
+                T.links.new(h.outputs["Color"], e); m["maquiada"] = True
+
+
 # ───────────────────────── fase 1: a UPA ─────────────────────────
 MESA1 = np.array([-0.27, 0.8275, -0.545]); QUEM1 = (-0.25, -1.13)                 # centro do termo na mesa e lugar de quem toma posse
 POSSE1 = (("joana", -1.18, -1.42, 0.35, "palmas", 0.0), ("toninho", 0.72, -1.62, -0.25, "palmas", 0.35), ("celia", -1.92, -1.25, 0.55, "palmas", 0.6), ("juninho", 1.42, -1.25, -0.50, "braços", 0.2),
@@ -93,24 +112,24 @@ POSSE1 = (("joana", -1.18, -1.42, 0.35, "palmas", 0.0), ("toninho", 0.72, -1.62,
 
 
 def luz_da_upa(sc):
-    tirar("S"); apagar(0.62); luz(sc, "area", (-2.2, 2.45, 1.6), 95, "#fff1dc", (-0.2, 1.2, -1.2), 1.4); luz(sc, "area", (2.6, 2.4, 1.0), 48, "#dfeaff", (-0.2, 1.2, -1.2), 1.2); luz(sc, "foco", (1.4, 2.62, -3.0), 130, "#ffe9c8", (-0.2, 1.5, -1.2), 0.2, 64); luz(sc, "area", (0, 1.9, -1.0), 26, "#fff6e6", (0, 2.75, -1.0), 2.6)
+    tirar("S"); apagar(0.62); luz(sc, "area", (-2.2, 2.45, 1.6), 95, "#fff1dc", (-0.2, 1.2, -1.2), 1.4); luz(sc, "area", (2.6, 2.4, 1.0), 26, "#ffe9d2", (-0.2, 1.2, -1.2), 1.2); luz(sc, "foco", (1.4, 2.62, -3.0), 130, "#ffe9c8", (-0.2, 1.5, -1.2), 0.2, 64); luz(sc, "area", (0, 1.9, -1.0), 26, "#fff6e6", (0, 2.75, -1.0), 2.6)
 
 
 @plano("posse-1", *POSSE["a"])
 def posse1a(_):
     """A senha chamada é a da posse; a equipe já está batendo palmas."""
-    sc, info = abrir("posse1"); luz_da_upa(sc); gente = turma(sc, POSSE1); cam = camera(sc, 40, 2.4); papel = Confete(sc, 160, (-2.6, 2.2, 0.0, 2.7, -2.7, 0.4), 5, FESTA, luz_=0.03); diz = [("joana", gravada("filme-posse-1.n1", 0.5))]
+    sc, info = abrir("posse1"); luz_da_upa(sc); gente = turma(sc, POSSE1); cam = camera(sc, 40, 2.4); papel = Confete(sc, 160, (-2.6, 2.2, 0.0, 2.7, -2.7, 0.4), 5, FESTA, luz_=0.03); diz = [("joana", gravada("filme-posse-1.n1", 0.5))]; maquiar(gente, "juninho", 0.82, 1.2)
 
     def q(t):
         k = suave(t, 0.55, 2.35); animar(gente, t, mix((-0.6, 1.5, 3.4), (-0.3, 1.5, 3.4), k), 0.03, vozes=diz); papel.em(t); p = mix((-2.05, 1.86, 0.35), (-0.55, 1.62, 2.75), k) + na_mao(t, 0.7)
         enquadrar(cam, p, mix((-3.22, 1.96, -3.4), (-0.20, 1.36, -1.6), k), mix((-3.22, 1.96, -3.4), (-0.4, 1.4, -1.4), suave(t, 0.7, 1.7)), 42 - 4 * k)
-    return sc, q
+    rostos_livres(q, papel, gente, 2.9, (-0.55, 1.62, 2.75)); return sc, q                  # 2,9 s: o cartaz (CARTAZ em montar.py)
 
 
 @plano("posse-1", *POSSE["b"], True, fixa=True)
 def posse1b(av):
     """Assinar é a primeira obrigação do cargo."""
-    sc, info = abrir("posse1"); luz_da_upa(sc); a = Ator(sc, av, *QUEM1, 0.0); gente = turma(sc, [g for g in POSSE1 if g[0] not in ("fig_enfermeira",)]); cam = camera(sc, 33, 2.0); cn = Objeto(sc, "caneta_upa", 1.5, "objetos_fases"); tinta = Assinatura(sc, MESA1 + np.array([0.0, 0.0, -0.105]))
+    sc, info = abrir("posse1"); luz_da_upa(sc); a = Ator(sc, av, *QUEM1, 0.0); gente = turma(sc, [g for g in POSSE1 if g[0] not in ("fig_enfermeira", "juninho")]); cam = camera(sc, 33, 2.0); cn = Objeto(sc, "caneta_upa", 1.5, "objetos_fases"); tinta = Assinatura(sc, MESA1 + np.array([0.0, 0.0, -0.105]))
     luz(sc, "area", (0.9, 2.2, 0.9), 34, "#fff1dc", (-0.25, 1.3, -1.0), 0.7); diz = [("joana", gravada("filme-posse-1.n1", 0.5)), ("celia", gravada("filme-posse-1.n2", 5.85))]
 
     def q(t):
@@ -124,10 +143,10 @@ def posse1b(av):
 @plano("posse-1", *POSSE["c"], True, fixa=True)
 def posse1c(av):
     """O termo assinado, lá no alto."""
-    sc, info = abrir("posse1"); tirar("termo_mesa"); luz_da_upa(sc); a = Ator(sc, av, *QUEM1, 0.0); gente = turma(sc, POSSE1); cam = camera(sc, 35, 2.2); termo = Objeto(sc, "termo_mao", 1.12, "objetos_fases"); papel = Confete(sc, 520, (-2.6, 2.2, 0.0, 3.2, -2.7, 0.9), 8, FESTA, luz_=0.04); diz = [("celia", gravada("filme-posse-1.n2", 5.85))]
+    sc, info = abrir("posse1"); tirar("termo_mesa"); luz_da_upa(sc); a = Ator(sc, av, *QUEM1, 0.0); gente = turma(sc, POSSE1); cam = camera(sc, 35, 2.2); termo = Objeto(sc, "termo_mao", 1.12, "objetos_fases"); papel = Confete(sc, 520, (-2.6, 2.2, 0.0, 3.2, -2.7, 0.9), 8, FESTA, luz_=0.04); diz = [("celia", gravada("filme-posse-1.n2", 5.85))]; maquiar(gente, "juninho", 0.82, 1.2)
 
     def q(t):
-        k = suave(t, 6.8, 7.35); u = 0.5 + 0.5 * math.sin(2 * PI * 1.08 * (t - 7.3)); a.limpo(); a.gesto("Parado", t); a.gesto("Aceno", t, k, "braço_r"); a.gesto("Aceno2", t, k * 0.40 * u, "braço_r"); a.gesto("Aberto", t, 0.80 * suave(t, 7.5, 8.2), "braço_l"); a.girar("spine_02", (0, 0, 1), 3 * math.sin(2 * PI * 0.55 * t)); a.girar("neck_01", (1, 0, 0), -3)
+        k = suave(t, 6.8, 7.35); u = 0.5 + 0.5 * math.sin(2 * PI * 1.08 * (t - 7.3)); a.limpo(); a.gesto("Parado", t); a.gesto("Aceno", t, k, "braço_r"); a.gesto("Aceno2", t, k * 0.40 * u, "braço_r"); a.gesto("Aberto", t, 0.55 * suave(t, 7.5, 8.2), "braço_l"); a.girar("spine_02", (0, 0, 1), 3 * math.sin(2 * PI * 0.55 * t)); a.girar("neck_01", (1, 0, 0), -3)
         a.fk(); a.fechar_mao("r", 0.62); a.olhar((0.1, 1.62, 3.0), 0.85); a.rosto(sorriso=1.0, boca_aberta=0.24 + 0.14 * u, sobrancelha_surpresa=0.35); a.aplicar(t); a.fk(); termo.em(palma(a, "r") + np.array([0.0, 0.01, 0.018]), 0.10, -0.06, 0.10 * math.sin(2 * PI * 1.08 * t)); animar(gente, t, olho(a), 0.05, 0.6, diz); papel.em(t)
         enquadrar(cam, mix((-0.95, 1.58, 2.15), (-0.62, 1.60, 2.55), suave(t, 6.5, 10.9)) + na_mao(t, 0.8), (-0.22, 1.42, -1.1), (-0.25, 1.5, -1.1), 36)
     q.quem = (a, termo); return sc, q
@@ -157,11 +176,11 @@ def festa1a(_):
 @plano("festa-1", *FESTA_["b"], True, fixa=True)
 def festa1b(av):
     """Todo mundo na pista, com quem comandou a fase no meio."""
-    sc, info = abrir("festa1"); luz_da_festa(sc); a = Ator(sc, av, 0.0, 0.30, 0.05); gente = turma(sc, DANCA1); cam = camera(sc, 36, 2.2); papel = Confete(sc, 560, (-3.0, 3.0, 0.0, 3.6, -2.6, 2.2), 7, FESTA, luz_=0.05)
+    sc, info = abrir("festa1"); luz_da_festa(sc); a = Ator(sc, av, 0.0, 0.30, 0.05); gente = turma(sc, DANCA1); cam = camera(sc, 36, 2.2); papel = Confete(sc, 560, (-3.0, 3.0, 0.0, 3.6, -2.6, 2.2), 7, FESTA, luz_=0.05); diz = [("joana", gravada("filme-festa-1.n3", 7.7 - ANTES))]
 
     def q(t):
         t = t - ANTES; u = 0.5 + 0.5 * math.sin(2 * PI * 1.08 * t); k = pulso(t, 6.1, 6.55, 9, 10); a.limpo(); a.gesto("Danca", (t - 4.875) * 1.0333 / (2 * BATIDA)); a.gesto("Vitoria", t, 0.92 * k, "braços"); a.gesto("Vitoria2", t, 0.92 * k * u * 0.8, "braços"); a.fk(); a.olhar(mix((-0.8, 1.5, 3.6), (0.5, 1.5, 3.6), 0.5 + 0.5 * math.sin(1.3 * t)), 0.7); a.rosto(sorriso=1.0, boca_aberta=0.22 + 0.26 * u * (0.5 + 0.5 * k), sobrancelha_surpresa=0.35); a.lugar(0.0, 0.30, 0.05, 0.05 * k * abs(math.sin(PI * 1.08 * t))); a.aplicar(t)
-        animar(gente, t, None, 0.07); papel.em(t); enquadrar(cam, mix((-1.20, 1.62, 3.55), (-0.45, 1.52, 3.42), suave(t, 4.2, 8.2)) + na_mao(t, 1.0), (0.02, 1.16 + 0.10 * suave(t, 5.6, 6.5), 0.0), (0, 1.4, 0.35), 36)
+        animar(gente, t, None, 0.07, vozes=diz); papel.em(t); enquadrar(cam, mix((-1.20, 1.62, 3.55), (-0.45, 1.52, 3.42), suave(t, 4.2, 8.2)) + na_mao(t, 1.0), (0.02, 1.16 + 0.10 * suave(t, 5.6, 6.5), 0.0), (0, 1.4, 0.35), 36)
     q.quem = (a,); return sc, q
 
 
@@ -171,10 +190,10 @@ FOTO1 = (("joana", -0.78, 0.18, 0.12, "palmas", 0.4), ("juninho", 0.82, 0.12, -0
 @plano("festa-1", *FESTA_["c"], True, fixa=True, foto=FESTA_["foto"])
 def festa1c(av):
     """Olha a foto! Depois do clarão, a imagem para e vira retrato."""
-    sc, info = abrir("festa1"); luz_da_festa(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); gente = turma(sc, FOTO1); cam = camera(sc, 34, 3.2); papel = Confete(sc, 420, (-3.0, 3.0, 0.0, 3.6, -2.6, 1.6), 9, FESTA, luz_=0.05)
+    sc, info = abrir("festa1"); luz_da_festa(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); gente = turma(sc, FOTO1); cam = camera(sc, 34, 3.2); papel = Confete(sc, 420, (-3.0, 3.0, 0.0, 3.6, -2.6, 1.6), 9, FESTA, luz_=0.05); diz = [("joana", gravada("filme-festa-1.n3", 7.7 - ANTES))]
 
     def q(t):
         t = t - ANTES; k = suave(t, 7.75, 8.35); u = 0.5 + 0.5 * math.sin(2 * PI * 1.08 * t); p = np.array([0.0, 1.52, 4.45]); a.limpo(); a.gesto("Parado", t); a.girar("spine_02", (0, 0, 1), 2.2 * math.sin(2.2 * t)); a.girar("neck_01", (0, 0, 1), 3 * math.sin(2.2 * t)); a.fk()
         a.mao("l", (0.70, 1.27 + 0.01 * u, 0.20), (0.7, -0.75, 0.2), k); a.mao("r", (-0.68, 1.21 + 0.01 * u, 0.24), (-0.7, -0.75, 0.2), k); a.fk(); a.olhar(p, 0.95); a.rosto(sorriso=1.0, boca_aberta=0.18, sobrancelha_surpresa=0.3); a.aplicar(t, 0, 0)
-        animar(gente, t, p, 0.05, 0.95); papel.em(t); enquadrar(cam, p + na_mao(t, 0.5), (0.0, 1.20, 0.0), (0, 1.4, 0.5), 33)
-    q.quem = (a,); return sc, q
+        animar(gente, t, p, 0.05, 0.95, diz); papel.em(t); enquadrar(cam, p + na_mao(t, 0.5), (0.0, 1.20, 0.0), (0, 1.4, 0.5), 33)
+    q.quem = (a,); rostos_livres(q, papel, gente, FESTA_["foto"] - 1 / 24, (0.0, 1.52, 4.45), (-0.06, 1.77, 0.83), ANTES); return sc, q

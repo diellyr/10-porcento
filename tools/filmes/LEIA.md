@@ -50,6 +50,7 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
 | `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: **em preparo**, ainda sem vídeo no jogo |
+| `vozes-fase-1/` | as 8 falas gravadas da posse e da festa da fase 1; vão para `public/audio/vozes/` junto com o remendo abaixo |
 | `fases-no-jogo.patch` | a parte do jogo (telas, falas e testes) da posse e da festa, guardada até os vídeos ficarem prontos; sai daqui quando entrar no código |
 
 ## Regras que os filmes seguem
@@ -57,7 +58,12 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 - **Nada pisca rápido.** Giroflex a 0,95 ciclo por segundo, em transição suave; menos de 3 flashes de imprensa por segundo.
 - **O vídeo é baixado inteiro antes de começar.** Os arquivos estáticos da Cloudflare não respondem a pedidos parciais, que o Safari exige.
 - **MP4 (H.264, `crf` 28) para todos; WebM (VP9, `crf` 41) só com o avatar 1**, reserva para navegador sem H.264. São cerca de 4 MB por filme;
-  com `crf` 24 seriam 6 MB, sem diferença que se veja.
+  com `crf` 24 seriam 6 MB, sem diferença que se veja. Os vídeos das fases usam 30 e 44: cerca de 1,9 MB cada um, 24% menos, com a mesma cara até
+  no rosto ampliado duas vezes (fidelidade SSIM de 0,95 a 0,96, contra 0,96 a 0,97).
+- **Papel picado não cobre rosto em imagem parada.** A foto da festa e o cartaz de espera ficam segundos na tela: `rostos_livres` tira da chuva o papel
+  que passaria na frente de alguém naquele instante, igual para os seis avatares.
+- **Numa cerimônia, quem fala continua sorrindo**, e pele muito clara sob luz branca pede `maquiar` (compare com o retrato do jogo).
+- Ninguém entra na tela pela metade: se só o braço de um figurante aparece na borda, tire a pessoa daquele plano.
 - Com movimento reduzido ou economia de dados, nada começa sozinho: dá para assistir, ler o que é dito ou continuar.
 
 ## Licenças
