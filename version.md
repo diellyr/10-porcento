@@ -27,7 +27,7 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 ### 0.15.4 — 2026-12-26
 
 - **Em aparelho lento com internet lenta, a sala em que você está continua na frente**: se a página ficava alguns segundos travada montando a cena, o jogo achava que o download tinha parado e começava a baixar as outras salas junto.
-  Medido nas máquinas de teste do GitHub, com 1 Mbit/s: onde isso acontecia, a Recepção levava de 31 a 34 segundos para aparecer; agora leva de 23 a 27.
+  Medido nas máquinas de teste do GitHub, com 1 Mbit/s: onde isso acontecia, a Recepção levava de 31 a 36 segundos para aparecer; agora leva de 23 a 29.
 - Foi o que fez falhar um dos testes de tela na publicação da 0.15.3: dependia da máquina sorteada. Um teste novo repete a situação sem depender da velocidade da máquina.
 - Ferramentas de desenvolvimento, que não vão para o site: o `vitest`, que roda os testes automáticos, foi da versão 3 para a 5 (com o `vite` 8), e os tipos do Node 22 foram atualizados.
 - Conserto: com o `wrangler` novo, os pedidos automáticos do robô do GitHub falhavam em todos os testes antes de começar, porque a lista de instalação que ele grava era recusada. Com o `vitest` 5, ela é aceita.
