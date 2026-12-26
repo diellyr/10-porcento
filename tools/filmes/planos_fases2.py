@@ -426,7 +426,7 @@ def festa4a(_):
         if voz:
             n.fala(voz, t)
         n.aplicar(t, 0.45 * (1 - pego), 1 - pego); ch.em(); n.fk(); colher.em((palma(n, "l") + palma(n, "r")) / 2 + vira(n, (0.0, 0.035, 0.035)), n.ry); papel.em(t)
-        alvo = mix((1.80, 1.12, 0.62), mix((2.20, Y + 0.35, Z), (2.22, Y + 1.34, Z), suave(t, 2.35, 3.60)), suave(t, 1.55, 2.60)); enquadrar(cam, p, alvo, mix((1.84, 1.10, 0.72), (X, Y + 1.2, Z), suave(t, 1.8, 2.7)), 34)
+        sobe = suave(t, 1.55, 2.60); alvo = mix((1.80, 1.145, 0.62), mix((2.20, Y + 0.35, Z), (2.22, Y + 1.34, Z), suave(t, 2.35, 3.60)), sobe); enquadrar(cam, p, alvo, mix((1.84, 1.10, 0.72), (X, Y + 1.2, Z), suave(t, 1.8, 2.7)), 36 - 2 * sobe)
     return sc, q
 
 

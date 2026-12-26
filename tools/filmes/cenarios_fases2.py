@@ -324,7 +324,7 @@ def posse4(s):
     with s.em(1.14, y, -0.80):                                                  # a base da caneta: pedra, metal e uma plaquinha
         s.caixa("marmore#2b3a36", (0, 0, 0), (0.24, 0.045, 0.17), 0.012, mapa=False); s.torno(K.OURO, (0, 0.045, 0), [(0.050, 0), (0.046, 0.010), (0.036, 0.016), (0.034, 0.075), (0.040, 0.085), (0.029, 0.085), (0.027, 0.010), (0, 0.010)], 26)
         with s.em(0, 0.0225, 0.0855):
-            s.arte("base_caneta", 0.19, 0.030, '<div class="f c" style="background:#e8c46a;color:#1c2724"><div class="pb" style="font-size:62cqh;line-height:1;white-space:nowrap">CANETA DO ESTADO</div></div>', ppm=1600)
+            s.arte("base_caneta", 0.19, 0.030, '<div class="f c" style="background:#e8c46a;color:#1c2724"><div class="pb" style="font-size:50cqh;line-height:1;white-space:nowrap">CANETA DO ESTADO</div></div>', ppm=1600)
     with s.em(0.40, 2.57, -2.62):
         P.faixa_pano(s, "faixa_posse4", 3.9, 0.52, Q.faixa("POSSE NA SECRETARIA ESTADUAL", VERDE4, "#fff3d0", "cerimônia sem aditivo (até agora)"), 0.05)
     for x in (-1, 1):
@@ -480,7 +480,7 @@ def bolo_vias(s, y, w=0.70, d=0.46, h=0.115, massa="#8a5a34"):
         s.arte("bolo_empenho", 0.44, 0.40, Q.doc("NOTA DE EMPENHO", 6, AZUL5, carimbo="EMPENHADO", corc="#c8323c", semente=21), ppm=700)
     s.cil("liso#f4f1ea~.5", (-0.05, y0, -0.17), 0.0035, 0.10, seg=8)
     with s.em(-0.05, y0 + 0.135, -0.166):
-        s.caixa("liso#f4f1ea~.5", (0, -0.052, -0.004), (0.256, 0.104, 0.004), 0.002); s.arte("topo_bolo", 0.250, 0.098, f'<div class="f c" style="background:{AZUL5};color:#fff"><div class="pb" style="font-size:66cqh;line-height:1;white-space:nowrap">FASE 5</div></div>', ppm=1000)   # grande: na foto, de longe, o 5 parecia 6
+        s.caixa("liso#f4f1ea~.5", (0, -0.052, -0.004), (0.256, 0.104, 0.004), 0.002); s.arte("topo_bolo", 0.250, 0.098, f'<div class="f c" style="background:{AZUL5};color:#fff"><div class="pb" style="font-size:60cqh;line-height:1;white-space:nowrap">FASE 5</div></div>', ppm=1000)   # grande: na foto, de longe, o 5 parecia 6
 
 
 def fatia_vias(s, y=0.0, w=0.70, d=0.46, h=0.115, massa="#8a5a34"):
@@ -658,9 +658,12 @@ def predios_ao_fundo(s, x0, x1, z0, z1, semente=8, alto=(4.0, 12.0)):
 def festa7(s):
     """Noite na praça, fim de campanha: o bolo da carreira no palco e a urna do bolo ao lado."""
     C.praca(s); s.info["externo"] = 1
-    C.html(s, comicio='<div class="f c col" style="position:relative;background:linear-gradient(170deg,#2a5bf0,#12309a);overflow:hidden;color:#fff"><div style="position:absolute;left:-10%;top:72%;width:120%;height:36%;background:#e8b84a;transform:rotate(-3deg)"></div><div class="pd" style="position:relative;font-size:11.4cqw;line-height:1;margin-top:-13cqh;white-space:nowrap">FIM DE CAMPANHA</div>'
-           '<div class="b" style="position:relative;font-size:4.5cqw;color:#15307f;margin-top:15cqh;white-space:nowrap">o bolo é do povo, a conta é aberta</div></div>',
+    C.html(s, comicio='<div class="f c col" style="position:relative;background:linear-gradient(170deg,#2a5bf0,#12309a);overflow:hidden;color:#fff"><div style="position:absolute;left:-10%;top:64%;width:120%;height:56%;background:#e8b84a;transform:rotate(-3deg)"></div><div class="pd" style="position:absolute;left:0;width:100%;top:15cqh;font-size:9.6cqw;line-height:1;white-space:nowrap">FIM DE CAMPANHA</div>'
+           '<div class="b" style="position:absolute;left:0;width:100%;top:76cqh;font-size:4.5cqw;line-height:1;color:#15307f;white-space:nowrap">o bolo é do povo, a conta é aberta</div></div>',
            pesquisa=Q.tela("BOCA DE BOLO", Q.barras([90, 10], ["No bolo", "Sumiu"], unid="%", destaque=1, corD=OURO7), cor=AZUL7, sub="±1 fatia"), tesouraria=Q.placa("Prestação de contas", "#1f7a45", "palco, som e bolo: tudo declarado"))
+    for k, a in s.artes.items():                                            # o nome em cada microfone, com folga dos dois lados
+        if k.startswith("im_"):
+            a["html"] = Q.texto_simples(k[3:], a["html"].split("background:")[1].split(";")[0], "#ffffff", tam=f"{118 / max(len(k) - 3, 4):.1f}cqw")
     tira(s, (-3.25, 3.05, 0, 1.45, -0.05, 0.66), (-1.98, -0.45, 0.60, 2.20, -3.08, -1.98), (-1.15, 1.35, 0.60, 1.05, -1.62, -1.05))
     with s.em(-1.45, 0.62, -1.66):                                              # a mesinha do bolo
         s.torno("tecido#f7f2e4", (0, 0, 0), [(0, 0.004), (0.58, 0.004), (0.545, 0.16), (0.530, 0.29), (0, 0.295)], 44, raio=lambda a, h: 1 + 0.040 * (1 - h / 0.31) * np.sin(16 * a)); s.torno(f"tecido{AZUL7}", (0, 0.295, 0), [(0, 0), (0.545, 0), (0.548, 0.004), (0, 0.005)], 44)
@@ -762,7 +765,7 @@ def objetos_cargos(s):
         s.caixa("liso#8a1f2c~.7", (0, -0.232, 0), (0.215, 0.014, 0.150), 0.004, mapa=False); s.caixa("mogno", (0, -0.220, 0), (0.240, 0.070, 0.175), 0.014, mapa=False); s.torno("mogno", (0, 0, 0), [(0, -0.150), (0.060, -0.150), (0.042, -0.128), (0.027, -0.090), (0.027, -0.050), (0.031, 0.0), (0.028, 0.045), (0.022, 0.056)], 24); s.esfera("mogno", (0, 0.090, 0), 0.044, 18); s.torno(K.OURO, (0, -0.108, 0), [(0.030, 0), (0.037, 0.004), (0.037, 0.012), (0.030, 0.016)], 24)
     for no, cor in (("marca_rosa", VIAS5[2]), ("marca_branca", "#fbfaf5")):       # o carimbo no papel, de frente para quem assina
         with s.em(no=no), s.em(0, 0, 0, 0, -PI / 2), s.em(0, 0, 0.0, 0, 0, PI):
-            s.arte(no, 0.190, 0.105, f'<div class="f c" style="background:{cor}"><div class="pb" style="border:5cqh solid #b3202c;border-radius:8cqh;color:#b3202c;font-size:44cqh;line-height:1;padding:6cqh 5cqw;white-space:nowrap;transform:rotate(-4deg)">DEFERIDO</div></div>', ppm=900)
+            s.arte(no, 0.190, 0.105, f'<div class="f c" style="background:{cor}"><div class="bc" style="border:5cqh solid #b3202c;border-radius:8cqh;color:#b3202c;font-size:42cqh;line-height:1;padding:5cqh 4cqw 7cqh;white-space:nowrap;transform:rotate(-4deg)">DEFERIDO</div></div>', ppm=900)
     with s.em(no="vias_e"):
         for i, (cor, g) in enumerate(((VIAS5[2], -17), (VIAS5[1], 0), (VIAS5[0], 17))):
             with s.em(0, 0, -0.005 + 0.005 * i, 0, 0, g * GRAU):
@@ -808,7 +811,7 @@ def objetos_cargos(s):
     with s.em(no="senhas_f"):                                               # oito senhas de fila, lado a lado de 20 em 20 cm: a tira repete a sequência
         for i in range(8):
             with s.em(0.2 * i, 0, 0):
-                s.arte(f"senha{i}", 0.085, 0.070, f'<div class="f c col" style="background:#fffdf4;color:#1f3f7a;border-top:2.4cqh dashed #b9ae94;gap:1cqh"><div class="b" style="font-size:19cqh;line-height:1;letter-spacing:.08em">SENHA</div><div class="pb" style="font-size:40cqh;line-height:1;color:#b3202c;white-space:nowrap">{48215 + i}</div><div class="b" style="font-size:12cqh;line-height:1;white-space:nowrap">aguarde a sua vez</div></div>', ppm=1500)
+                s.arte(f"senha{i}", 0.085, 0.070, f'<div class="f c col" style="background:#fffdf4;color:#1f3f7a;border-top:2.4cqh dashed #b9ae94;gap:1cqh"><div class="b" style="font-size:19cqh;line-height:1;letter-spacing:.08em">SENHA</div><div class="pb" style="font-size:33cqh;line-height:1;color:#b3202c;white-space:nowrap">{48215 + i}</div><div class="b" style="font-size:12cqh;line-height:1;white-space:nowrap">aguarde a sua vez</div></div>', ppm=1500)
     with s.em(no="cofre_f"):                                                # o cofre da Fazenda, de colo: a origem é o meio dele
         vd = "liso#2f5a4a~.32*.35"; s.caixa(vd, (0, -0.130, 0), (0.280, 0.270, 0.235), 0.018, mapa=False); s.caixa("liso#3a6a58~.30*.35", (0, -0.108, 0.114), (0.232, 0.226, 0.014), 0.008, mapa=False)
         for x in (-1, 1):
@@ -872,7 +875,7 @@ def objetos_cargos(s):
         for y in (-0.70, 0.775):
             s.tubo(K.CROMO, [(-1.24, y, 0), (1.24, y, 0)], 0.010, 10)
         with s.em(0, 0.585, 0.004):
-            s.caixa(f"liso{AZUL7}~.4", (0, -0.175, -0.010), (2.42, 0.350, 0.008), 0.002, mapa=False); s.arte("compromisso7", 2.42, 0.350, '<div class="f c col" style="background:#1a46d4;color:#fff"><div class="pb" style="font-size:38cqh;line-height:1;white-space:nowrap">COMPROMISSO TRANSPARENTE</div><div class="b" style="font-size:23cqh;line-height:1;color:#ffe08a;margin-top:7cqh;white-space:nowrap">toda promessa com fonte, prazo e conta aberta</div></div>', ppm=620)
+            s.caixa(f"liso{AZUL7}~.4", (0, -0.175, -0.010), (2.42, 0.350, 0.008), 0.002, mapa=False); s.arte("compromisso7", 2.42, 0.350, '<div class="f c col" style="background:#1a46d4;color:#fff"><div class="pb" style="font-size:36cqh;line-height:1;white-space:nowrap">COMPROMISSO TRANSPARENTE</div><div class="b" style="font-size:23cqh;line-height:1;color:#ffe08a;margin-top:7cqh;white-space:nowrap">toda promessa com fonte, prazo e conta aberta</div></div>', ppm=620)
         s.caixa("liso#f7f7f4~.4", (0.42, -0.480, 0.002), (1.14, 0.006, 0.002), 0.0005, mapa=False)
         with s.em(-0.265, -0.395, 0.004, 0, 0, 0.05):
             s.arte("assine7", 0.17, 0.125, '<div class="f c col mao" style="background:#ffe45c;color:#b3261e"><div style="font-size:36cqh;line-height:.95;text-align:center">assine<br>aqui ›</div></div>', ppm=1100)
@@ -898,7 +901,7 @@ def objetos_cargos(s):
             with s.em(0, 0.030, 0.0012):
                 s.caixa(K.CROMO, (0, -0.090, -0.001), (0.450, 0.180, 0.006), 0.004, mapa=False)
                 with s.em(0, 0, 0.0056):
-                    s.arte(no, 0.430, 0.160, f'<div class="f c" style="background:#fbf6e6;color:#a3202c"><div class="pb" style="font-size:min(74cqh,{128 / max(len(t), 5):.1f}cqw);line-height:1;white-space:nowrap">{t}</div></div>', ppm=900)
+                    s.arte(no, 0.430, 0.160, f'<div class="f c" style="background:#fbf6e6;color:#a3202c"><div class="pb" style="font-size:min(74cqh,{128 / max(len(t), 5.8):.1f}cqw);line-height:1;white-space:nowrap">{t}</div></div>', ppm=900)
             for q in (-1, 1):
                 s.caixa("liso#4a5f94~.30*.25", (q * 0.246, -0.165, -0.235), (0.010, 0.20, 0.43), 0.002, mapa=False)
             s.caixa("liso#4a5f94~.30*.25", (0, -0.168, -0.235), (0.50, 0.010, 0.43), 0.002, mapa=False)
@@ -929,7 +932,7 @@ def objetos_cargos(s):
         for k, c in enumerate(("#c8323c", "#2a5be0", "#e8b84a", "#3f8f5a", "#e2701c", "#c8323c", "#6a4fa8")):       # marcadores: cada um é uma pergunta
             s.caixa(f"liso{c}~.6", (0.130, 0.110 - k * 0.042, -0.040 + 0.013 * (k * 3 % 7)), (0.034, 0.022, 0.0016), 0.0004)
         with s.em(0.004, 0.066, 0.0676):
-            s.arte("cadernao", 0.19, 0.155, Q.texto_simples("TUDO<br>ANOTADO", "#fbf6e6", "#5a2f14"), ppm=900)
+            s.arte("cadernao", 0.19, 0.155, Q.texto_simples("TUDO<br>ANOTADO", "#fbf6e6", "#5a2f14", tam="16cqw"), ppm=900)
         with s.em(0.004, -0.115, 0.0676):
             s.arte("cadernao2", 0.12, 0.05, Q.texto_simples("volume 2", "#fbf6e6", "#a3202c"), ppm=900)
 

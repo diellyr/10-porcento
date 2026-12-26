@@ -32,6 +32,8 @@ colado sobre o quadro do primeiro com a borda esfumada. As medidas ficam em `cai
 Confira os planos com o personagem **mais alto (`av5`) e com o coque mais alto (`av2`)** antes de filmar todos: foi assim que apareceram a mão e a cabeça
 cortadas pela borda. No aceno final (`v7`), a câmera para mais longe só com os dois mais altos.
 
+Ao montar um cenário, a linha `texto cortado: …` avisa que uma placa, faixa ou carimbo tem letra fora da borda: diminua a letra da arte antes de filmar.
+
 `montar.py --filme … --avatar … --saida <outra pasta>` faz um ensaio sem mexer na lista do jogo. `montar.py --lista` só refaz a lista.
 
 Grave as falas **antes** de marcar o tempo dos planos: a voz de verdade demora mais do que a leitura em silêncio, e uma fala não pode começar com a outra
