@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.3**
+**Versão atual: 0.15.4**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,12 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.15.4 — 2026-12-26
+
+- **Nada muda no site**: só ferramentas de desenvolvimento. O `vitest`, que roda os testes automáticos, foi da versão 3 para a 5 (com o `vite` 8), e os tipos do Node 22 foram atualizados.
+- Conserto: com o `wrangler` novo, os pedidos automáticos do robô do GitHub falhavam em todos os testes antes de começar, porque a lista de instalação que ele grava era recusada. Com o `vitest` 5, ela é aceita.
+- Alertas de segurança nas ferramentas de desenvolvimento: de 8 para 4, nenhum grave. Os que sobram dependem dos autores do OpenNext. No que vai para o site, o verificador não aponta nenhum.
 
 ### 0.15.3 — 2026-12-26
 
