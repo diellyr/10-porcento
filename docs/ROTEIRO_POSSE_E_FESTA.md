@@ -67,7 +67,7 @@ O nome de quem joga aparece no letreiro, nunca na voz, e nenhuma fala supõe se 
 ## Fase 7: Presidência
 
 - **Lançamento da candidatura**, no comitê, no lugar da posse: a posse de verdade é o vídeo da vitória. Vivian: “Candidatura no ar! Promessa sem fonte fica lá fora.” Cláudio Veiga: “Boa noite. As perguntas já estão prontas.”
-- **Festa**, na praça, só para quem não venceu a eleição nem terminou com a prisão. Esses dois finais já têm vídeo próprio. Dona Célia: “Último bolo da carreira. Adivinha quanto falta.” Toninho: “É pesquisa de boca… de bolo.” Vivian: “Última foto da campanha!”
+- **Festa**, na praça, só para quem não termina na vitória nem na prisão, que já têm vídeo próprio. Dona Célia: “Último bolo da carreira. Adivinha quanto falta.” Toninho: “É pesquisa de boca… de bolo.” Vivian: “Última foto da campanha!”
 - **Última fala**
   - perdeu a eleição: Vivian: “Faltou voto, sobrou bolo. Faz parte.”
   - venceu, mas abaixo do mínimo: Vivian: “O voto veio. O resultado ficou devendo.”
