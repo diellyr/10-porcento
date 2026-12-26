@@ -13,8 +13,8 @@ from malha import CAMADAS, srgb
 PUB = Path(__file__).resolve().parents[3] / "public" / "jogo" / "3d" / "salas"
 
 
-def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0, baixar=("S", "E"), extras=None):
-    """`folha`: caminho da folha de gráficos desta sala (ou None). `extras`: peças de estado que aparecem (MEUS10_EXTRAS=carrao,degradado…)."""
+def montar(sala, folha, ceu=1.0, baixar=("S", "E"), extras=None):
+    """Sala inteira numa cena nova do Blender: peças, materiais, luzes e céu. Devolve (cena, coleção)."""
     import bpy
     extras = extras or os.environ.get("MEUS10_EXTRAS", "estoque,semcarrao").split(",")
     sc = cena.nova(bpy); col = sc.collection; cor = bpy.data.images.load(str(PUB / "texturas-cor.webp")); nx = 6; ny = -(-len(CAMADAS) // nx); px = np.empty(cor.size[0] * cor.size[1] * 4, np.float32); cor.pixels.foreach_get(px); px = px.reshape(cor.size[1], cor.size[0], 4)[::-1]; L = cor.size[0] // nx; mats = {}
@@ -53,6 +53,13 @@ def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0
     sol, bg, _ = cena.luzes(bpy, sala, col); sol.energy = cena.FORCA_SOL * math.pi; bg.inputs[1].default_value = 0.42 * sala.ceu * ceu
     for v, t in () if sala.info.get("externo") else (([(-60, -.21, 60), (60, -.21, 60), (60, -.21, -60), (-60, -.21, -60)], [[0, 1, 2], [0, 2, 3]]),):
         g = cena.objeto(bpy, "chao", np.array(v, float), np.array(t), [], col); mg = bpy.data.materials.new("g"); mg.use_nodes = True; mg.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.16, .16, .18, 1); g.data.materials.append(mg)
+    return sc, col
+
+
+def previa(sala, folha, saida, amostras=40, w=1200, h=860, vista="sala", ceu=1.0, baixar=("S", "E"), extras=None):
+    """`folha`: caminho da folha de gráficos desta sala (ou None). `extras`: peças de estado que aparecem (MEUS10_EXTRAS=carrao,degradado…)."""
+    import bpy
+    sc, col = montar(sala, folha, ceu, baixar, extras)
     V = {"sala": {}, "perto": dict(dist=7.2, pol=1.12, az=0.5, alvo=(-0.6, 0.95, -1.0)), "esq": dict(dist=7.0, pol=1.12, az=0.95, alvo=(-2.6, 1.0, 0.0)), "dir": dict(dist=7.0, pol=1.10, az=0.3, alvo=(2.4, 0.95, -0.8)),
          "mapa": dict(dist=32, alvo=(0, 0, 0)), "corredor": dict(dist=10.5, alvo=(-5.5, 0.4, 0.0)), "praca": dict(dist=11.5, alvo=(0, 0.5, 4.8)), "canto": dict(dist=15.5, alvo=(-10, 0.7, 4.5)), "fundo": dict(dist=15.5, alvo=(-10, 0.7, -4.5)), "gira": dict(dist=15.5, az=-2.3, alvo=(10, 0.7, 4.5))}
     cena.camera(bpy, col, w=w, h=h, **V[vista]); sc.cycles.samples = amostras; sc.cycles.use_denoising = True; sc.view_settings.view_transform = "Standard"; sc.view_settings.exposure = 0.0; sc.render.film_transparent = False; sc.render.image_settings.file_format = "OPEN_EXR"; exr = Path(saida).with_suffix(".exr"); sc.render.filepath = str(exr); bpy.ops.render.render(write_still=True)

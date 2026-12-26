@@ -9,9 +9,13 @@ export const AUDIO_DEFAULTS: AudioSettings = { mudo: false, voz: 0.9, musica: 0.
 export type VoiceSource = "arquivo" | "neural" | "navegador" | "nenhuma";
 export interface VoiceLine { id: string; texto: string; voz: VoiceProfile; personagem: string }
 export interface VoiceHandle { fonte: VoiceSource; provisoria: boolean; done: Promise<void>; stop: () => void }
+/** Trilha de um filme: a música e os efeitos, em arquivo, tocados juntos a partir de qualquer ponto. */
+export interface Trilha { tocar: (desde: number) => void; posicao: () => number | null; parar: () => void }
 const SEM_VOZ: VoiceHandle = { fonte: "nenhuma", provisoria: false, done: Promise.resolve(), stop: () => undefined };
 /** Quantas falas ficam decodificadas na memória: a atual, para repetir, e as próximas. */
 const FALAS_PRONTAS = 6;
+/** No filme a música é a trilha da cena, não o fundo de uma sala: toca mais alto que a das salas, no mesmo controle. */
+const MUSICA_DO_FILME = 2.3;
 /** As gravações têm o mesmo volume (-17 LUFS): as vogais ficam entre 0,15 e 0,25 de amplitude, o que dá uma boca de meia a quase toda aberta. */
 const ABERTURA_DA_BOCA = 1.9;
 
@@ -28,7 +32,7 @@ const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 class AudioManager {
   private ctx: AudioContext | null = null;
-  private master!: GainNode; private musicG!: GainNode; private sfxG!: GainNode; private voiceG!: GainNode;
+  private master!: GainNode; private musicG!: GainNode; private sfxG!: GainNode; private voiceG!: GainNode; private filmeG!: GainNode;
   private analyser: AnalyserNode | null = null; private onda = new Uint8Array(0);
   private settings: AudioSettings = { ...AUDIO_DEFAULTS };
   private musicTimer: ReturnType<typeof setInterval> | null = null;
@@ -48,8 +52,8 @@ class AudioManager {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.musicG = this.ctx.createGain(); this.sfxG = this.ctx.createGain(); this.voiceG = this.ctx.createGain();
-      this.musicG.connect(this.master); this.sfxG.connect(this.master); this.voiceG.connect(this.master); this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.musicG = this.ctx.createGain(); this.sfxG = this.ctx.createGain(); this.voiceG = this.ctx.createGain(); this.filmeG = this.ctx.createGain();
+      this.filmeG.connect(this.master); this.musicG.connect(this.master); this.sfxG.connect(this.master); this.voiceG.connect(this.master); this.master.connect(this.ctx.destination);
       // 1.024 amostras = 21 ms: cobre dois ciclos até da voz mais grave, e a boca não treme
       this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 1024; this.onda = new Uint8Array(1024);
       this.apply();
@@ -63,6 +67,7 @@ class AudioManager {
     const t = this.ctx.currentTime, s = this.settings;
     this.master.gain.setTargetAtTime(s.mudo ? 0 : 1, t, 0.03);
     this.musicG.gain.setTargetAtTime(s.musica * 0.5, t, 0.05);
+    this.filmeG.gain.setTargetAtTime(Math.min(1, s.musica * MUSICA_DO_FILME), t, 0.05);
     this.sfxG.gain.setTargetAtTime(s.efeitos, t, 0.02);
     this.voiceG.gain.setTargetAtTime(s.voz, t, 0.02);
   }
@@ -125,6 +130,28 @@ class AudioManager {
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
     o.connect(g); g.connect(this.musicG); o.start(at); o.stop(at + d + 0.05);
+  }
+
+  /* ───── filmes: trilha em arquivo, no tempo do vídeo ───── */
+  /** Baixa a música e os efeitos de um filme. Nulo quando o som ainda não foi liberado ou um arquivo não veio: o filme passa só com a narração. */
+  async trilha(musica: string, efeitos: string): Promise<Trilha | null> {
+    const c = this.ctx; if (!c) return null;
+    const sons = await Promise.all([musica, efeitos].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`trilha: ${r.status}`); return r.arrayBuffer(); }).then((b) => c.decodeAudioData(b)))).catch(() => null);
+    if (!sons) return null;
+    let fontes: AudioBufferSourceNode[] = [], zero = 0;
+    const parar = () => { for (const f of fontes) { f.stop(); f.disconnect(); } fontes = []; };
+    return {
+      parar, posicao: () => (fontes.length ? c.currentTime - zero : null),
+      tocar: (desde) => {
+        parar(); zero = c.currentTime - desde;
+        fontes = sons.map((b, i) => { const f = c.createBufferSource(); f.buffer = b; f.connect(i ? this.sfxG : this.filmeG); f.start(0, Math.min(desde, b.duration)); return f; });
+      },
+    };
+  }
+  /** Para ou solta todo o som de uma vez, junto com a imagem: a fala continua de onde estava. */
+  congelar(sim: boolean) {
+    void (sim ? this.ctx?.suspend() : this.ctx?.resume())?.catch(() => undefined);
+    if (typeof speechSynthesis !== "undefined") { if (sim) speechSynthesis.pause(); else speechSynthesis.resume(); }
   }
 
   /* ───── voz ───── */

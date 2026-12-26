@@ -1,0 +1,52 @@
+# Filmes do encerramento
+
+A última fase termina com um vídeo: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
+**prisao** (final `imperador`: a Polícia Federal chega ao palácio, interrompe a coroação e leva quem estava no trono; 27 s). Quem vence ou
+é preso é o avatar que a pessoa escolheu, por isso há um arquivo por avatar.
+
+A imagem é feita aqui, com o elenco e as salas do próprio jogo (`tools/blender`), e não tem som nem texto. O resto entra no navegador, em
+`src/game/ui/Filme.tsx`, no tempo de `src/game/content/filmes.ts`: narração (as gravações `filme-*` de `tools/vozes`), trilha, legendas e
+os letreiros com o nome e os números da partida. Tudo é ficção: nenhum personagem, voz ou cenário imita gente ou lugar de verdade.
+
+## Refazer
+
+```bash
+export MEUS10_FILMES=~/filmes BASE_HUMANA=~/base            # pasta de trabalho; base dos personagens (tools/blender)
+python tools/filmes/atores.py av1 claudio pedro …           # 1. personagem com esqueleto e rosto
+python tools/filmes/cenarios.py praca palacio …             # 2. cenários e objetos
+python tools/filmes/filmar.py v2 --avatar av1 --previa      # 3. rascunho rápido de um plano (--so 7.5,9 para instantes soltos)
+python tools/filmes/filmar.py v2 --avatar av1               # 4. quadros finais: 1280×720, 24 por segundo; retoma de onde parou
+python tools/filmes/montar.py                               # 5. vídeos, cartazes, trilha e src/game/content/filmes.json
+npx vitest run tests/unit/encerramento.test.ts              # 6. tempos, letreiros e lista de arquivos
+```
+
+O Python é o do Blender (`bpy` 5.3), com `numpy`, `scipy` e `Pillow`. Os planos `v1 v3 v5 v6` e `p1 p3 p5 p7` valem para todos os
+avatares; `v2 v4 v7` e `p2 p4 p6` são filmados uma vez para cada um. Sem placa de vídeo, com 4 núcleos, um quadro sai a cada 2,2 s:
+cerca de 50 minutos para o primeiro avatar dos dois filmes e 20 para cada um dos outros.
+
+Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o
+tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos afetados.
+
+## Programas
+
+| Arquivo | Para quê |
+|---|---|
+| `atores.py` | personagem do jogo com esqueleto, mãos e as formas de rosto da fala |
+| `cenarios.py` | estúdio, praça, palácio por dentro e por fora, sala do trono, objetos |
+| `palco.py` | luz, câmera, movimento, boca no ritmo da gravação, multidão, confete |
+| `planos.py` | os 14 planos: quem aparece, o que faz e para onde a câmera olha |
+| `filmar.py` | grava os quadros de um plano |
+| `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
+| `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
+
+## Regras que os filmes seguem
+
+- **Nada pisca rápido.** Giroflex a 0,95 ciclo por segundo, em transição suave; menos de 3 flashes de imprensa por segundo.
+- **O vídeo é baixado inteiro antes de começar.** Os arquivos estáticos da Cloudflare não respondem a pedidos parciais, que o Safari exige.
+- **MP4 (H.264) para todos; WebM (VP9) só com o avatar 1**, reserva para navegador sem H.264 (é o caso do Chromium dos testes).
+- Com movimento reduzido ou economia de dados, nada começa sozinho: dá para assistir, ler o que é dito ou continuar.
+
+## Licenças
+
+Elenco, salas e móveis: os do jogo (`docs/ASSETS_PENDENTES.md`). Instrumentos da música: FluidR3 GM, de Frank Wen (licença MIT), tocados pelo
+FluidSynth. A música e os efeitos são originais.

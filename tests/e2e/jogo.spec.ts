@@ -2,8 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { CASES, DECISION_BY_ID } from "@/game/content/cases";
 import { CONV_BY_ID } from "@/game/content/conversations";
 import { CLUE_BY_ID, FINDINGS } from "@/game/content/clues";
+import { FILMES } from "@/game/content/filmes";
+import { LEVELS } from "@/game/content/levels";
 import { LOCATIONS } from "@/game/content/locations";
-import type { LocationId } from "@/game/engine/types";
+import { fictionalScenario } from "@/game/content/scenario";
+import { buildEnding } from "@/game/engine/endings";
+import { apply } from "@/game/engine/rules";
+import type { GameState, LocationId } from "@/game/engine/types";
 
 /**
  * Jogo completo pela interface (toque/clique): campanha de 10 casos nas duas trajetórias.
@@ -205,6 +210,43 @@ test("as conversas tocam as falas gravadas, uma de cada vez, e a próxima já fi
   await conversar(page);
   expect(ruins).toEqual([]);
   expect(new Set(audios).size).toBe(audios.length); // nenhuma fala baixada duas vezes
+});
+
+/** Abre uma partida já encerrada na última fase, como a de quem terminou o jogo neste navegador. */
+async function abrirFim(page: Page, fim: "presidencia" | "imperador") {
+  const r = apply(null, "e0", { type: "start", playerName: "Rui Teste", avatar: "av1", scenario: fictionalScenario("2026-10-08T00:00:00.000Z"), seed: 7, gameId: `fim-${fim}` });
+  if (!r.ok) throw new Error(r.error);
+  const s: GameState = { ...r.state, nivel: 7, phase: "encerrada", caso: LEVELS[7]!.ultimo, eleicao: { pct: 57.31, venceu: true }, personal: { ...r.state.personal, desviado: fim === "imperador" ? 1_234_567 : 0 } };
+  s.ending = { ...buildEnding(s), id: fim };
+  await page.addInitScript(([c, j]) => {
+    localStorage.setItem("meus10:config", JSON.stringify(c)); localStorage.setItem(`meus10:save:${j.id}`, JSON.stringify(j));
+    localStorage.setItem("meus10:saves", JSON.stringify([{ id: j.id, nome: j.player.nome, unidade: j.scenario.unidade, caso: j.caso, fase: j.phase, final: "Fim", atualizadoEm: new Date().toISOString(), origem: "local" }]));
+  }, [{ ...CONFIG, reduzirMovimento: false }, s] as const);
+  await page.goto("/jogo?acao=continuar"); await page.getByRole("button", { name: "Rever" }).click();
+}
+
+test("vitória na última fase: o vídeo toca com legenda e letreiro, pausa, e leva à conversa final", async ({ page }) => {
+  await abrirFim(page, "presidencia");
+  const f = page.locator('[data-filme="vitoria"]'), tempo = () => page.evaluate(() => document.querySelector("video")!.currentTime), [n1, n2] = FILMES.vitoria.falas;
+  await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 }); await expect(f).toContainText(n1!.texto);
+  await page.evaluate(() => { document.querySelector("video")!.currentTime = 8; });
+  await expect(f).toContainText(n2!.texto); await expect(f).toContainText("Rui Teste venceu a eleição"); await expect(f).toContainText("57,3% dos votos");
+  await f.getByRole("button", { name: "Pausar" }).click(); await expect(f).toHaveAttribute("data-estado", "parado");
+  const t = await tempo(); await page.waitForTimeout(400); expect(await tempo()).toBe(t);
+  await f.getByRole("button", { name: "Continuar" }).click(); await expect.poll(tempo).toBeGreaterThan(t);
+  await f.getByRole("button", { name: "Pular vídeo" }).click();
+  await expect(page.getByRole("dialog", { name: "Conversa: Encerramento" })).toBeVisible();
+});
+
+test("prisão na última fase: o vídeo vem depois da coroação e, se não carregar, dá para tentar de novo ou seguir", async ({ page }) => {
+  await page.route(/\/jogo\/filmes\/.*\.(webm|mp4)/, (r) => r.abort());
+  await abrirFim(page, "imperador");
+  await page.getByRole("dialog", { name: "Conversa: Encerramento" }).getByRole("button", { name: "Sair da conversa" }).click();
+  const f = page.locator('[data-filme="prisao"]'); await expect(f).toContainText("O vídeo não carregou.");
+  await page.unroute(/\/jogo\/filmes\/.*\.(webm|mp4)/);
+  await f.getByRole("button", { name: "Tentar de novo" }).click(); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Imperador"); await expect(page.getByRole("button", { name: "Ver o vídeo" })).toBeVisible();
 });
 
 test("cancelar a confirmação não registra decisão", async ({ page }) => {

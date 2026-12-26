@@ -153,12 +153,12 @@ def estetoscopio(ex, P, cor=3):
         q = np.array([o, o + np.array([0.10 * s, -0.22, 0.02]) * k, o + np.array([0.13 * s, -0.48, 0.0]) * k]); q = np.array([(lambda z: np.array([a_[0], a_[1], z[2] if z is not None else a_[2]]))(P.frente(a_[0], a_[1], 0.05)) for a_ in q]); v, f = A.tubo(q, 0.026 * k, 6, False); ex.por("prata", v, f, P.pesos(v)); v, f = esfera(q[-1], 0.05 * k, 8, 6); ex.por("paleta", v, f, P.pesos(v), cor)
 
 
-def colete(ex, P, cor, faixas=None, decote=0.62, mat="colete", folga=0.055, baixo=0.30):
-    """Colete aberto na frente: molde recortado da malha do corpo (cava, decote e barra em curvas lisas), assentado por fora da camisa; com faixas refletivas quando é de obra."""
+def colete(ex, P, cor, faixas=None, decote=0.62, mat="colete", folga=0.055, baixo=0.30, fenda=0.115):
+    """Colete aberto na frente: molde recortado da malha do corpo (cava, decote e barra em curvas lisas), assentado por fora da camisa; com faixas refletivas quando é de obra. `fenda` negativa: fechado."""
     C, p, k = P.C, P.p, P.k; N = len(C.v); y = lambda a: A.ret_alt(p, C.v, a); br = C.W[:, [i for i, o in enumerate(C.ossos) if o[:-2] in ("lowerarm", "hand") or o.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky")]].sum(1)
     fs = [f for f, g in zip(C.f, C.g) if g == "body" and C.v[f, 1].min() > baixo - 0.6 and C.v[f, 1].max() < 6.4 and np.abs(C.v[f, 0]).max() < 2.7 and br[f].max() < 0.1]; ret = A.Retalho(N, fs).dividir(); q = lambda: ret.em(C.v)
     maior = lambda a, b, r=0.22: r * np.logaddexp(a / r, b / r); menor = lambda a, b, r=0.22: -maior(-a, -b, r); a = q(); ax = np.abs(a[:, 0]); lado = -((ax - 1.50) * 0.96 - (a[:, 1] - 5.5) * 0.28)
-    ret.cortar(maior(lado, np.minimum(3.78 - a[:, 1], 2.02 - ax))); a = q(); ret.cortar(a[:, 1] - baixo); a = q(); ax = np.abs(a[:, 0]); frente = H.suave(a[:, 2], -0.05, 0.30); abre = 0.115 + decote * np.clip((a[:, 1] - 3.3) / 2.3, 0, 1)
+    ret.cortar(maior(lado, np.minimum(3.78 - a[:, 1], 2.02 - ax))); a = q(); ret.cortar(a[:, 1] - baixo); a = q(); ax = np.abs(a[:, 0]); frente = H.suave(a[:, 2], -0.05, 0.30); abre = fenda + decote * np.clip((a[:, 1] - 3.3) / 2.3, 0, 1)
     ret.cortar(menor((ax - abre) * frente + (1 - frente) * 1.0, np.hypot(ax, a[:, 2] + 0.05) - 0.80 + 3 * np.clip(5.35 - a[:, 1], 0, 9), 0.12)); x = ret.em(p); L = ret.bordas(); livre = np.ones(len(x))
     for l in L:
         x[l] = gaussian_filter1d(x[l], 1.6, axis=0, mode="wrap"); livre[l] = 0

@@ -5,6 +5,7 @@ import { qualidadeFinal } from "./three/support";
 import { useEffect, useMemo, useState } from "react";
 import { audio } from "../audio/AudioManager";
 import { encerramento } from "../content/encerramento";
+import { filmeDoFim } from "../content/filmes";
 import { LEVELS, levelOf, nivelDe } from "../content/levels";
 import { NIVEL_MAX } from "../content/niveis";
 import { viaPromocao } from "../engine/endings";
@@ -14,6 +15,7 @@ import { worldView } from "../engine/scoring";
 import type { GameState } from "../engine/types";
 import { Cena } from "./art/Cena";
 import { Dialogue } from "./Dialogue";
+import { Filme, prepararFilme } from "./Filme";
 import { ClassChip, FictionBadge, Meter } from "./atoms";
 import { SettingsPanel } from "./panels";
 import { ReportView } from "./ReportView";
@@ -34,7 +36,8 @@ function CoroacaoFinal({ avatar }: { avatar: string }) {
   return <Coroacao avatar={avatar} qualidade={q} reduzir={settings.reduzirMovimento} />;
 }
 
-export function Ending({ onExit }: { onExit: () => void }) {
+/** `espera`: as últimas consequências ainda estão abertas; a conversa e o vídeo só começam depois. */
+export function Ending({ onExit, espera = false }: { onExit: () => void; espera?: boolean }) {
   const { state: st, close, dispatch, settings } = useGame();
   const s = st!;
   const e = s.ending!;
@@ -43,17 +46,22 @@ export function Ending({ onExit }: { onExit: () => void }) {
   const [livreNaCena] = useState(podeAvancar && via === "livre");   // a cena não muda no meio se a regra for ligada depois
   const conv = useMemo(() => encerramento(s, livreNaCena), [s, livreNaCena]);
   const [config, setConfig] = useState(false);
-  const [fase, setFase] = useState<"cena" | "resultado">(conv ? "cena" : "resultado");
+  const filme = filmeDoFim(s);   // a posse passa antes da conversa; a prisão, depois da coroação
+  const [fase, setFase] = useState<"filme" | "cena" | "resultado">(filme === "vitoria" ? "filme" : conv ? "cena" : "resultado"), [revendo, setRevendo] = useState(false);
   const [aba, setAba] = useState<"resumo" | "relatorio" | "cartao">("resumo");
   const bom = e.id === "reconhecimento" || e.id === "presidencia";
-  useEffect(() => { audio.music(bom ? "final" : "tenso"); if (fase === "resultado") audio.sfx(bom ? "level" : "alert"); }, [bom, fase]);
+  useEffect(() => { if (filme) prepararFilme(filme, s.player.avatar, settings.reduzirMovimento); }, [filme, s.player.avatar, settings.reduzirMovimento]);
+  useEffect(() => { audio.music(fase === "filme" ? null : bom ? "final" : "tenso"); if (fase === "resultado") audio.sfx(bom ? "level" : "alert"); }, [bom, fase]);
   const report = useMemo(() => buildReport(s), [s]);
   const L = levelOf(s);
   const ini = L.inicio;
   const inicial = useMemo(() => worldView({ ...s, pub: { ...s.pub, qualidade: ini.qualidade, acesso: ini.acesso, equipe: ini.equipe, sustentabilidade: ini.sustentabilidade, filaMin: ini.filaMin, caixa: 0, estoqueDias: ini.estoqueDias }, personal: { ...s.personal, patrimonio: 18000 }, decisions: [], caso: L.primeiro }), [s, ini, L.primeiro]);
   const final = useMemo(() => worldView(s), [s]);
 
-  if (fase === "cena" && conv) return <Dialogue conv={conv} s={s} onFinish={() => setFase("resultado")} onExit={() => setFase("resultado")} />;
+  if (espera) return null;
+  if (fase === "filme" && filme) return <Filme id={filme} s={s} onFim={() => setFase(filme === "vitoria" && conv && !revendo ? "cena" : "resultado")} />;
+  const depoisDaCena = () => setFase(filme === "prisao" ? "filme" : "resultado");
+  if (fase === "cena" && conv) return <Dialogue conv={conv} s={s} onFinish={depoisDaCena} onExit={depoisDaCena} />;
   const faltam = e.promocao.criterios.filter((c) => !c.ok);
   const proxima = podeAvancar
     ? <button className="g-btn green xl" onClick={() => { audio.sfx("level"); dispatch({ type: "promote", ...(exigir ? { exigirCriterios: true } : {}) }); }}>{via === "rede" ? "🕸️ Subir pelas conexões:" : "➡ Ir para a próxima fase:"} {LEVELS[nv + 1]!.cargo}</button>
@@ -65,6 +73,7 @@ export function Ending({ onExit }: { onExit: () => void }) {
         <p className="text-sm font-extrabold uppercase tracking-widest text-[color:var(--g-ink3)]">Encerramento local · {L.cargo}</p>
         <h1 className="mt-1 text-3xl font-bold sm:text-5xl">{bom ? "🏆" : e.id === "imperador" ? "👑" : e.id === "responsabilizacao" ? "⚖️" : e.id === "balanco-parcial" ? "🚩" : "🔁"} {e.titulo}</h1>
         {s.phase === "encerrada" && <div className="mt-4 flex flex-wrap justify-center gap-2">{podeAvancar && proxima}<button className="g-btn yellow" onClick={() => { if (window.confirm(`Jogar de novo a fase "${L.cargo}"? Ela recomeça do início e este resultado é descartado neste save (as fases anteriores ficam como estão).`)) { audio.sfx("click"); dispatch({ type: "replay" }); } }}>🔁 Jogar esta fase de novo</button></div>}
+        {filme && <div className="mt-3 flex justify-center"><button type="button" className="g-btn ghost" onClick={() => { audio.unlock(); setRevendo(true); setFase("filme"); }}>🎬 Ver o vídeo</button></div>}
         <ul className="mx-auto mt-3 max-w-2xl text-left text-[color:var(--g-ink2)]">{e.motivos.map((m, i) => <li key={i} className="mt-1">• {m}</li>)}</ul>
         {haProxima && via === "livre" && (
           <div className="mx-auto mt-3 max-w-2xl rounded-2xl bg-[#fff6dd] p-3 text-left text-sm">

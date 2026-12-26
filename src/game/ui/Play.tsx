@@ -4,9 +4,10 @@ import { audio } from "../audio/AudioManager";
 import { CASE_BY_NUM, DECISION_BY_ID } from "../content/cases";
 import { levelOf } from "../content/levels";
 import { CONV_BY_ID } from "../content/conversations";
+import { filmeDoFim } from "../content/filmes";
 import { LOCATIONS } from "../content/locations";
 import { viaPromocao } from "../engine/endings";
-import { makeCtx, txt } from "../engine/rules";
+import { apply, makeCtx, txt } from "../engine/rules";
 import { worldView } from "../engine/scoring";
 import type { Consequence, GameState, LocationId, PenGesture } from "../engine/types";
 import { AchievementsPanel, AgendaPanel, DataPanel, DossierPanel, LedgerPanel, MapPanel, NotebookPanel, SettingsPanel } from "./panels";
@@ -19,6 +20,7 @@ import { World3D, type Modo, type RoomPin } from "./three/World3D";
 import { Hud } from "./Hud";
 import { useGame } from "./store";
 import { Ending } from "./Ending";
+import { prepararFilme } from "./Filme";
 import { TransicaoNivel } from "./TransicaoNivel";
 
 type Overlay =
@@ -50,7 +52,14 @@ export function Play({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     if (s.phase === "jogando" && s.casoAberto && shown.current !== s.caso && !ov) { shown.current = s.caso; setOv({ t: "caso" }); }
   }, [s.phase, s.casoAberto, s.caso, ov]);
-  useEffect(() => { audio.music(s.phase === "encerrada" ? "final" : s.personal.evidencias >= 6 ? "tenso" : s.pub.qualidade >= 70 ? "alegre" : "calmo"); }, [s.phase, s.personal.evidencias, s.pub.qualidade]);
+  const acabou = s.phase === "encerrada" || s.phase === "abandonada";   // daí em diante, a música é do encerramento
+  useEffect(() => { if (!acabou) audio.music(s.personal.evidencias >= 6 ? "tenso" : s.pub.qualidade >= 70 ? "alegre" : "calmo"); }, [acabou, s.personal.evidencias, s.pub.qualidade]);
+  // última decisão da carreira tomada: o desfecho já se sabe, e o vídeo dele baixa enquanto a pessoa lê as consequências
+  useEffect(() => {
+    if (s.phase !== "jogando" || s.casoAberto || s.caso !== levelOf(s).ultimo) return;
+    const r = apply(s, "previa-do-fim", { type: "advance" }), f = r.ok ? filmeDoFim(r.state) : null;
+    if (f) prepararFilme(f, s.player.avatar, settings.reduzirMovimento);
+  }, [s, settings.reduzirMovimento]);
 
   const hs = useMemo(() => activeHotspots(s), [s]);
   const pendentes = hs.filter((a) => a.estado === "novo" || a.estado === "pessoa").length;
@@ -101,10 +110,10 @@ export function Play({ onExit }: { onExit: () => void }) {
 
   const conv = ov?.t === "conv" ? CONV_BY_ID[ov.id]! : null;
 
-  if (s.phase === "encerrada" || s.phase === "abandonada") {
+  if (acabou) {
     return (
       <>
-        <Ending onExit={onExit} />
+        <Ending onExit={onExit} espera={ov?.t === "novidades"} />
         {ov?.t === "novidades" && <ConsequenceModal titulo="Últimas consequências" consequences={ov.cons} antes={ov.antes} depois={ov.depois} onClose={() => setOv(null)} rotulo="Ver o desfecho" />}
       </>
     );

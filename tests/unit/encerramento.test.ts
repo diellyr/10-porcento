@@ -1,10 +1,12 @@
-import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { falasDoJogo } from "@/game/audio/falas";
 import { enderecoDaFala, type Gravadas } from "@/game/audio/gravadas";
 import VOZES from "@/game/audio/vozes.json";
 import { encerramento, FALAS_DO_FIM, rotaDoFim, type FalaDoFim } from "@/game/content/encerramento";
-import { filmeDoFim, FILMES } from "@/game/content/filmes";
+import { arquivoDoFilme, filmeDoFim, FILMES, videoDoFilme } from "@/game/content/filmes";
+import ARQUIVOS from "@/game/content/filmes.json";
 import { LEVELS } from "@/game/content/levels";
 import { fictionalScenario } from "@/game/content/scenario";
 import { buildEnding } from "@/game/engine/endings";
@@ -88,6 +90,30 @@ describe("vídeos do fim da carreira", () => {
       const fim = f.falas.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000); // MP3 de 64 kbit/s constantes
       f.falas.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!));
       for (const x of f.falas) { expect(todas.has(`filme-${f.id}.${x.id}`)).toBe(true); expect(enderecoDaFala(G, `filme-${f.id}.${x.id}`, x.texto), `${f.id} ${x.id}`).not.toBeNull(); }
+    }
+  });
+  it("os letreiros entram um de cada vez, com o nome e os números da partida", () => {
+    const boa = partida(7, "presidencia", { eleicao: { pct: 57.31, venceu: true } }), ruim = partida(7, "imperador", { personal: desvio, bens: 77_777.77 });
+    for (const [s, f] of [[boa, FILMES.vitoria], [ruim, FILMES.prisao]] as const) {
+      const L = f.letreiros(s); let antes = 0;
+      for (const l of L) { expect(l.de, l.texto).toBeGreaterThanOrEqual(antes); expect(l.ate - l.de, l.texto).toBeGreaterThan(3); antes = l.ate; } // mais de 3 segundos para ler
+      expect(antes).toBeLessThanOrEqual(f.dura); expect(L.map((l) => l.texto).join(" ")).toContain("Zuleica Quadros");
+      expect(L.map((l) => `${l.rotulo} ${l.texto} ${l.detalhe ?? ""}`).join(" ")).not.toMatch(/undefined|NaN|\w\([ao]s?\)/);
+    }
+    expect(FILMES.vitoria.letreiros(boa).map((l) => l.detalhe)).toContain("57,3% dos votos");
+    expect(FILMES.prisao.letreiros(ruim).map((l) => l.detalhe)).toEqual(expect.arrayContaining(["Desvios registrados: R$ 1,2 milhão", "Bens perdidos: R$ 78 mil"]));
+    expect(FILMES.prisao.letreiros(partida(7, "imperador", { personal: desvio })).at(-1)!.detalhe).toBeUndefined(); // sem bens perdidos, sem a linha
+  });
+  it("cada avatar tem o seu vídeo nos dois formatos, e a lista confere com os arquivos", () => {
+    const avatares = ["av1", "av2", "av3", "av4", "av5", "av6"], nomes = [...avatares.flatMap((a) => [`${a}.mp4`, `${a}.webm`]), "cartaz.webp", "efeitos.mp3", "musica.mp3"];
+    for (const id of ["vitoria", "prisao"] as const) {
+      const lista = ARQUIVOS[id] as unknown as Record<string, [string, number]>, pasta = `public/jogo/filmes/${id}`;
+      expect(readdirSync(pasta).sort(), id).toEqual(nomes); expect(Object.keys(lista).sort(), id).toEqual(nomes);
+      for (const n of nomes) {
+        const b = readFileSync(`${pasta}/${n}`); expect([createHash("sha256").update(b).digest("hex").slice(0, 8), b.length], `${id}/${n}`).toEqual(lista[n]);
+        expect(b.length, `${id}/${n}`).toBeLessThan(8_000_000); expect(arquivoDoFilme(id, n)!.url).toBe(`/jogo/filmes/${id}/${n}?v=${lista[n]![0]}`);
+      }
+      expect(videoDoFilme(id, "av4", "mp4")!.url).toContain("/av4.mp4?"); expect(videoDoFilme(id, "outro", "webm")!.url).toContain("/av1.webm?");
     }
   });
 });
