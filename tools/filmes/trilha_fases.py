@@ -15,7 +15,7 @@ import numpy as np
 from trilha import (AGOGO, AGOGO2, BUMBO, CAIXA, CHIMBAL, DUR, GANZA, PANDEIRO, PRATO, SR, SURDO, SURDO_ABAFADO, TRIANGULO, Partitura, RAIZ, envelope, filtro, maquina, mixar, palmas, plateia, por, sala, tempo)
 
 Q = 1 / 2.16; TRIANGULO_PRESO = 80; ARO, TOM_GRAVE = 37, 41
-DUR.update({**{f"posse-{n}": 247 / 24 for n in range(1, 8)}, **{f"festa-{n}": 312 / 24 for n in range(1, 8)}})
+DUR.update({**{f"posse-{n}": 247 / 24 for n in range(1, 8)}, **{f"festa-{n}": 378 / 24 for n in range(1, 8)}})
 
 
 # ───────────────────────── posse ─────────────────────────
@@ -120,25 +120,25 @@ def musica_festa(fase=1):
             if metais is not None:
                 p.n(metais, b(k0 + a), n_ - 12, d * Q * 0.8, v * 0.7)
     RE, SOL, DO, LA = (38, (57, 62, 66)), (43, (55, 59, 62)), (36, (55, 60, 64)), (33, (57, 61, 64))
-    # 0 a 3 s: a música da caixa de som, com o bolo em primeiro plano
-    base(0, 6, 0.66, False); acorde(0, 6, [RE, DO, RE], 0.66); canto(0, [(0.5, 74, 0.25), (0.75, 76, 0.25), (1, 78, 0.5), (1.5, 80, 0.25), (1.75, 81, 0.5), (2.25, 79, 0.25), (2.5, 76, 0.5), (3, 72, 0.5), (3.5, 76, 0.5), (4, 78, 0.25), (4.25, 76, 0.25), (4.5, 74, 0.75), (5.25, 74, 0.25), (5.5, 76, 0.25), (5.75, 77, 0.25)], 74)
-    # 3 s: flagrante! Silêncio, um pizzicato sem graça e o triângulo sozinho
-    p.n(pizz, b(6), (50, 56, 62), 0.16, 112); p.n(pizz, b(6.5), (49, 55), 0.12, 70)
-    for k in (7, 8, 9):
+    # 0 a 3,9 s: a música da caixa de som, com o bolo em primeiro plano
+    base(0, 8, 0.66, False); acorde(0, 8, [RE, DO, SOL, RE], 0.66); canto(0, [(0.5, 74, 0.25), (0.75, 76, 0.25), (1, 78, 0.5), (1.5, 80, 0.25), (1.75, 81, 0.5), (2.25, 79, 0.25), (2.5, 76, 0.5), (3, 72, 0.5), (3.5, 76, 0.5), (4, 79, 0.5), (4.5, 78, 0.25), (4.75, 76, 0.25), (5, 74, 0.5), (5.5, 71, 0.5), (6, 78, 0.25), (6.25, 76, 0.25), (6.5, 74, 0.5), (7.25, 74, 0.25), (7.5, 76, 0.25), (7.75, 77, 0.25)], 74)
+    # 3,9 s: flagrante! Silêncio, um pizzicato sem graça e o triângulo sozinho
+    p.n(pizz, b(8), (50, 56, 62), 0.16, 112); p.n(pizz, b(8.5), (49, 55), 0.12, 70)
+    for k in (9, 10, 11):
         p.bate(b(k), TRIANGULO_PRESO, 40); p.bate(b(k + 0.5), TRIANGULO, 34)
     for i in range(7):
-        p.bate(b(9.1) + i * Q / 8, CAIXA, 40 + 9 * i); p.bate(b(9.1) + i * Q / 8, TOM_GRAVE, 36 + 9 * i)
-    # 4,9 a 7,7 s: todo mundo dançando
-    p.bate(b(10), PRATO, 112, 1.2); base(10, 6, 1.0); acorde(10, 6, [RE, SOL, DO], 1.0)
-    canto(10, [(0, 74, 0.25), (0.25, 78, 0.25), (0.5, 81, 0.75), (1.25, 80, 0.25), (1.5, 81, 0.25), (1.75, 84, 0.25), (2, 83, 0.5), (2.5, 81, 0.25), (2.75, 79, 0.5), (3.25, 78, 0.25), (3.5, 76, 0.5), (4, 79, 0.25), (4.25, 78, 0.25), (4.5, 76, 0.25), (4.75, 74, 0.25), (5, 72, 0.5), (5.5, 73, 0.5)], 108)
-    # 7,7 a 9,5 s: "todo mundo junto…" quatro batidas que sobem
-    base(16, 4, 0.8, False)
+        p.bate(b(11.1) + i * Q / 8, CAIXA, 40 + 9 * i); p.bate(b(11.1) + i * Q / 8, TOM_GRAVE, 36 + 9 * i)
+    # 5,8 a 8,6 s: todo mundo dançando
+    p.bate(b(12), PRATO, 112, 1.2); base(12, 6, 1.0); acorde(12, 6, [RE, SOL, DO], 1.0)
+    canto(12, [(0, 74, 0.25), (0.25, 78, 0.25), (0.5, 81, 0.75), (1.25, 80, 0.25), (1.5, 81, 0.25), (1.75, 84, 0.25), (2, 83, 0.5), (2.5, 81, 0.25), (2.75, 79, 0.5), (3.25, 78, 0.25), (3.5, 76, 0.5), (4, 79, 0.25), (4.25, 78, 0.25), (4.5, 76, 0.25), (4.75, 74, 0.25), (5, 72, 0.5), (5.5, 73, 0.5)], 108)
+    # 8,6 a 10,4 s: "todo mundo junto…" quatro batidas que sobem
+    base(18, 4, 0.8, False)
     for i, (bx, ac) in enumerate((RE, SOL, LA, LA)):
-        t = b(16 + i); p.n(baixo, t, bx, Q * 0.5, 104); p.n(sanfona, t, [x + 12 for x in ac], Q * 0.45, 88 + 6 * i); p.n(cavaco, t, [x + 12 for x in ac], Q * 0.4, 84); p.bate(t, PANDEIRO, 90)
+        t = b(18 + i); p.n(baixo, t, bx, Q * 0.5, 104); p.n(sanfona, t, [x + 12 for x in ac], Q * 0.45, 88 + 6 * i); p.n(cavaco, t, [x + 12 for x in ac], Q * 0.4, 84); p.bate(t, PANDEIRO, 90)
     for i, n_ in enumerate((69, 71, 73, 74, 76, 78, 79, 81)):
-        p.n(pife, b(18) + i * Q / 4, n_ + 12, Q / 4 * 0.9, 60 + 5 * i)
-    # 9,5 s: a foto. Pá! … pam-pam
-    f = b(20); p.bate(f, PRATO, 116, 1.8); p.bate(f, BUMBO, 116); p.n(baixo, f, (26, 38), 0.6, 112); p.n(sanfona, f, (62, 66, 69, 74, 78), 0.7, 110); p.n(cavaco, f, (74, 78, 81), 0.6, 96); p.n(viola, f, (50, 57, 62, 66), 0.9, 84)
+        p.n(pife, b(20) + i * Q / 4, n_ + 12, Q / 4 * 0.9, 60 + 5 * i)
+    # 10,4 s: a foto. Pá! … pam-pam
+    f = b(22); p.bate(f, PRATO, 116, 1.8); p.bate(f, BUMBO, 116); p.n(baixo, f, (26, 38), 0.6, 112); p.n(sanfona, f, (62, 66, 69, 74, 78), 0.7, 110); p.n(cavaco, f, (74, 78, 81), 0.6, 96); p.n(viola, f, (50, 57, 62, 66), 0.9, 84)
     if metais is not None:
         p.n(metais, f, (62, 66, 69), 0.6, 96)
     for k, n_ in ((1.5, 81), (1.75, 80), (2.0, 81)):
@@ -146,22 +146,23 @@ def musica_festa(fase=1):
     for k in (2.5, 3.0):
         p.n(sanfona, f + k * Q, (57, 62, 66, 74), Q * 0.4, 104); p.n(baixo, f + k * Q, 38 if k == 3 else 33, Q * 0.4, 106); p.bate(f + k * Q, BUMBO, 104); p.bate(f + k * Q, PANDEIRO, 92)
     # a foto na parede: a sanfona se despede sozinha, enquanto dá para ler o letreiro
-    p.n(sanfona, f + 4 * Q, (50, 57, 62), 1.7, 50); p.n(viola, f + 4 * Q, (50, 57, 62, 66), 1.6, 52); p.bate(f + 5.5 * Q, TRIANGULO, 52)
-    for k, n_, d in ((4, 78, 0.5), (4.5, 76, 0.25), (4.75, 74, 0.5), (5.5, 69, 0.25), (5.75, 74, 0.9)):
+    for k, ac, d in ((4, (50, 57, 62, 66), 2), (6, (43, 55, 59, 62), 1), (7, (45, 57, 61, 64), 1), (8, (50, 57, 62, 66), 3.4)):
+        p.n(sanfona, f + k * Q, ac[:3], d * Q * 0.96, 50); p.n(viola, f + k * Q, ac, d * Q * 0.96, 52); p.bate(f + (k + 0.5) * Q, TRIANGULO, 44)
+    for k, n_, d in ((4, 78, 0.5), (4.5, 76, 0.25), (4.75, 74, 0.5), (5.5, 69, 0.25), (5.75, 74, 0.25), (6, 71, 0.5), (6.5, 74, 0.5), (7, 76, 0.5), (7.5, 73, 0.5), (8, 74, 0.75), (9, 78, 0.25), (9.25, 76, 0.25), (9.5, 74, 1.6)):
         p.n(pife, f + k * Q, n_, d * Q * 0.95, 66)
     return p.som(DUR["festa-1"])
 
 
 def efeitos_festa(fase=1):
-    n = 14 + 6 * fase; y = np.zeros((int(DUR["festa-1"] * SR), 2)); por(y, envelope(filtro(plateia(3.4, n, 0.9, 41), [(0, .3), (300, 1), (1400, .5), (3000, .08), (22050, 0)]), [(0, .8), (2.7, .8), (3.02, 0)]), 0.0, 0.09)
-    por(y, envelope(palmas(3.0, 7, 2.16, 42), [(0, .7), (2.8, .7), (3.0, 0)]), 0.02, 0.07); g = np.random.default_rng(43)
-    for k in range(5):                                                       # mastigando
-        t = tempo(0.07); por(y, filtro(g.normal(size=len(t)), [(0, 0), (500, 1), (1500, .4), (4000, .05), (22050, 0)]) * np.hanning(len(t)), 1.45 + k * 0.30, 0.10, 0.25)
-    por(y, envelope(plateia(4.7, n + 14, 1.0, 44), [(0, 0), (0.15, 1), (2.6, .75), (3.4, .7), (4.6, .3), (4.7, 0)]), 4.85, 0.22); por(y, envelope(palmas(2.8, 12 + 2 * fase, 4.32, 45), [(0, 0), (0.1, 1), (2.6, .9), (2.8, 0)]), 4.9, 0.14)
-    por(y, maquina(77), 9.47, 0.55, 0.0); por(y, maquina(78), 9.62, 0.16, -0.5); por(y, envelope(plateia(3.3, n + 10, 1.05, 46), [(0, 0), (0.12, 1), (0.9, .6), (1.8, .3), (3.25, 0)]), 9.6, 0.22); por(y, envelope(palmas(1.7, 12, 4.6, 47), [(0, 0), (0.2, 1), (1.3, .6), (1.7, 0)]), 9.65, 0.12); return y
+    n = 14 + 6 * fase; y = np.zeros((int(DUR["festa-1"] * SR), 2)); por(y, envelope(filtro(plateia(4.3, n, 0.9, 41), [(0, .3), (300, 1), (1400, .5), (3000, .08), (22050, 0)]), [(0, .8), (3.62, .8), (3.94, 0)]), 0.0, 0.09)
+    por(y, envelope(palmas(3.92, 7, 2.16, 42), [(0, .7), (3.72, .7), (3.92, 0)]), 0.02, 0.07); g = np.random.default_rng(43); D = 22 / 24      # D: dois tempos a mais até o flagrante (planos_fases.ANTES)
+    for k in range(5):                                                       # mastigando, no ritmo da boca (2,3 vezes por segundo)
+        t = tempo(0.07); por(y, filtro(g.normal(size=len(t)), [(0, 0), (500, 1), (1500, .4), (4000, .05), (22050, 0)]) * np.hanning(len(t)), 2.05 + k / 2.3, 0.10, 0.25)
+    por(y, envelope(plateia(4.7, n + 14, 1.0, 44), [(0, 0), (0.15, 1), (2.6, .75), (3.4, .7), (4.6, .3), (4.7, 0)]), 4.85 + D, 0.22); por(y, envelope(palmas(2.8, 12 + 2 * fase, 4.32, 45), [(0, 0), (0.1, 1), (2.6, .9), (2.8, 0)]), 4.9 + D, 0.14)
+    por(y, maquina(77), 9.47 + D, 0.55, 0.0); por(y, maquina(78), 9.62 + D, 0.16, -0.5); por(y, envelope(plateia(3.3, n + 10, 1.05, 46), [(0, 0), (0.12, 1), (0.9, .6), (1.8, .3), (3.25, 0)]), 9.6 + D, 0.22); por(y, envelope(palmas(1.7, 12, 4.6, 47), [(0, 0), (0.2, 1), (1.3, .6), (1.7, 0)]), 9.65 + D, 0.12); return y
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--filme", nargs="*", default=[f"{t}-{n}" for n in range(1, 8) for t in ("posse", "festa")]); ap.add_argument("--saida", default=str(RAIZ / "public/jogo/filmes")); a = ap.parse_args()
     for f in a.filme:
-        t, n = f.split("-"); mixar(f, *((musica_posse, efeitos_posse) if t == "posse" else (musica_festa, efeitos_festa)), a.saida, int(n))
+        t, n = f.split("-"); mixar(f, *((musica_posse, efeitos_posse) if t == "posse" else (musica_festa, efeitos_festa)), a.saida, int(n), abaixa=(7.0, 5.0))       # aqui se fala quase o tempo todo: baixar menos, para a festa não sumir

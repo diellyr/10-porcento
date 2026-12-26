@@ -32,6 +32,9 @@ cortadas pela borda. No aceno final (`v7`), a câmera para mais longe só com os
 
 `montar.py --filme … --avatar … --saida <outra pasta>` faz um ensaio sem mexer na lista do jogo. `montar.py --lista` só refaz a lista.
 
+Grave as falas **antes** de marcar o tempo dos planos: a voz de verdade demora mais do que a leitura em silêncio, e uma fala não pode começar com a outra
+no ar (o teste do passo 6 confere). Na festa, por exemplo, a música ganhou dois tempos antes do flagrante para a fala do bolo caber (`ANTES`).
+
 Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o
 tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos afetados.
 
@@ -47,6 +50,7 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
 | `cenarios_fases.py` `planos_fases.py` `trilha_fases.py` | posse no começo e festa no fim de cada fase: **em preparo**, ainda sem vídeo no jogo |
+| `fases-no-jogo.patch` | a parte do jogo (telas, falas e testes) da posse e da festa, guardada até os vídeos ficarem prontos; sai daqui quando entrar no código |
 
 ## Regras que os filmes seguem
 

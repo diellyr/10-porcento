@@ -347,10 +347,10 @@ def gravar(x, arq, kbps):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-c:a", "libmp3lame", "-b:a", f"{kbps}k", "-map_metadata", "-1", str(arq)], input=x.astype(np.float32).tobytes(), check=True)
 
 
-def mixar(filme, musica, efeitos, saida, *fase):
-    """Os dois arquivos de um filme: acerta o volume, abaixa enquanto alguém fala, segura os picos e termina junto com a imagem."""
+def mixar(filme, musica, efeitos, saida, *fase, abaixa=(9.0, 6.0)):
+    """Os dois arquivos de um filme: acerta o volume, abaixa (`abaixa`, em dB) enquanto alguém fala, segura os picos e termina junto com a imagem."""
     fs = falas(filme); fim = [(0, 1), (DUR[filme] - 0.5, 1), (DUR[filme] - 0.02, 0)]
-    for nome, x, alvo, db, k in (("musica", musica(*fase), -16.5, 9.0, 96), ("efeitos", efeitos(*fase), -22.0, 6.0, 64)):
+    for nome, x, alvo, db, k in (("musica", musica(*fase), -16.5, abaixa[0], 96), ("efeitos", efeitos(*fase), -22.0, abaixa[1], 64)):
         x = envelope(x, fim); x = x * 10 ** ((alvo - volume(x)) / 20); x = limitar(abaixar(x, fs, db)); arq = Path(saida) / filme / f"{nome}.mp3"; arq.parent.mkdir(parents=True, exist_ok=True); gravar(x, arq, k); print(f"{filme}/{arq.name}: {len(x) / SR:.1f} s, {volume(x):.1f} LUFS, pico {np.abs(x).max():.2f}, {arq.stat().st_size // 1024} KB")
 
 

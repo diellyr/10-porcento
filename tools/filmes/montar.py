@@ -9,6 +9,7 @@ dois pesam quase o mesmo, então repetir os outros só dobraria o projeto. Narra
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -29,13 +30,19 @@ def rodar(*c):
 
 
 def retrato(q, n, pasta):
-    """A foto que fecha a festa: um clarão curto e o último quadro vira fotografia, com margem branca, que assenta de leve sobre o fundo desfocado."""
+    """A foto que fecha a festa: um clarão curto e o último quadro vira fotografia, com margem branca, que assenta de leve sobre o fundo desfocado e
+    continua chegando perto, bem devagar, enquanto alguém comenta. O encaixe é em fração de ponto, para o movimento lento não tremer."""
     from PIL import Image, ImageEnhance, ImageFilter
-    pasta.mkdir(parents=True, exist_ok=True); im = Image.open(q).convert("RGB"); W, H = im.size; m = round(H * 0.030); fundo = ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(H / 26)).resize((W, H))).enhance(0.42); L = []; e = 0.80
-    foto = Image.new("RGBA", (W + 2 * m, H + 2 * m), "#fdfcf7"); foto.paste(im, (m, m)); sombra = Image.new("RGBA", foto.size, (0, 0, 0, 150)); lado = lambda x, k, a: x.resize((round(x.width * k), round(x.height * k)), Image.LANCZOS).rotate(a, Image.BICUBIC, expand=True)
+    pasta.mkdir(parents=True, exist_ok=True); im = Image.open(q).convert("RGB"); W, H = im.size; m = round(H * 0.030); fundo = ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(H / 26))).enhance(0.42).convert("RGBA"); e = 0.80; L = []
+    foto = Image.new("RGBA", (W + 2 * m, H + 2 * m), "#fdfcf7"); foto.paste(im, (m, m)); b = round(H * 0.07); sombra = Image.new("RGBA", (foto.width + 2 * b, foto.height + 2 * b)); sombra.paste((0, 0, 0, 150), (b, b, b + foto.width, b + foto.height)); sombra = sombra.filter(ImageFilter.GaussianBlur(H / 60))
+    menor = foto.resize((round(foto.width * e * 1.03), round(foto.height * e * 1.03)), Image.LANCZOS)
+
+    def posta(x, k, a, cx, cy):
+        """`x` com tamanho `k` e giro `a` (graus), centrado em (cx, cy)."""
+        c, s = math.cos(math.radians(a)) / k, math.sin(math.radians(a)) / k; return x.transform((W, H), Image.AFFINE, (c, -s, x.width / 2 - c * cx + s * cy, s, c, x.height / 2 - s * cx - c * cy), Image.BICUBIC)
     for i in range(n):
-        u = 1 - (1 - min(1, i / 12)) ** 3; k = 1.0 + (e - 1.0) * u; a = 2.2 * u; o = fundo.convert("RGBA"); f = lado(foto, k, a); s = lado(sombra, k, a).filter(ImageFilter.GaussianBlur(H / 60)); c = lambda x, dx=0, dy=0: ((W - x.width) // 2 + dx, (H - x.height) // 2 - round(H * 0.035 * u) + dy)
-        o.alpha_composite(Image.new("RGBA", o.size)); t_ = Image.new("RGBA", o.size); t_.paste(s, c(s, round(H * .008), round(H * .014)), s); o.alpha_composite(t_); t_ = Image.new("RGBA", o.size); t_.paste(f, c(f), f); o.alpha_composite(t_); o = o.convert("RGB")
+        u = 1 - (1 - min(1, i / 12)) ** 3; v = i / max(1, n - 1); k = (1.0 + (e - 1.0) * u) * (1 + 0.03 * v); a = 2.2 * u - 0.7 * v; cx, cy = W / 2, H / 2 - H * 0.035 * u; x, r = (foto, k) if k > e * 1.06 else (menor, k * foto.width / menor.width)
+        o = Image.alpha_composite(Image.alpha_composite(fundo, posta(sombra, k, a, cx + H * .008, cy + H * .014)), posta(x, r, a, cx, cy)).convert("RGB")
         claro = 0.92 * max(0.0, 1 - i / 7) ** 1.5; o = Image.blend(o, Image.new("RGB", o.size, "white"), claro) if claro > 0 else o; L.append(pasta / f"{i:04d}.png"); o.save(L[-1], compress_level=1)
     return L
 
