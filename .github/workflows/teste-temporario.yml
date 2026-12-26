@@ -1,0 +1,26 @@
+# temporário: mede a fila das salas 3D em máquinas diferentes do GitHub (sai no próximo commit)
+name: Medição temporária da fila das salas
+on:
+  push:
+    branches: [claude/meus-10-game-dev-wm88i1]
+permissions:
+  contents: read
+jobs:
+  medir:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: lscpu | grep -E "Model name|^CPU\(s\)|Thread|L3"
+      - run: python3 .github/medicao/medir.py
+      - run: npx playwright test -g "mapa 3D|internet lenta" --repeat-each=2 --retries=0 --trace off
