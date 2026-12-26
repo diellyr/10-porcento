@@ -104,8 +104,8 @@ describe("vídeos do fim da carreira", () => {
     expect(FILMES.prisao.letreiros(ruim).map((l) => l.detalhe)).toEqual(expect.arrayContaining(["Desvios registrados: R$ 1,2 milhão", "Bens perdidos: R$ 78 mil"]));
     expect(FILMES.prisao.letreiros(partida(7, "imperador", { personal: desvio })).at(-1)!.detalhe).toBeUndefined(); // sem bens perdidos, sem a linha
   });
-  it("cada avatar tem o seu vídeo nos dois formatos, e a lista confere com os arquivos", () => {
-    const avatares = ["av1", "av2", "av3", "av4", "av5", "av6"], nomes = [...avatares.flatMap((a) => [`${a}.mp4`, `${a}.webm`]), "cartaz.webp", "efeitos.mp3", "musica.mp3"];
+  it("cada avatar tem o seu vídeo, o primeiro também em WebM, e a lista confere com os arquivos", () => {
+    const nomes = ["av1.mp4", "av1.webm", "av2.mp4", "av3.mp4", "av4.mp4", "av5.mp4", "av6.mp4", "cartaz.webp", "efeitos.mp3", "musica.mp3"];
     for (const id of ["vitoria", "prisao"] as const) {
       const lista = ARQUIVOS[id] as unknown as Record<string, [string, number]>, pasta = `public/jogo/filmes/${id}`;
       expect(readdirSync(pasta).sort(), id).toEqual(nomes); expect(Object.keys(lista).sort(), id).toEqual(nomes);
@@ -113,7 +113,7 @@ describe("vídeos do fim da carreira", () => {
         const b = readFileSync(`${pasta}/${n}`); expect([createHash("sha256").update(b).digest("hex").slice(0, 8), b.length], `${id}/${n}`).toEqual(lista[n]);
         expect(b.length, `${id}/${n}`).toBeLessThan(8_000_000); expect(arquivoDoFilme(id, n)!.url).toBe(`/jogo/filmes/${id}/${n}?v=${lista[n]![0]}`);
       }
-      expect(videoDoFilme(id, "av4", "mp4")!.url).toContain("/av4.mp4?"); expect(videoDoFilme(id, "outro", "webm")!.url).toContain("/av1.webm?");
+      expect(videoDoFilme(id, "av4", "mp4")!.url).toContain("/av4.mp4?"); expect(videoDoFilme(id, "av4", "webm")!.url).toContain("/av1.webm?");
     }
   });
 });

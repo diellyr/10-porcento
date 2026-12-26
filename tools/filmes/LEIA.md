@@ -27,6 +27,9 @@ cerca de 50 minutos para o primeiro avatar dos dois filmes e 20 para cada um dos
 Quando a câmera é igual para todos (`fixa=True` no plano), do segundo avatar em diante só se filma o retângulo onde a pessoa aparece, que é
 colado sobre o quadro do primeiro com a borda esfumada. As medidas ficam em `caixas.json`, na pasta de quadros do primeiro. `--inteiro` desliga.
 
+Confira os planos com o personagem **mais alto (`av5`) e com o coque mais alto (`av2`)** antes de filmar todos: foi assim que apareceram a mão e a cabeça
+cortadas pela borda. No aceno final (`v7`), a câmera para mais longe só com os dois mais altos.
+
 `montar.py --filme … --avatar … --saida <outra pasta>` faz um ensaio sem mexer na lista do jogo. `montar.py --lista` só refaz a lista.
 
 Mudou o tempo de uma fala ou de um letreiro? Só `filmes.ts`, e refaça a trilha (`trilha.py`), que abaixa a música durante as falas. Mudou o

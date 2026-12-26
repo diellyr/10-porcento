@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.15.5**
+**Versão atual: 0.16.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,19 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.16.0 — 2026-12-26
+
+- **Vídeo no fim da carreira.** Quem termina a última fase sem nenhum desvio e vence a eleição vê a apuração na TV, a festa na praça e a posse no palácio. Quem chega ao trono com desvios vê a Polícia Federal interromper a coroação.
+  Quem aparece é o personagem que a pessoa escolheu, com o nome e os números da partida na tela, narração, música e legenda. Dá para pausar, pular, tirar o som e rever na tela de resultado.
+- Com "reduzir movimento" ou economia de dados ligada, o vídeo só baixa se a pessoa pedir, e dá para ler o que é dito. Quem termina sem desvio, mas abaixo do mínimo ou perdendo a eleição, continua com o encerramento em conversa.
+- **O fim de todas as fases agora tem voz gravada.** As falas levavam o nome e os números da partida e, por isso, caíam na voz do navegador. Viraram 46 frases fixas gravadas, e os números aparecem em etiquetas no balão.
+- A conversa final só começa a falar depois que as últimas consequências são fechadas; antes, a primeira fala tocava por trás da janela.
+- **Páginas de dados corrigidas**, conferidas com respostas oficiais do Tesouro: a dívida e o gasto por tipo não apareciam ou vinham errados; a receita passa a descontar as deduções e deixa de somar o mesmo valor em dois níveis; população por habitante; dívida da União;
+  aviso quando o resultado positivo vem de empréstimos; e o exemplo de Praia Grande apontava para outra cidade.
+- Cada visita às páginas de dados faz menos consultas ao site do Tesouro, para caber no limite do plano gratuito da Cloudflare.
+- Valores em trilhões aparecem como "tri", e partes menores que 0,1% como "<0,1%".
+- Guia de implantação com o nome certo do projeto na Cloudflare e um atalho para quem só precisa cadastrar as variáveis que faltam.
 
 ### 0.15.5 — 2026-12-26
 

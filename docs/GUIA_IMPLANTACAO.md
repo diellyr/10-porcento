@@ -9,6 +9,9 @@ servidor para administrar**:
 | **Cloudflare** (Workers) | Roda o site e a verificação diária das fontes. |
 | **Supabase** | Banco de dados e login de usuários (já criado e com as tabelas prontas). |
 
+> **O site já está no ar, mas os números não aparecem?** Abra `https://SEU-SITE/api/health`. Se houver nomes em `"missing"`, faça só isto: obtenha os
+> valores (passo 3), cadastre-os no cartão **Compilação** da Cloudflare (passo 5.3), clique em **Deployments → Retry build** e confira (passo 6).
+
 Siga os passos **na ordem, do 1 ao 17**: cada passo depende dos anteriores. Cada passo diz onde clicar ou o que digitar e
 como saber que deu certo. Nada precisa ser instalado no seu computador.
 
@@ -22,7 +25,7 @@ ferramenta/gerenciador de senhas e no painel da Cloudflare.
 
 ## 1. Conferir o que você precisa ter
 
-- [ ] Conta no **GitHub** com acesso ao repositório `diellyr/Projeto_brasil_fiscal`.
+- [ ] Conta no **GitHub** com acesso ao repositório `diellyr/10-porcento`.
 - [ ] Conta na **Cloudflare** (https://dash.cloudflare.com/sign-up). Veja a observação do plano abaixo.
 - [ ] Acesso ao **Supabase** (https://supabase.com/dashboard) com o projeto `Projeto_brasil_fiscal_db`.
 - [ ] Um **aplicativo autenticador** no celular (Google Authenticator, Microsoft Authenticator, Authy…).
@@ -111,7 +114,7 @@ em produção).
 
 ## 4. Conferir o código no GitHub
 
-1. Abra https://github.com/diellyr/Projeto_brasil_fiscal
+1. Abra https://github.com/diellyr/10-porcento
 2. Confirme que a branch selecionada é **`main`** e que existem os arquivos `wrangler.jsonc`, `open-next.config.ts` e a
    pasta `cloudflare`.
 
@@ -124,15 +127,15 @@ em produção).
 ### 5.1 Conectar o repositório
 1. Cloudflare Dashboard (https://dash.cloudflare.com) → **Workers & Pages** → **Create** (ou **Create application**).
 2. Escolha **Import a repository** (Workers com Git) e, se pedir, **Connect GitHub** → autorize o app
-   *Cloudflare Workers and Pages* para o repositório `diellyr/Projeto_brasil_fiscal`.
-3. Selecione o repositório `Projeto_brasil_fiscal` e clique em **Next**.
+   *Cloudflare Workers and Pages* para o repositório `diellyr/10-porcento`.
+3. Selecione o repositório `10-porcento` e clique em **Next**.
 
 ### 5.2 Configurar o build
 Preencha **exatamente**:
 
 | Campo | Valor |
 |---|---|
-| **Project name / Worker name** | `brasil-fiscal` (precisa ser igual ao `name` do `wrangler.jsonc`) |
+| **Project name / Worker name** | `10-porcento` (precisa ser igual ao `name` do `wrangler.jsonc`) |
 | **Production branch** | `main` |
 | **Root directory** | deixe vazio (raiz) |
 | **Build command** (*Comando de compilação*) | `npx opennextjs-cloudflare build` |
@@ -147,7 +150,7 @@ Preencha **exatamente**:
 Todas as variáveis são cadastradas **num só lugar**: as **variáveis de compilação**. O *Comando de implantação* do passo 5.2
 envia automaticamente os segredos ao site em execução, então você **não** precisa cadastrar nada na outra tela.
 
-**Onde fica (painel em português):** Cloudflare → **Workers & Pages** → **brasil-fiscal** → aba **Configurações** → role a
+**Onde fica (painel em português):** Cloudflare → **Workers & Pages** → **10-porcento** → aba **Configurações** → role a
 página para baixo, passando por *Variáveis e segredos em tempo de execução*, *Associações* e *Observabilidade*, até o
 cartão **Compilação** (em inglês, **Build**). Dentro dele, abra **Variáveis e segredos de compilação**
 (*Build variables and secrets*) → **Adicionar variável**.
@@ -165,7 +168,7 @@ Adicione estas 6 (Name = nome, Value = valor). Use o tipo **Secret** para as sec
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | do passo 3.1 |
 | `CREDENTIALS_ENCRYPTION_KEY` | **Secret** | do passo 3.2 |
 | `CRON_SECRET` | **Secret** | do passo 3.3 |
-| `NEXT_PUBLIC_SITE_URL` | Text | valor provisório: `https://brasil-fiscal.workers.dev` (corrigido no passo 5.5) |
+| `NEXT_PUBLIC_SITE_URL` | Text | valor provisório: `https://10-porcento.workers.dev` (corrigido no passo 5.5) |
 
 As duas `NEXT_PUBLIC_SUPABASE_*` precisam estar aqui porque o build as grava no site (o navegador as recebe compiladas).
 
@@ -175,7 +178,7 @@ As duas `NEXT_PUBLIC_SUPABASE_*` precisam estar aqui porque o build as grava no 
 Clique em **Save and Deploy** e aguarde 3–6 minutos. Acompanhe em **Deployments / Builds**.
 
 ✅ *Deu certo quando:* o build termina com “Success” e aparece o endereço do Worker, no formato
-`https://brasil-fiscal.SEU-SUBDOMINIO.workers.dev`. **Anote esse endereço.**
+`https://10-porcento.SEU-SUBDOMINIO.workers.dev`. **Anote esse endereço.**
 
 ❌ *Se o build falhar:* abra o build → role o log até o primeiro texto em vermelho (veja o passo 16).
 
@@ -191,7 +194,7 @@ Na primeira implantação, o `Deploy command` (passo 5.2) enviou os segredos do 
 
 1. Em **Deployments / Builds**, abra o build mais recente e procure no log a linha
    `[sync-secrets] segredos enviados ao Worker.` (e **não** a linha `FALTAM nas variáveis de build`).
-2. Cloudflare → **Workers & Pages** → **brasil-fiscal** → **Configurações → Variáveis e segredos em tempo de execução**
+2. Cloudflare → **Workers & Pages** → **10-porcento** → **Configurações → Variáveis e segredos em tempo de execução**
    (a seção de cima): devem aparecer `SUPABASE_SERVICE_ROLE_KEY`, `CREDENTIALS_ENCRYPTION_KEY`, `CRON_SECRET` e `NEXT_PUBLIC_SITE_URL` como
    **Secret** (“Value encrypted”).
 3. ⚠️ Se, nessa mesma seção, existirem variáveis **do tipo “Variável/Text” com esses mesmos nomes** (criadas à mão antes),
@@ -203,7 +206,7 @@ Na primeira implantação, o `Deploy command` (passo 5.2) enviou os segredos do 
 
 ## 7. Abrir o site e conferir
 
-Abra `https://brasil-fiscal.SEU-SUBDOMINIO.workers.dev`.
+Abra `https://10-porcento.SEU-SUBDOMINIO.workers.dev`.
 
 ✅ *Deu certo quando:* a home do Brasil Fiscal carrega **sem** a faixa amarela “MODO DE DESENVOLVIMENTO”.
 
@@ -213,7 +216,7 @@ enxerga e se o banco responde:
 - `"missing": [...]` → essas variáveis não chegaram ao site em execução. Confirme que as variáveis estão em *Build → Variables and secrets* (passo 5.3), faça **Retry build** e procure no log `[sync-secrets] segredos enviados ao Worker` (passo 6).
 - `"invalid": [...]` → a variável existe, mas o valor está no formato errado (por exemplo, o comando `openssl rand …` colado no lugar do valor gerado). Gere o valor de verdade (passos 3.2 e 3.3) e substitua.
 - Variável aparece cadastrada no painel mas `false` aqui → faça **Retry build** e confira o log (passo 6).
-- Todas `false` → nenhuma variável de execução foi lida: o envio de segredos do build não rodou: confirme o *Deploy command* `npm run cf:release` (passo 5.2) e o nome do Worker `brasil-fiscal`.
+- Todas `false` → nenhuma variável de execução foi lida: o envio de segredos do build não rodou: confirme o *Deploy command* `npm run cf:release` (passo 5.2) e o nome do Worker `10-porcento`.
 - `"database": {"ok": false, "error": "Invalid API key"}` → a chave está errada (copiou a chave `anon` no lugar da `service_role`, ou veio com espaço/quebra de linha).
 
 ❌ *Se aparecer erro 1102 / “exceeded CPU time limit”:* é o limite do plano gratuito (passo 1). Assine o **Workers Paid**.
@@ -224,7 +227,7 @@ enxerga e se o banco responde:
 
 1. Supabase → **Authentication** → **URL Configuration**.
 2. **Site URL:** o endereço do passo 5.4.
-3. **Redirect URLs** → *Add URL* → `https://brasil-fiscal.SEU-SUBDOMINIO.workers.dev/**`
+3. **Redirect URLs** → *Add URL* → `https://10-porcento.SEU-SUBDOMINIO.workers.dev/**`
 4. **Save**.
 
 ✅ *Deu certo quando:* os campos continuam preenchidos ao recarregar a página.
@@ -334,7 +337,7 @@ mapeamento das colunas. Endereços internos/privados são recusados por seguran�
 
 ## 12. Conferir a verificação diária (cron)
 
-1. Cloudflare → **Workers & Pages** → **brasil-fiscal** → **Settings** → **Trigger Events** (ou **Triggers**) →
+1. Cloudflare → **Workers & Pages** → **10-porcento** → **Settings** → **Trigger Events** (ou **Triggers**) →
    **Cron Triggers**: deve listar `0 6 * * *`.
 2. No dia seguinte, veja o resultado em **Observability / Logs**: procure por `[cron] health 200`.
 3. Para testar na hora (opcional), troque `SEU-SITE` e `SEU_CRON_SECRET`:
@@ -406,7 +409,7 @@ guardados no aparelho, para não mostrar informação velha sem aviso). Atualiza
 **16.1 O build na Cloudflare falhou** — abra o build e leia o primeiro erro em vermelho:
 - O log para logo depois de `> wrangler deploy && node scripts/sync-secrets.mjs`, ou reclama de `.open-next` / `assets`
   não encontrado: `npm run cf:release` foi colocado no campo **errado** (compilação). Ajuste o passo 5.2.
-- “Worker name mismatch / name … does not match”: o nome do projeto precisa ser `brasil-fiscal` (passo 5.2).
+- “Worker name mismatch / name … does not match”: o nome do projeto precisa ser `10-porcento` (passo 5.2).
 - “NEXT_PUBLIC_…” ou erro de variável: confira as variáveis de **build** (passo 5.3).
 - “Script too large”: o plano gratuito limita o tamanho; use Workers Paid.
 

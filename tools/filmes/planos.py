@@ -244,12 +244,12 @@ def v6(_):
 
 @plano("vitoria", 24.4, 28.6, True)
 def v7(av):
-    """Retrato da posse: a faixa, a bandeira e o sorriso."""
-    sc, info = abrir("palacio"); dia_no_palacio(sc); a = Ator(sc, av, -0.55, -1.75, 0.10, faixa=True); h = alto(av); cam = camera(sc, 30, 1.8); luz(sc, "foco", (0.9, 2.75, -3.1), 260, "#ffe0ae", (-0.55, 1.5, -1.75), 0.2, 60); luz(sc, "foco", (-2.6, 2.7, -2.9), 160, "#ffe6bd", (-0.55, 1.4, -1.75), 0.2, 60); papel = Confete(sc, 90, (-1.9, 1.1, 0.0, 3.0, -2.6, -0.6), 21, luz_=0.03)
+    """Retrato da posse: a faixa, a bandeira e o sorriso. Com os dois mais altos a câmera para antes, para a mão do aceno caber no quadro."""
+    sc, info = abrir("palacio"); dia_no_palacio(sc); a = Ator(sc, av, -0.55, -1.75, 0.10, faixa=True); h = alto(av); longe, acima = {"av1": (0.26, 0.05), "av5": (0.42, 0.05)}.get(av, (0.0, 0.0)); cam = camera(sc, 30, 1.8); luz(sc, "foco", (0.9, 2.75, -3.1), 260, "#ffe0ae", (-0.55, 1.5, -1.75), 0.2, 60); luz(sc, "foco", (-2.6, 2.7, -2.9), 160, "#ffe6bd", (-0.55, 1.4, -1.75), 0.2, 60); papel = Confete(sc, 90, (-1.9, 1.1, 0.0, 3.0, -2.6, -0.6), 21, luz_=0.03)
 
     def q(t):
-        k = suave(t, 25.6, 26.3) * (1 - 0.0); a.limpo(); a.gesto("Parado", t); a.gesto("Aceno", t, k, "braço_r"); a.gesto("Aceno2", t, k * (0.5 + 0.5 * math.sin(2 * PI * 1.15 * (t - 25.6) - PI / 2)), "braço_r"); p = mix((0.16, 1.54, 1.75), (-0.16, h * 0.90, 0.92), suave(t, 23.8, 29.4)) + na_mao(t, 0.35)
-        a.girar("neck_01", (0, 0, 1), 3); a.fk(); a.olhar(p, 0.9); a.rosto(sorriso=0.75 + 0.25 * k, sobrancelha_surpresa=0.18); a.aplicar(t); papel.em(t); enquadrar(cam, p, mix((-0.55, h * 0.74, -1.75), (-0.60, h * 0.83, -1.75), suave(t, 23.8, 29.4)), olho(a), 30)
+        k = suave(t, 25.6, 26.3) * (1 - 0.0); a.limpo(); a.gesto("Parado", t); a.gesto("Aceno", t, k, "braço_r"); a.gesto("Aceno2", t, k * (0.5 + 0.5 * math.sin(2 * PI * 1.15 * (t - 25.6) - PI / 2)), "braço_r"); p = mix((0.16, 1.54, 1.75), (-0.16, h * 0.90, 0.92 + longe), suave(t, 23.8, 29.4)) + na_mao(t, 0.35)
+        a.girar("neck_01", (0, 0, 1), 3); a.fk(); a.olhar(p, 0.9); a.rosto(sorriso=0.75 + 0.25 * k, sobrancelha_surpresa=0.18); a.aplicar(t); papel.em(t); enquadrar(cam, p, mix((-0.55, h * 0.74 + acima, -1.75), (-0.60, h * 0.83 + acima, -1.75), suave(t, 23.8, 29.4)), olho(a), 30)
     return sc, q
 
 
