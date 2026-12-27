@@ -608,7 +608,7 @@ class Reflexos(Papel):
         a = s.a + s.v * t; r = (s.c[1] - 0.004) * np.tan(s.f); e = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); p = s.c + e * r[:, None]; p[:, 1] = 0.006; dentro = ((abs(p[:, 0]) < 4.5) & (abs(p[:, 2]) < 3.2))[:, None]; h = 0.020 / np.cos(s.f)[:, None]; s.por(p, e * h * 1.5 / np.cos(s.f)[:, None] * dentro, np.stack([-e[:, 2], 0 * a, e[:, 0]], 1) * h * 1.3 * dentro)
 
 
-GLOBO5 = (0.15, 2.38, -0.55); MAQUINA5 = (3.42, -0.80, PI); PALCO5 = (-2.75, -0.66, 0.0)
+GLOBO5 = (0.15, 2.58, -0.55); MAQUINA5 = (3.42, -0.80, PI); PALCO5 = (-2.75, -0.66, 0.0)
 DANCA5 = (("pedro", -1.00, -0.26, 0.30, "palmas", 0.4, 0), ("cecilia", 1.04, -0.36, -0.28, "palmas", 0.1, 2), ("celia", 1.74, -1.02, -0.36, "palmas", 0.3), ("fig_servidora", 0.66, -1.12, -0.08, "braços", 0.6, 1), ("fig_operario", -0.46, -1.12, 0.05, "dança", 0.9))
 
 
@@ -619,7 +619,7 @@ def luz_do_almoxarifado(sc, t=None):
 @plano("festa-5", *FESTA_["a"])
 def festa5a(_):
     """Bolo em três vias. Os dez por cento já estavam na empilhadeira."""
-    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); n = Ator(sc, "toninho", 3.7, -0.8, -PI / 2); ch = Chapeu(sc, n, 1, -0.2); m = Empilhadeira(sc); prato = Objeto(sc, "fatia_e", 1.0, CARGOS); gente = turma(sc, [g for g in DANCA5 if g[0] in ("pedro", "fig_operario")]); cam = camera(sc, 34, 1.8); papel = Confete(sc, 200, (-2.0, 4.4, 0.0, 3.0, -1.6, 2.0), 6, FESTA, luz_=0.04); voz = gravada("filme-festa-5.n2", 4.12); globo, brilho = Objeto(sc, "globo", 1.0, CARGOS), Reflexos(sc, GLOBO5)
+    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); n = Ator(sc, "toninho", 3.7, -0.8, -PI / 2); ch = Chapeu(sc, n, 1, -0.2); m = Empilhadeira(sc); prato = Objeto(sc, "fatia_e", 1.0, CARGOS); gente = turma(sc, [g for g in DANCA5 if g[0] in ("pedro", "fig_operario")]); cam = camera(sc, 34, 1.8); papel = Confete(sc, 200, (-2.0, 4.4, 0.0, 3.0, -1.6, 2.0), 6, FESTA, luz_=0.04); voz = gravada("filme-festa-5.n2", 4.12); globo, brilho = Objeto(sc, "globo", 0.7, CARGOS), Reflexos(sc, GLOBO5)
     luz(sc, "area", (2.5, 2.3, 1.6), 46, "#ffe6c4", (3.6, 1.3, -0.8), 0.6); pisca = luz(sc, "ponto", (4.2, 2.16, -0.6), 0.0, "#ff9a2a", tam=0.05)
 
     def q(t):
@@ -635,7 +635,7 @@ def festa5a(_):
 @plano("festa-5", *FESTA_["b"], True, fixa=True)
 def festa5b(av):
     """Do globo de espelhos para a pista. A empilhadeira sobe com o passageiro."""
-    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); a = Ator(sc, av, 0.0, 0.32, 0.05); m = Empilhadeira(sc); gente = turma(sc, [*DANCA5, ("toninho", -1.55, -0.66, 0.20, "braços", 0.7, 1)]); cam = camera(sc, 36, 2.2); papel = Confete(sc, 520, (-3.0, 3.0, 0.0, 3.0, -1.6, 2.2), 7, FESTA, luz_=0.05); diz = [("cecilia", gravada("filme-festa-5.n3", 7.7 - ANTES))]; globo, brilho = Objeto(sc, "globo", 1.0, CARGOS), Reflexos(sc, GLOBO5); quem = {g[0].nome: g[0] for g in gente}
+    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); a = Ator(sc, av, 0.0, 0.32, 0.05); m = Empilhadeira(sc); gente = turma(sc, [*DANCA5, ("toninho", -1.55, -0.66, 0.20, "braços", 0.7, 1)]); cam = camera(sc, 36, 2.2); papel = Confete(sc, 520, (-3.0, 3.0, 0.0, 3.0, -1.6, 2.2), 7, FESTA, luz_=0.05); diz = [("cecilia", gravada("filme-festa-5.n3", 7.7 - ANTES))]; globo, brilho = Objeto(sc, "globo", 0.7, CARGOS), Reflexos(sc, GLOBO5); quem = {g[0].nome: g[0] for g in gente}
 
     def q(t):
         t = t - ANTES; dancando(a, t, 0.0, 0.32, 0.05); m.poe(*PALCO5, 0.06 + 0.42 * suave(t, 4.9, 7.4)); p = m.palete(); quem["toninho"].base = (p, 0.20); animar(gente, t, None, 0.07, vozes=diz); papel.em(t); globo.em(GLOBO5, 0.55 * t); brilho.em(t); k = suave(t, 4.95, 6.0)
@@ -678,7 +678,7 @@ FOTO5 = (("pedro", -0.70, 0.34, 0.12, "palmas", 0.4, 0), ("cecilia", 0.68, 0.36,
 @plano("festa-5", *FESTA_["c"], True, fixa=True, foto=FESTA_["foto"])
 def festa5c(av):
     """Foto, em três vias, com o Toninho no alto do garfo."""
-    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); m = Empilhadeira(sc).poe(*PALCO5, 0.48); p5 = m.palete(); gente = turma(sc, [*FOTO5, ("toninho", p5[0], p5[2], 0.22, NoPrato(sc, "paletinho"), 0.7, 1)]); cam = camera(sc, 34, 3.2); papel = Confete(sc, 400, (-3.0, 3.0, 0.0, 3.0, -1.6, 1.6), 9, FESTA, luz_=0.05); diz = [("cecilia", gravada("filme-festa-5.n3", 7.7 - ANTES))]; quem = {g[0].nome: g[0] for g in gente}; quem["toninho"].lugar(p5[0], p5[2], 0.22, p5[1]); globo, brilho = Objeto(sc, "globo", 1.0, CARGOS), Reflexos(sc, GLOBO5)
+    sc, info = abrir("festa5"); luz_do_almoxarifado(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); m = Empilhadeira(sc).poe(*PALCO5, 0.48); p5 = m.palete(); gente = turma(sc, [*FOTO5, ("toninho", p5[0], p5[2], 0.22, NoPrato(sc, "paletinho"), 0.7, 1)]); cam = camera(sc, 34, 3.2); papel = Confete(sc, 400, (-3.0, 3.0, 0.0, 3.0, -1.6, 1.6), 9, FESTA, luz_=0.05); diz = [("cecilia", gravada("filme-festa-5.n3", 7.7 - ANTES))]; quem = {g[0].nome: g[0] for g in gente}; quem["toninho"].lugar(p5[0], p5[2], 0.22, p5[1]); globo, brilho = Objeto(sc, "globo", 0.7, CARGOS), Reflexos(sc, GLOBO5)
 
     def q(t):
         t = t - ANTES; p = np.array([0.0, 1.50, 4.45]); animar(gente, t, p, 0.05, 0.95, diz); posando(a, t, p, quem["cecilia"], quem["pedro"]); papel.em(t); globo.em(GLOBO5, 0.55 * t); brilho.em(t); enquadrar(cam, p + na_mao(t, 0.5), (-0.10, 1.26, 0.0), (0, 1.4, 0.5), 35)
