@@ -702,8 +702,8 @@ def luz_do_ministerio(sc):
 
 
 def sem_luz(quem, *luzes):
-    """Bandeira de cinema: a luz continua na cena, mas não bate em `quem`. O cabelo curto do Toninho, de costas para a janela, ficava metade cinza."""
-    c = bpy.data.collections.new(f"sem_{quem}"); [c.objects.link(o) for o in bpy.data.objects if o.type == "MESH" and quem in o.name.lower()]
+    """Bandeira de cinema: a luz continua na cena, mas não bate em `quem` (um ou mais nomes, separados por espaço). Cabelo liso com luz por trás ficava cinza dos lados."""
+    c = bpy.data.collections.new(f"sem_{quem}"); [c.objects.link(o) for o in bpy.data.objects if o.type == "MESH" and any(k in o.name.lower() for k in quem.split())]
     for k in c.collection_objects:
         k.light_linking.link_state = "EXCLUDE"
     for n in luzes:
@@ -848,7 +848,7 @@ def festa6a(_):
 @plano("festa-6", *FESTA_["b"], True, fixa=True)
 def festa6b(av):
     """Dos sapatos para o salão: a cortina virou capa."""
-    sc, info = abrir("festa6"); luz_da_gala(sc); a = Ator(sc, av, 0.0, 0.32, 0.05); gente = turma(sc, [*DANCA6, ("toninho", 0.62, -1.18, -0.12, Veste(sc, "braços", "capa_f", (0.0, 0.0, 0.0), "neck_01"), 0.7, 1)]); cam = camera(sc, 36, 2.2); papel = Confete(sc, 520, (-3.0, 3.0, 0.0, 3.0, -1.6, 2.2), 7, FESTA, luz_=0.05); diz = [("goncalo", gravada("filme-festa-6.n3", 7.7 - ANTES))]
+    sc, info = abrir("festa6"); luz_da_gala(sc); a = Ator(sc, av, 0.0, 0.32, 0.05); sem_luz(f"cabelo_{av}", "filme.002", "filme.003", "l.001", "l.002"); gente = turma(sc, [*DANCA6, ("toninho", 0.62, -1.18, -0.12, Veste(sc, "braços", "capa_f", (0.0, 0.0, 0.0), "neck_01"), 0.7, 1)]); cam = camera(sc, 36, 2.2); papel = Confete(sc, 520, (-3.0, 3.0, 0.0, 3.0, -1.6, 2.2), 7, FESTA, luz_=0.05); diz = [("goncalo", gravada("filme-festa-6.n3", 7.7 - ANTES))]
 
     def q(t):
         t = t - ANTES; dancando(a, t, 0.0, 0.32, 0.05); animar(gente, t, None, 0.07, vozes=diz); papel.em(t); k = suave(t, 4.95, 6.3); enquadrar(cam, mix((0.72, 0.42, 2.70), (0.24, 1.58, 3.92), k) + na_mao(t, 1.0), mix((0.02, 0.30, 0.20), (-0.02, 1.34, -0.1), k), (0, 1.2, 0.35), 37)
@@ -872,7 +872,7 @@ FOTO6 = (("augusto", -0.72, 0.34, 0.12, "palmas", 0.4), ("helena", 0.70, 0.36, -
 @plano("festa-6", *FESTA_["c"], True, fixa=True, foto=FESTA_["foto"])
 def festa6c(av):
     """Foto! A base aliada sai na frente. Literalmente."""
-    sc, info = abrir("festa6"); luz_da_gala(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); capa = Objeto(sc, "capa_f", 1.0, CARGOS); gente = turma(sc, [(*g[:4], Leva(sc, "fatia_f", d=(0.0, 0.040, 0.100), esc=0.86) if g[4] == "BANDEJA" else g[4], *g[5:]) for g in FOTO6] + [("goncalo", 1.00, 1.92, -0.30, NaFrente(8.45), 0.2)]); cam = camera(sc, 34, 5.0); papel = Confete(sc, 400, (-3.0, 3.0, 0.0, 3.0, -1.6, 1.6), 9, FESTA, luz_=0.05); diz = [("goncalo", gravada("filme-festa-6.n3", 7.7 - ANTES))]; quem = {g[0].nome: g[0] for g in gente}
+    sc, info = abrir("festa6"); luz_da_gala(sc); a = Ator(sc, av, 0.0, 0.62, 0.0); sem_luz(f"cabelo_{av}", "filme.002", "filme.003", "l.001", "l.002"); capa = Objeto(sc, "capa_f", 1.0, CARGOS); gente = turma(sc, [(*g[:4], Leva(sc, "fatia_f", d=(0.0, 0.040, 0.100), esc=0.86) if g[4] == "BANDEJA" else g[4], *g[5:]) for g in FOTO6] + [("goncalo", 1.00, 1.92, -0.30, NaFrente(8.45), 0.2)]); cam = camera(sc, 34, 5.0); papel = Confete(sc, 400, (-3.0, 3.0, 0.0, 3.0, -1.6, 1.6), 9, FESTA, luz_=0.05); diz = [("goncalo", gravada("filme-festa-6.n3", 7.7 - ANTES))]; quem = {g[0].nome: g[0] for g in gente}
 
     def q(t):
         t = t - ANTES; p = np.array([0.0, 1.50, 4.45]); animar(gente, t, p, 0.05, 0.95, diz); posando(a, t, p, quem["helena"], quem["augusto"]); n = quem["toninho"]; n.fk(); capa.em(n.no_mundo(n.T[n.i["neck_01"]]), n.ry); papel.em(t); enquadrar(cam, p + na_mao(t, 0.5), (0.0, 1.20, 0.0), (0, 1.4, 0.9), 34)
@@ -1016,7 +1016,7 @@ def posse7b(av):
 def posse7c(av):
     """A caneta vira mastro, e as gavetas de perguntas começam a abrir sozinhas."""
     sc, info = abrir("posse7"); luz_do_comite(sc); a = Ator(sc, av, 0.0, Q7, 0.0); ab = (7.52, 8.06, 8.60); chega = Empurra(sc, 1.18, 1.18, 0.04, 0.0, 1.0, ab); gente = turma(sc, [("claudio", 1.8, 0.0, -0.3, chega, 0.0), ("vivian", -1.50, 0.06, 0.42, "palmas", 0.0), *TORCIDA7[:2], ("fig_rapaz", 3.05, -1.62, -0.36, "palmas", 0.2), *TORCIDA7[3:]]); cam = camera(sc, 35, 2.2); cn = Objeto(sc, "caneta_g", 1.0, CARGOS); pano = Pano(sc, "flamula_g", CARGOS, 0.72, 0.47, vira=True); papel = Confete(sc, 520, (-2.4, 2.8, 0.0, 3.0, -2.8, 2.2), 8, FESTA, luz_=0.04)
-    fichas = Fichas(sc, [(b + 0.05, np.array([1.18 - 0.10 * 0.45, y + 0.10, 0.04 + 0.45])) for b, (_, y) in zip(ab, GAVETAS)]); diz = [("claudio", gravada("filme-posse-7.n2", 5.85))]; sem_luz("toninho", "filme.002"); luz(sc, "area", (0.1, 2.3, 3.2), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
+    fichas = Fichas(sc, [(b + 0.05, np.array([1.18 - 0.10 * 0.45, y + 0.10, 0.04 + 0.45])) for b, (_, y) in zip(ab, GAVETAS)]); diz = [("claudio", gravada("filme-posse-7.n2", 5.85))]; sem_luz(f"toninho cabelo_{av}", "filme.002"); sem_luz(f"cabelo_{av}", "filme.003"); luz(sc, "area", (0.1, 2.3, 3.2), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
 
     def q(t):
         u = math.sin(COMPASSO / 2 * (t - 7.04)); w = 0.5 + 0.5 * math.sin(COMPASSO * (t - 7.04)); ve = pulso(t, 7.62, 7.95, 9.0, 9.35); k = 0.30 + 0.17 * u; e = np.array([math.sin(k), -math.cos(k), 0.10]); e = e / np.linalg.norm(e); a.limpo(); a.gesto("Parado", t); a.lugar(0.0, Q7, 0.0, 0.022 * w); a.girar("spine_02", (0, 0, 1), -4 * u); a.girar("neck_01", (1, 0, 0), -3); a.fk(); m = frente(a, -0.245, 1.36, 0.27); pt = m - 1.12 * e; empunha(a, cn, pt, e, (1.12, 1.52), raio=0.038); a.fk()
@@ -1124,7 +1124,7 @@ class Selfie:
         ao_longo(s.o, s.m, s.e, 1.36)
 
 
-FOTO7 = (("celia", -0.76, 1.34, 0.12, "palmas", 0.3), ("joana", 0.74, 1.36, -0.12, "palmas", 0.1), ("leandro", -0.40, 0.52, 0.04, "palmas", 0.9), ("lucia", 0.40, 0.52, -0.04, "palmas", 0.5), ("cecilia", 1.30, 0.62, -0.16, "palmas", 0.7), ("helena", -1.26, 0.60, 0.16, "palmas", 0.2), ("sonia", 1.66, 0.36, -0.20, "palmas", 0.4), ("claudio", -2.02, 0.72, 0.26, "Parado", 0.0))
+FOTO7 = (("celia", -0.76, 1.34, 0.12, "palmas", 0.3), ("joana", 0.74, 1.36, -0.12, "palmas", 0.1), ("leandro", -0.40, 0.52, 0.04, "palmas", 0.9), ("lucia", 0.40, 0.52, -0.04, "palmas", 0.5), ("cecilia", 1.30, 0.62, -0.16, "palmas", 0.7), ("helena", -1.26, 0.60, 0.16, "palmas", 0.2), ("sonia", 1.66, 0.36, -0.20, "Parado", 0.4), ("claudio", -2.02, 0.72, 0.26, "Parado", 0.0))
 
 
 @plano("festa-7", *FESTA_["c"], True, fixa=True, foto=FESTA_["foto"])
