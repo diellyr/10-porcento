@@ -149,6 +149,13 @@ def luz_da_prefeitura(sc):
     tirar("S"); apagar(0.60); luz(sc, "area", (-1.5, 2.45, 1.4), 98, "#fff1dc", (0.4, 1.2, -1.5), 1.4); luz(sc, "area", (3.0, 2.4, 0.9), 30, "#ffe3c4", (0.4, 1.2, -1.5), 1.2); luz(sc, "foco", (2.0, 2.66, -3.1), 140, "#ffe0b0", (0.4, 1.5, -1.5), 0.2, 64); luz(sc, "area", (0.4, 1.9, -1.2), 24, "#fff2dc", (0.4, 2.85, -1.2), 2.6)
 
 
+def lente_livre(sc, q, papel, ate, maior=0.07):
+    """Papel picado colado na lente vira um borrão que dura dois quadros. Some do plano inteiro o papel que, em algum quadro até `ate`, ocuparia mais que `maior` da largura da tela."""
+    for k in range(round(ate * 24)):
+        q(k / 24); bpy.context.view_layer.update(); P = papel.onde(k / 24); X = np.stack([P[:, 0], -P[:, 2], P[:, 1], np.ones(len(P))], 1) @ np.array(sc.camera.matrix_world.inverted()).T; z = np.maximum(-X[:, 2], 1e-3); h = z * math.tan(sc.camera.data.angle_x / 2); w = papel.t / h
+        papel.t[(X[:, 2] < -0.02) & (w > maior) & (np.abs(X[:, 0]) < h * (1 + w)) & (np.abs(X[:, 1]) < h * 9 / 16 * (1 + 2 * w))] = 0
+
+
 @plano("posse-2", *POSSE["a"])
 def posse2a(_):
     """A caneta da Secretaria chega numa almofada. Ao lado dela, a verba."""
@@ -760,6 +767,7 @@ def posse6b(av):
     luz(sc, "area", (0.0, 2.4, 0.5), 30, "#fff1dc", (0.2, 1.2, -1.4), 0.8); diz = [("augusto", gravada("filme-posse-6.n1", 0.5)), ("helena", gravada("filme-posse-6.n2", 5.85))]; g = gente[0][0]; b = frente(g, 0, 1.12 - 0.172, 0.35); y = Y6 + 0.003
     chao = curva([(b[0], b[2] + 0.13), (1.06, -1.27), (0.90, -1.00), (0.58, -0.855), (0.20, -0.815), (-0.20, -0.805), (-0.50, -0.705), (-0.60, -0.46)], 120); desce = [(b[0] * (1 - u) + chao[0][0] * u, b[1] + (y - b[1]) * (1 - (1 - u) ** 2) ** 0.8, b[2] * (1 - u) + chao[0][1] * u) for u in np.linspace(0, 1, 12)[:-1]]
     fila = Fita(sc, Esteira([*desce, *[(x, y, z) for x, z in chao], (-0.612, y - 0.02, -0.445), (-0.618, 0.55, -0.435), (-0.622, 0.02, -0.430)], SENHA[1], 0.85, 16 * SENHA[1], 0.004), "senhas_f", SENHA[0], CARGOS, vira(g, (1, 0, 0)))
+    animar(gente, 5.7, MESA6, 0.0, vozes=diz)   # quem joga olha para a Helena antes de ela se mexer no quadro: assim dá para filmar a partir de qualquer quadro
 
     def q(t):
         k = lim((t - 3.55) / 2.05); fim = suave(t, 5.62, 6.10); tinta.em(k); pt = tinta.ponto(k) + np.array([0, 0.004 * abs(math.sin(9 * t)) * (0 < k < 1), 0]); pt = mix(pt, MESA6 + np.array([-0.12, 0.17, -0.12]), fim); rema = (1 - fim) * (0 < k < 1)
@@ -805,7 +813,7 @@ def cortina_cai(o, t, quando):
 @plano("festa-6", *FESTA_["a"])
 def festa6a(_):
     """O bolo veio de caminhão, com caminhão e tudo. Embaixo da cortina, dois sapatos."""
-    sc, info = abrir("festa6"); luz_da_gala(sc); X, Z = 0.35, -2.98; n = Ator(sc, "toninho", X, Z, -0.06); ch = Chapeu(sc, n, 1, -0.2); prato = Objeto(sc, "fatia_f", 0.86, CARGOS); pano = Objeto(sc, "cortina_f", 1.0, CARGOS); gente = turma(sc, [("fig_servidora", -1.06, -2.14, 0.30, "palmas", 0.6), ("helena", 1.86, -2.02, -0.60, "palmas", 0.1)]); cam = camera(sc, 34, 1.8); papel = Confete(sc, 200, (-3.6, 2.4, 0.0, 3.0, -2.4, 1.0), 6, FESTA, luz_=0.04); voz = gravada("filme-festa-6.n2", 4.12); T = 3.50
+    sc, info = abrir("festa6"); luz_da_gala(sc); bpy.data.lights["l.001"].energy *= 0.14; X, Z = 0.35, -2.98; n = Ator(sc, "toninho", X, Z, -0.06); ch = Chapeu(sc, n, 1, -0.2); prato = Objeto(sc, "fatia_f", 0.86, CARGOS); pano = Objeto(sc, "cortina_f", 1.0, CARGOS); gente = turma(sc, [("fig_servidora", -1.06, -2.14, 0.30, "palmas", 0.6), ("helena", 1.86, -2.02, -0.60, "palmas", 0.1)]); cam = camera(sc, 34, 1.8); papel = Confete(sc, 200, (-3.6, 2.4, 0.0, 3.0, -2.4, 1.0), 6, FESTA, luz_=0.04); voz = gravada("filme-festa-6.n2", 4.12); T = 3.50
     luz(sc, "area", (-1.0, 1.9, 0.6), 26, "#ffe6c4", (-2.6, 1.1, -1.2), 0.6); luz(sc, "area", (0.9, 2.2, -0.2), 30, "#ffe6c4", (0.35, 1.3, -2.8), 0.6)
 
     def q(t):
@@ -816,6 +824,7 @@ def festa6a(_):
             n.fala(voz, t)
         n.aplicar(t, 0.45 * (1 - pego), 1 - pego); ch.em(); n.fk(); prato.em((palma(n, "l") + palma(n, "r")) / 2 + vira(n, (0.0, 0.040, 0.130)), n.ry); papel.em(t)
         alvo = mix(mix(mix((-2.16, 1.02, -1.10), (-2.50, 1.05, -1.12), a), (-2.72, 1.26, -1.22), b), mix((0.33, 1.02, -2.60), (0.34, 1.30, -2.85), d), c); enquadrar(cam, p, alvo, mix(mix((-2.2, 0.95, -1.0), (-2.65, 1.25, -1.0), b), mix((X, 1.0, CORTINA6[1]), (X, 1.4, Z + 0.1), suave(t, 3.6, 3.9)), c), 34 + 2 * c)
+    lente_livre(sc, q, papel, 5.8)
     return sc, q
 
 
@@ -995,7 +1004,7 @@ def posse7c(av):
     def q(t):
         u = math.sin(COMPASSO / 2 * (t - 7.04)); w = 0.5 + 0.5 * math.sin(COMPASSO * (t - 7.04)); ve = pulso(t, 7.62, 7.95, 9.0, 9.35); k = 0.30 + 0.17 * u; e = np.array([math.sin(k), -math.cos(k), 0.10]); e = e / np.linalg.norm(e); a.limpo(); a.gesto("Parado", t); a.lugar(0.0, Q7, 0.0, 0.022 * w); a.girar("spine_02", (0, 0, 1), -4 * u); a.girar("neck_01", (1, 0, 0), -3); a.fk(); m = frente(a, -0.245, 1.36, 0.27); pt = m - 1.12 * e; empunha(a, cn, pt, e, (1.12, 1.52), raio=0.038); a.fk()
         a.olhar(mix((0.40, 1.62, 3.9), (1.18, 1.0, 0.6), 0.9 * ve), 0.88, 50, 40); a.rosto(sorriso=1.0 - 0.35 * ve, boca_aberta=(0.24 + 0.14 * w) * (1 - 0.3 * ve), sobrancelha_surpresa=0.35 + 0.55 * ve); a.aplicar(t); pano.em(t, pt + 0.64 * e, -e, (-1.0, 0.0, 0.10)); animar(gente, t, olho(a), 0.05, 0.6, diz); papel.em(t); fichas.em(t)
-        enquadrar(cam, mix((0.72, 1.46, 3.55), (0.42, 1.60, 4.25), suave(t, 6.6, 9.8)) + na_mao(t, 0.8), mix((0.42, 1.36, 0.0), (0.24, 1.47, -0.2), suave(t, 6.6, 9.4)), (0.1, 1.5, Q7), 38)
+        enquadrar(cam, mix((0.72, 1.46, 3.55), (0.40, 1.59, 4.08), suave(t, 6.6, 9.8)) + na_mao(t, 0.8), mix((0.42, 1.36, 0.0), (0.20, 1.46, -0.2), suave(t, 6.6, 9.4)), (0.1, 1.5, Q7), 38)
     q.quem = (a, cn, pano.o); return sc, q
 
 
@@ -1023,6 +1032,7 @@ def festa7a(_):
             n.fala(voz, t)
         n.aplicar(t, 0.0, pego); ch.em(); creme.em(); n.fk(); prato.em(frente(n, -0.15 * sai, 1.172 + 0.05 * sai, 0.17 + 0.19 * sai), n.ry - 0.80); prato.some(t < T + 0.07); tampa.em(URNA + np.array([0.0, 0.402, -0.270]), -0.08, -(0.03 + 0.10 * masca + 2.05 * min(1.12, pula)))
         alvo = mix(mix(mix((-1.45, 1.03, -1.60), (-1.45, 2.02, -1.62), sobe), (-1.36, 1.60, -1.66), abre), mix((X, 1.42, Z + 0.2), (X, 1.80, Z), perto), vai); enquadrar(cam, p, alvo, mix(mix((-1.45, 1.1, -1.2), (-1.45, 1.6, -1.3), abre), (X, 1.7, Z + 0.15), vai), 31 + 5 * abre - 2 * vai)
+    lente_livre(sc, q, papel, 5.8)
     return sc, q
 
 

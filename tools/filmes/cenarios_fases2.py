@@ -664,7 +664,7 @@ def festa7(s):
     for k, a in s.artes.items():                                            # o nome em cada microfone, com folga dos dois lados
         if k.startswith("im_"):
             a["html"] = Q.texto_simples(k[3:], a["html"].split("background:")[1].split(";")[0], "#ffffff", tam=f"{118 / max(len(k) - 3, 4):.1f}cqw")
-    tira(s, (-3.25, 3.05, 0, 1.45, -0.05, 0.66), (-1.98, -0.45, 0.60, 2.20, -3.08, -1.98), (-1.15, 1.35, 0.60, 1.05, -1.62, -1.05))
+    tira(s, (-3.25, 3.05, 0, 1.45, -0.05, 0.66), (-2.15, -0.28, 0.60, 2.20, -3.08, -1.98), (-1.15, 1.35, 0.60, 1.05, -1.62, -1.05))
     with s.em(-1.45, 0.62, -1.66):                                              # a mesinha do bolo
         s.torno("tecido#f7f2e4", (0, 0, 0), [(0, 0.004), (0.58, 0.004), (0.545, 0.16), (0.530, 0.29), (0, 0.295)], 44, raio=lambda a, h: 1 + 0.040 * (1 - h / 0.31) * np.sin(16 * a)); s.torno(f"tecido{AZUL7}", (0, 0.295, 0), [(0, 0), (0.545, 0), (0.548, 0.004), (0, 0.005)], 44)
     cores = (AZUL7, OURO7, "#1f8a4d", "#f4f3ee")
