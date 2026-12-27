@@ -173,6 +173,29 @@ def curvas(ac):
     return [c for camada in ac.layers for t in camada.strips for g in t.channelbags for c in g.fcurves]
 
 
+DEDOS = ("hand", "thumb", "index", "middle", "ring", "pinky")
+
+
+def palmas(malhas):
+    """A base de pele escura traz a palma num bege quase cinza, que na luz fria das cenas parece uma luva. Aqui ela ganha o tom das costas da mão, um pouco mais claro.
+    Quem não tem esse bege fica como está. Devolve quanto da mão mudou de cor."""
+    from PIL import Image, ImageDraw, ImageFilter
+    for o in malhas:
+        me = o.data; ks = [k for k, m in enumerate(me.materials) if m and m.name.startswith("pele")]; g = {v.index for v in o.vertex_groups if any(d in v.name.lower() for d in DEDOS)}
+        if not ks or not g:
+            continue
+        img = next(n.image for n in me.materials[ks[0]].node_tree.nodes if n.type == "TEX_IMAGE"); W, H_ = img.size; px = np.empty(W * H_ * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(H_, W, 4); w = np.array([sum(e.weight for e in v.groups if e.group in g) for v in me.vertices]); me.calc_loop_triangles(); uv = me.uv_layers.active.data; m = Image.new("L", (W, H_)); d = ImageDraw.Draw(m)
+        for t in me.loop_triangles:
+            if t.material_index in ks and max(w[v] for v in t.vertices) > 0.02:
+                d.polygon([(uv[k].uv[0] * W, uv[k].uv[1] * H_) for k in t.loops], fill=255)
+        so = np.asarray(m) > 0; m = np.asarray(m.filter(ImageFilter.MaxFilter(7))) > 0; c = px[..., :3]; Y = c @ np.array([0.2126, 0.7152, 0.0722], np.float32); s = (c.max(2) - c.min(2)) / np.maximum(c.max(2), 1e-3); p20, p55, p75 = np.percentile(Y[so], (20, 55, 75)); palma, costas = so & (Y > p75), so & (Y > p20) & (Y < p55); S0 = float(np.median(s[costas]))
+        if np.median(Y[costas]) > 0.50 or S0 - np.median(s[palma]) < 0.12:      # pele clara, ou palma que já tem a cor da pele
+            return 0.0
+        tom = np.median(c[costas], 0) * 1.20 + 0.035 * np.array([1.0, 0.55, 0.50]); k = np.clip((S0 - 0.02 - s) / 0.08, 0, 1) * m; k = np.asarray(Image.fromarray((k * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), np.float32)[..., None] / 255 * m[..., None]
+        nova = tom * (Y[..., None] / np.median(Y[palma])) ** 0.8; px[..., :3] = np.clip(c * (1 - k) + nova * k, 0, 1); img.pixels.foreach_set(px.ravel()); img.update(); img.file_format = "PNG"; img.pack(); return float(k.sum() / m.sum())
+    return 0.0
+
+
 def ler_gestos(arm):
     import bpy
     from collections import defaultdict
@@ -257,11 +280,18 @@ def montar(ator, tmp):
             b = m.node_tree.nodes.get("Principled BSDF"); l = b.inputs["Alpha"].links if b else ()
             if l:
                 s = l[0].from_socket; f = m.node_tree.nodes.new("ShaderNodeMath"); f.operation = "GREATER_THAN"; f.inputs[1].default_value = 0.38; m.node_tree.links.new(s, f.inputs[0]); m.node_tree.links.new(f.outputs[0], b.inputs["Alpha"])
-    arm.name = "Esqueleto"; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=str(PASTA / f"{ator}.blend"), compress=True, check_existing=False)
+    arm.name = "Esqueleto"; bpy.ops.file.pack_all(); palmas(partes); bpy.ops.wm.save_as_mainfile(filepath=str(PASTA / f"{ator}.blend"), compress=True, check_existing=False)
     print("ator", ator, sum(len(o.data.polygons) for o in partes), "faces", (PASTA / f"{ator}.blend").stat().st_size // 1024, "KB", flush=True)
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--palmas"]:                                          # só a cor das palmas, em atores já montados
+        import bpy
+        for nome in sys.argv[2:]:
+            f = PASTA / f"{nome}.blend"; bpy.ops.wm.open_mainfile(filepath=str(f)); q = palmas([o for o in bpy.data.objects if o.type == "MESH"]); print("palmas", nome, f"{q:.0%}", flush=True)
+            if q:
+                bpy.ops.wm.save_as_mainfile(filepath=str(f), compress=True, check_existing=False)
+        sys.exit()
     for nome in sys.argv[1:]:
         with tempfile.TemporaryDirectory() as pasta_tmp:
             montar(nome, pasta_tmp)
