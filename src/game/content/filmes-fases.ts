@@ -63,4 +63,22 @@ export const FILMES_DAS_FASES: Record<string, Omit<Filme, "id">> = {
       { id: "n4c", t: 10.8, quem: "sonia", emocao: "irônico", so: "fraca", texto: "O bolo chegou. O resto da entrega ficou na estrada." },
     ],
   },
+  "posse-4": {
+    titulo: "A posse no gabinete estadual", descricao: "Vídeo: no gabinete estadual, a caneta tem base de pedra, como estátua. Você assina o termo, mas a assinatura não cabe no papel e continua pela mesa.", dura: 10.3, letreiros: posse,
+    falas: [
+      { id: "n1", t: 0.5, quem: "teodoro", emocao: "feliz", texto: "Agora é o estado inteiro. Cuidado pra não assinar a mesa." },
+      { id: "n2", t: 5.85, quem: "iara", emocao: "irônico", texto: "O Tribunal de Contas deseja boa sorte. E os recibos." },
+    ],
+  },
+  "festa-4": {
+    titulo: "A festa da fase 4", descricao: "Vídeo: no canteiro de obras, o bolo tem forma de prédio e falta uma fatia: Toninho come do alto do andaime, com colher de pedreiro. A dança e a foto são em cima do cimento fresco.", dura: 15.75, letreiros: festa,
+    falas: [
+      { id: "n1", t: 0.45, quem: "celia", emocao: "irônico", texto: "O bolo cresceu. O sumiço cresceu junto." },
+      { id: "n2", t: 4.12, quem: "toninho", emocao: "preocupado", texto: "É a reserva técnica." },
+      { id: "n3", t: 7.7, quem: "leandro", emocao: "feliz", texto: "Foto! Cuidado com o cimento fresco!" },
+      { id: "n4a", t: 10.8, quem: "leandro", emocao: "feliz", so: "boa", texto: "Quarta fase concluída, com nota de cada tijolo!" },
+      { id: "n4b", t: 10.8, quem: "celia", emocao: "serio", so: "desvio", texto: "Foto bonita. O Tribunal de Contas pediu uma cópia." },
+      { id: "n4c", t: 10.8, quem: "leandro", emocao: "irônico", so: "fraca", texto: "O bolo ficou pronto no prazo. Já é um começo." },
+    ],
+  },
 };

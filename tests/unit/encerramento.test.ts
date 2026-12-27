@@ -78,7 +78,7 @@ describe("fim de cada fase", () => {
   it("quem encerra no meio vai direto para o balanço", () => { for (let nv = 1; nv <= 7; nv++) expect(encerramento(partida(nv, "balanco-parcial"), false), String(nv)).toBeNull(); });
 });
 
-const FASES_COM_VIDEO = [1, 2, 3], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
+const FASES_COM_VIDEO = [1, 2, 3, 4], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
 describe("vídeos", () => {
   it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; festa para toda fase terminada, com qualquer resultado", () => {
     expect(filmeDoFim(partida(7, "presidencia"))).toBe("vitoria"); expect(filmeDoFim(partida(7, "imperador"))).toBe("prisao");
