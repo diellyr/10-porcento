@@ -701,6 +701,15 @@ def luz_do_ministerio(sc):
     tirar("S"); apagar(0.60); luz(sc, "area", (-1.5, 2.45, 1.4), 98, "#fff1dc", (0.35, 1.2, -1.6), 1.4); luz(sc, "area", (3.0, 2.4, 0.9), 34, "#e2ecff", (0.35, 1.2, -1.6), 1.2); luz(sc, "foco", (2.0, 2.66, -3.1), 140, "#ffe0b0", (0.35, 1.5, -1.6), 0.2, 64); luz(sc, "area", (0.35, 1.9, -1.3), 24, "#fff2dc", (0.35, 2.85, -1.3), 2.6)
 
 
+def sem_luz(quem, *luzes):
+    """Bandeira de cinema: a luz continua na cena, mas não bate em `quem`. O cabelo curto do Toninho, de costas para a janela, ficava metade cinza."""
+    c = bpy.data.collections.new(f"sem_{quem}"); [c.objects.link(o) for o in bpy.data.objects if o.type == "MESH" and quem in o.name.lower()]
+    for k in c.collection_objects:
+        k.light_linking.link_state = "EXCLUDE"
+    for n in luzes:
+        bpy.data.objects[n].light_linking.receiver_collection = c
+
+
 def preso(o, p, v, ry=0.0, rx=0.0, rz=0.0):
     """Põe o objeto de modo que o ponto `v` dele (nos eixos dele) caia em `p`. Devolve a função que leva qualquer ponto do objeto para a cena."""
     R = gira((0, 0, 1), ry) @ gira((1, 0, 0), rx) @ gira((0, -1, 0), rz); c = np.asarray(p, float) - J(R @ B(v)) * o.esc; o.em(c, ry, rx, rz); return lambda u: c + J(R @ B(u)) * o.esc
@@ -764,7 +773,7 @@ def posse6b(av):
     """Assina com a caneta do tamanho de um remo enquanto a fila passa na frente. A Fazenda aperta o cofre."""
     sc, info = abrir("posse6"); luz_do_ministerio(sc); a = Ator(sc, av, 0.35, -1.82, 0.0); aperta = lambda t: pulso(t, 5.95, 6.25, 6.75, 7.3); pasta = Segura(sc, "pasta_f", (0.0, 1.12, 0.35), 0.23, "lados", recuo=0.110)
     gente = turma(sc, [("augusto", 1.26, -1.96, -0.30, pasta, 0.0), ("helena", -0.74, -1.88, 0.42, Abraca(sc, aperta), 0.4), ("goncalo", 2.08, -2.42, -0.42, "palmas", 0.1), ("celia", -0.46, -2.60, 0.10, "palmas", 0.6), ("toninho", 0.86, -2.64, -0.06, "palmas", 0.5), ("fig_servidor", -1.62, -2.54, 0.30, "palmas", 0.7)]); cam = camera(sc, 34, 2.0); cn = Objeto(sc, "caneta_f", 1.0, CARGOS); tinta = Assinatura(sc, MESA6 + np.array([0.0, 0.0, -0.105]), 0.165)
-    luz(sc, "area", (0.0, 2.4, 0.5), 30, "#fff1dc", (0.2, 1.2, -1.4), 0.8); diz = [("augusto", gravada("filme-posse-6.n1", 0.5)), ("helena", gravada("filme-posse-6.n2", 5.85))]; g = gente[0][0]; b = frente(g, 0, 1.12 - 0.172, 0.35); y = Y6 + 0.003
+    sem_luz("toninho", "l.002"); luz(sc, "area", (0.0, 2.4, 0.5), 30, "#fff1dc", (0.2, 1.2, -1.4), 0.8); diz = [("augusto", gravada("filme-posse-6.n1", 0.5)), ("helena", gravada("filme-posse-6.n2", 5.85))]; g = gente[0][0]; b = frente(g, 0, 1.12 - 0.172, 0.35); y = Y6 + 0.003
     chao = curva([(b[0], b[2] + 0.13), (1.06, -1.27), (0.90, -1.00), (0.58, -0.855), (0.20, -0.815), (-0.20, -0.805), (-0.50, -0.705), (-0.60, -0.46)], 120); desce = [(b[0] * (1 - u) + chao[0][0] * u, b[1] + (y - b[1]) * (1 - (1 - u) ** 2) ** 0.8, b[2] * (1 - u) + chao[0][1] * u) for u in np.linspace(0, 1, 12)[:-1]]
     fila = Fita(sc, Esteira([*desce, *[(x, y, z) for x, z in chao], (-0.612, y - 0.02, -0.445), (-0.618, 0.55, -0.435), (-0.622, 0.02, -0.430)], SENHA[1], 0.85, 16 * SENHA[1], 0.004), "senhas_f", SENHA[0], CARGOS, vira(g, (1, 0, 0)))
     animar(gente, 5.7, MESA6, 0.0, vozes=diz)   # quem joga olha para a Helena antes de ela se mexer no quadro: assim dá para filmar a partir de qualquer quadro
@@ -781,7 +790,7 @@ def posse6b(av):
 def posse6c(av):
     """A pasta no alto, com a fila pendurada; a caneta vai no ombro, como quem parte para a missão."""
     sc, info = abrir("posse6"); luz_do_ministerio(sc); a = Ator(sc, av, 0.18, -1.82, 0.0); aperta = lambda t: pulso(t, 7.5, 7.9, 8.8, 9.3); gente = turma(sc, [("helena", -1.10, -1.93, 0.36, Abraca(sc, aperta), 0.4), ("augusto", 1.20, -1.93, -0.26, "palmas", 0.0), ("goncalo", 1.98, -2.06, -0.42, "palmas", 0.1), ("celia", -0.86, -2.62, 0.14, "palmas", 0.6), ("toninho", 0.90, -2.64, -0.06, "palmas", 0.5), ("fig_servidor", -1.72, -2.58, 0.30, "braços", 0.7), ("fig_servidora", 1.62, -2.70, -0.20, "palmas", 0.2)])
-    cam = camera(sc, 35, 2.2); cn, pasta = Objeto(sc, "caneta_f", 1.0, CARGOS), Objeto(sc, "pasta_f", 1.0, CARGOS); tinta = Assinatura(sc, MESA6 + np.array([0.0, 0.0, -0.105]), 0.165); tinta.em(1.0); papel = Confete(sc, 480, (-2.0, 2.8, 0.0, 3.2, -3.0, 0.5), 8, FESTA, luz_=0.04); diz = [("helena", gravada("filme-posse-6.n2", 5.85))]; de, ate = POSSE["c"]
+    sem_luz("toninho", "l.002"); cam = camera(sc, 35, 2.2); cn, pasta = Objeto(sc, "caneta_f", 1.0, CARGOS), Objeto(sc, "pasta_f", 1.0, CARGOS); tinta = Assinatura(sc, MESA6 + np.array([0.0, 0.0, -0.105]), 0.165); tinta.em(1.0); papel = Confete(sc, 480, (-2.0, 2.8, 0.0, 3.2, -3.0, 0.5), 8, FESTA, luz_=0.04); diz = [("helena", gravada("filme-posse-6.n2", 5.85))]; de, ate = POSSE["c"]
 
     def pose(t):
         """Corpo, caneta no ombro e pasta erguida; devolve de onde sai a fila."""
@@ -973,7 +982,7 @@ class Placa:
 def posse7a(_):
     """No ar! A Vivian mostra uma promessa sem fonte e joga para fora."""
     sc, info = abrir("posse7"); luz_do_comite(sc); placa = Placa(sc); gente = turma(sc, [("vivian", -0.98, 0.42, 0.16, placa, 0.0), *TORCIDA7]); cam = camera(sc, 36, 2.2); aceso, apagado = Objeto(sc, "noar_aceso", 1.0, CARGOS), Objeto(sc, "noar_apagado", 1.0, CARGOS); n = (-0.66, 2.20, 0.30)
-    aceso.em(n); apagado.em(n); papel = Confete(sc, 170, (-2.4, 2.8, 0.0, 2.7, -3.0, 0.2), 5, FESTA, luz_=0.03); diz = [("vivian", gravada("filme-posse-7.n1", 0.5))]; luz(sc, "area", (-0.3, 1.75, 2.6), 26, "#fff0dc", (-0.9, 1.4, 0.4), 0.6); verm = luz(sc, "area", (-0.66, 2.16, 0.42), 1.0, "#ff3a34", (-0.8, 1.2, 1.2), (0.6, 0.2))
+    aceso.em(n); apagado.em(n); papel = Confete(sc, 170, (-2.4, 2.8, 0.0, 2.7, -3.0, 0.2), 5, FESTA, luz_=0.03); diz = [("vivian", gravada("filme-posse-7.n1", 0.5))]; sem_luz("toninho", "filme.002"); luz(sc, "area", (-0.3, 1.75, 2.6), 26, "#fff0dc", (-0.9, 1.4, 0.4), 0.6); verm = luz(sc, "area", (-0.66, 2.16, 0.42), 1.0, "#ff3a34", (-0.8, 1.2, 1.2), (0.6, 0.2))
 
     def q(t):
         on = t >= 0.46 and not 0.54 <= t < 0.62; aceso.some(not on); apagado.some(on); verm.data.energy = 26.0 if on else 0.0; k = suave(t, 0.62, 1.72); p = mix((-0.30, 1.86, 1.62), (0.06, 1.45, 3.02), k) + na_mao(t, 0.5); placa.olha = p; animar(gente, t, p, 0.05, vozes=diz); papel.em(t)
@@ -985,7 +994,7 @@ def posse7a(_):
 def posse7b(av):
     """O compromisso é transparente: quem se candidata assina no vidro, de frente para todo mundo, com uma caneta que mais parece uma lança."""
     sc, info = abrir("posse7"); luz_do_comite(sc); tirar("faixa_lancamento"); a = Ator(sc, av, -0.40, Q7, 0.2); chega = Empurra(sc, 3.55, 1.12, 0.02, 4.55, 5.95); gente = turma(sc, [("claudio", 4.2, 0.0, -1.5, chega, 0.0), ("vivian", -1.34, 0.12, 0.42, "palmas", 0.0), *TORCIDA7[:2], ("fig_rapaz", 3.05, -1.62, -0.36, "palmas", 0.2), *TORCIDA7[3:]]); cam = camera(sc, 34, 2.0); vidro(sc); cn = Objeto(sc, "caneta_g", 1.0, CARGOS); tinta = NoVidro(sc)
-    diz = [("vivian", gravada("filme-posse-7.n1", 0.5)), ("claudio", gravada("filme-posse-7.n2", 5.85))]; luz(sc, "area", (0.1, 2.3, 2.9), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
+    diz = [("vivian", gravada("filme-posse-7.n1", 0.5)), ("claudio", gravada("filme-posse-7.n2", 5.85))]; sem_luz("toninho", "filme.002"); luz(sc, "area", (0.1, 2.3, 2.9), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
 
     def q(t):
         k = lim((t - 3.50) / 2.10); fim = suave(t, 5.66, 6.15); tinta.em(k); pt = tinta.ponto(k) - np.array([0, 0, 0.012]); pt = mix(pt, (0.62, 1.60, 0.98), fim); bx = -0.46 + 0.62 * suave(k, 0.0, 0.82) - 0.16 * suave(k, 0.80, 1.0); ry = math.atan2(pt[0] - bx, pt[2] - Q7) * 0.55 * (1 - 0.6 * fim); passo = math.sin(2 * PI * 6 * lim(k / 0.8)) * (k < 0.8) * (k > 0)
@@ -999,7 +1008,7 @@ def posse7b(av):
 def posse7c(av):
     """A caneta vira mastro, e as gavetas de perguntas começam a abrir sozinhas."""
     sc, info = abrir("posse7"); luz_do_comite(sc); a = Ator(sc, av, 0.0, Q7, 0.0); ab = (7.52, 8.06, 8.60); chega = Empurra(sc, 1.18, 1.18, 0.04, 0.0, 1.0, ab); gente = turma(sc, [("claudio", 1.8, 0.0, -0.3, chega, 0.0), ("vivian", -1.50, 0.06, 0.42, "palmas", 0.0), *TORCIDA7[:2], ("fig_rapaz", 3.05, -1.62, -0.36, "palmas", 0.2), *TORCIDA7[3:]]); cam = camera(sc, 35, 2.2); cn = Objeto(sc, "caneta_g", 1.0, CARGOS); pano = Pano(sc, "flamula_g", CARGOS, 0.72, 0.47, vira=True); papel = Confete(sc, 520, (-2.4, 2.8, 0.0, 3.0, -2.8, 2.2), 8, FESTA, luz_=0.04)
-    fichas = Fichas(sc, [(b + 0.05, np.array([1.18 - 0.10 * 0.45, y + 0.10, 0.04 + 0.45])) for b, (_, y) in zip(ab, GAVETAS)]); diz = [("claudio", gravada("filme-posse-7.n2", 5.85))]; luz(sc, "area", (0.1, 2.3, 3.2), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
+    fichas = Fichas(sc, [(b + 0.05, np.array([1.18 - 0.10 * 0.45, y + 0.10, 0.04 + 0.45])) for b, (_, y) in zip(ab, GAVETAS)]); diz = [("claudio", gravada("filme-posse-7.n2", 5.85))]; sem_luz("toninho", "filme.002"); luz(sc, "area", (0.1, 2.3, 3.2), 34, "#fff0dc", (0.0, 1.3, 0.3), 0.8)
 
     def q(t):
         u = math.sin(COMPASSO / 2 * (t - 7.04)); w = 0.5 + 0.5 * math.sin(COMPASSO * (t - 7.04)); ve = pulso(t, 7.62, 7.95, 9.0, 9.35); k = 0.30 + 0.17 * u; e = np.array([math.sin(k), -math.cos(k), 0.10]); e = e / np.linalg.norm(e); a.limpo(); a.gesto("Parado", t); a.lugar(0.0, Q7, 0.0, 0.022 * w); a.girar("spine_02", (0, 0, 1), -4 * u); a.girar("neck_01", (1, 0, 0), -3); a.fk(); m = frente(a, -0.245, 1.36, 0.27); pt = m - 1.12 * e; empunha(a, cn, pt, e, (1.12, 1.52), raio=0.038); a.fk()
