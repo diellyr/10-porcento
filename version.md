@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.18.1**
+**Versão atual: 0.19.0**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,17 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.19.0 — 2026-12-27
+
+- **Agora as sete fases têm um vídeo no começo e outro no fim.**
+  - Fase 5, Agência Federal: posse na diretoria, em três vias e dois carimbos, e festa no almoxarifado nacional.
+  - Fase 6, Ministério da Saúde: posse no gabinete do ministério e festa na casa do governo.
+  - Fase 7, Presidência: lançamento da candidatura no comitê e festa na praça. A posse de verdade continua sendo o vídeo da vitória.
+- Na última fase, a festa passa para quem não termina no vídeo da vitória nem no da prisão, e a última fala muda se a pessoa ganhou a eleição.
+- São 23 falas novas, gravadas com as vozes dos personagens.
+- Os 96 vídeos do jogo foram medidos para proteger quem é sensível a luz piscando: nenhum pisca mais de 3 vezes por segundo na tela inteira, que é o limite usado na TV. O medidor ficou no projeto (`tools/filmes/pisca.py`).
+- Funciona como nas outras fases: aparece o personagem que a pessoa escolheu, com o nome na tela, e dá para pausar, pular, tirar o som e rever a festa na tela de resultado.
 
 ### 0.18.1 — 2026-12-26
 

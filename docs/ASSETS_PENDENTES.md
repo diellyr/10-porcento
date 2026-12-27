@@ -22,7 +22,7 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 | Item | Estado | O que falta |
 |---|---|---|
 | Encerramento da última fase: vitória e prisão | **Concluído na 0.16.0** — dois filmes de 28 e 27 segundos, com um arquivo por avatar, feitos com o elenco e as salas do jogo. Narração com as vozes dos personagens; música e efeitos originais, com instrumentos FluidR3 GM (Frank Wen, licença MIT). Processo e regras: `tools/filmes/LEIA.md`. | — |
-| Posse no começo e festa no fim de cada fase | **Fases 1 a 4 concluídas** (0.17.0 e 0.18.0) — dois vídeos por fase, de 10 e 16 segundos, com um arquivo por avatar e o mesmo processo. Roteiro das sete fases: `docs/ROTEIRO_POSSE_E_FESTA.md`. | Fases 5 a 7. |
+| Posse no começo e festa no fim de cada fase | **Concluído na 0.19.0** (fase 1 na 0.17.0; fases 2 a 4 na 0.18.0) — dois vídeos por fase, de 10 e 16 segundos, com um arquivo por avatar e o mesmo processo. Roteiro das sete fases: `docs/ROTEIRO_POSSE_E_FESTA.md`. | — |
 
 ## IA
 - Resposta do Guardião redigida por IA (`/api/game/guardiao`): **preparada**, requer `ANTHROPIC_API_KEY`. Sem chave, usa respostas escritas. A IA **nunca** altera pontos, saldos, teto, histórico, promoção ou final: a rubrica é calculada pelo motor.
@@ -32,8 +32,8 @@ Este arquivo separa **o que está concluído**, **o que está preparado** e **o 
 - Orçamento da UPA: sempre **estimativa didática** (6% do gasto municipal de saúde, faixa R$ 8–60 mi; padrão fictício R$ 24 mi).
 
 ## Escopo da campanha
-- Concluído: carreira completa (sete cargos, 48 casos, da UPA à Presidência), quiz, dossiê/confronto, negociação com o Guardião, decisões com confirmação, desvio fictício até 10% por evento, restituição, consequências posteriores, eleição simulada, Caderno, relatório, card de resultado, perfil, salvamento local e na conta, vitrine do patrimônio, a coroação do final "Imperador", os vídeos da vitória e da prisão no fim da carreira e a posse e a festa das fases 1 a 4.
-- **Não implementado**: mapa do Brasil jogável, garagem/imóveis, avatar evolutivo, foto/caricatura do jogador, rankings e desafios entre amigos, vídeos no começo e no fim das fases 5 a 7, monetização.
+- Concluído: carreira completa (sete cargos, 48 casos, da UPA à Presidência), quiz, dossiê/confronto, negociação com o Guardião, decisões com confirmação, desvio fictício até 10% por evento, restituição, consequências posteriores, eleição simulada, Caderno, relatório, card de resultado, perfil, salvamento local e na conta, vitrine do patrimônio, a coroação do final "Imperador", os vídeos da vitória e da prisão no fim da carreira e a posse e a festa das sete fases.
+- **Não implementado**: mapa do Brasil jogável, garagem/imóveis, avatar evolutivo, foto/caricatura do jogador, rankings e desafios entre amigos, monetização.
 
 ## Salas 3D
 - **Concluído na 0.14.0:** 36 salas em corte (sete níveis), corredor, jardim e rua, todas modeladas no Blender no padrão aprovado da Recepção, com luz calculada. Paredes que baixam ao girar, fila, estoque, equipe,

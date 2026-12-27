@@ -264,11 +264,11 @@ test("a fase termina com a festa, a última fala muda com o resultado, e dá par
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Responsabilização");
 });
 
-/** Abre uma partida já encerrada na última fase, como a de quem terminou o jogo neste navegador. */
-async function abrirFim(page: Page, fim: "presidencia" | "imperador") {
+/** Abre uma partida já encerrada, na última fase ou na que for pedida, como a de quem terminou neste navegador. */
+async function abrirFim(page: Page, fim: "presidencia" | "imperador" | "reconhecimento" | "gestao-insuficiente", nivel = 7) {
   const r = apply(null, "e0", { type: "start", playerName: "Rui Teste", avatar: "av1", scenario: fictionalScenario("2026-10-08T00:00:00.000Z"), seed: 7, gameId: `fim-${fim}` });
   if (!r.ok) throw new Error(r.error);
-  const s: GameState = { ...r.state, nivel: 7, phase: "encerrada", caso: LEVELS[7]!.ultimo, eleicao: { pct: 57.31, venceu: true }, personal: { ...r.state.personal, desviado: fim === "imperador" ? 1_234_567 : 0 } };
+  const s: GameState = { ...r.state, nivel, phase: "encerrada", caso: LEVELS[nivel]!.ultimo, eleicao: nivel === 7 ? { pct: 57.31, venceu: true } : undefined, personal: { ...r.state.personal, desviado: fim === "imperador" ? 1_234_567 : 0 } };
   s.ending = { ...buildEnding(s), id: fim };
   await page.addInitScript(([c, j]) => {
     localStorage.setItem("meus10:config", JSON.stringify(c)); localStorage.setItem(`meus10:save:${j.id}`, JSON.stringify(j));
@@ -299,6 +299,20 @@ test("prisão na última fase: o vídeo vem depois da coroação e, se não carr
   await f.getByRole("button", { name: "Tentar de novo" }).click(); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Imperador"); await expect(page.getByRole("button", { name: "Ver o vídeo" })).toBeVisible();
+});
+
+test("a última fase começa com o lançamento da candidatura, no lugar da posse", async ({ page }) => {
+  await abrirFim(page, "reconhecimento", 6); await page.getByRole("dialog", { name: "Conversa: Encerramento" }).getByRole("button", { name: "Sair da conversa" }).click();
+  await page.getByRole("button", { name: /Ir para a próxima fase/ }).first().click(); await page.getByRole("dialog", { name: /Nível 7/ }).getByRole("button", { name: /Começar/ }).click();
+  const f = page.locator('[data-filme="posse-7"]'); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 }); await page.evaluate(() => { document.querySelector("video")!.currentTime = 8; });
+  await expect(f).toContainText("Candidatura"); await expect(f).toContainText("Rui Teste"); await expect(f).toContainText("Presidência da República"); await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /Episódio/ })).toBeVisible();
+});
+
+test("festa da última fase: quem ganhou a eleição e ficou abaixo do mínimo ouve a fala certa", async ({ page }) => {
+  await abrirFim(page, "gestao-insuficiente"); await page.getByRole("dialog", { name: "Conversa: Encerramento" }).getByRole("button", { name: "Sair da conversa" }).click();
+  await page.getByRole("button", { name: "Ver o vídeo" }).click(); const f = page.locator('[data-filme="festa-7"]'); await expect(f).toHaveAttribute("data-estado", "tocando", { timeout: 30_000 });
+  await page.evaluate(() => { document.querySelector("video")!.currentTime = 11; }); await expect(f).toContainText(FILMES["festa-7"]!.falas.find((x) => x.so === "eleita")!.texto); await expect(f).toContainText("Fim da fase 7");
 });
 
 test("cancelar a confirmação não registra decisão", async ({ page }) => {

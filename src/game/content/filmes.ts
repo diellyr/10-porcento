@@ -9,8 +9,8 @@ import { FILMES_DAS_FASES } from "./filmes-fases";
  * A imagem é um arquivo por avatar, feito em tools/filmes, sem som nem texto. Narração, trilha, legendas e letreiros entram por cima, no tempo de cada cena.
  */
 export type FilmeId = "vitoria" | "prisao" | `posse-${number}` | `festa-${number}`;
-/** Como a fase terminou, para a fala que muda: com reconhecimento, com desvio registrado ou sem chegar ao mínimo. */
-export type Desfecho = "boa" | "desvio" | "fraca";
+/** Como a fase terminou, para a fala que muda: com reconhecimento, com desvio registrado ou sem chegar ao mínimo (na última: `eleita` quando ganhou a eleição e mesmo assim ficou abaixo). */
+export type Desfecho = "boa" | "desvio" | "fraca" | "eleita";
 /** `so`: a fala só entra nesse desfecho. */
 export interface FalaDoFilme { id: string; t: number; quem: CharId; emocao: Emotion; texto: string; so?: Desfecho }
 /** Faixa de texto sobre a imagem, como a de um telejornal. Os números da partida ficam aqui: as falas são gravadas e não mudam. */
@@ -52,7 +52,7 @@ const FINAIS: Record<string, Filme> = {
 export const FILMES = { ...FINAIS, ...Object.fromEntries(Object.entries(FILMES_DAS_FASES).map(([id, f]) => [id, { id: id as FilmeId, ...f }])) } as Record<FilmeId, Filme>;
 export const filmeDe = (id: FilmeId): Filme => FILMES[id]!;
 
-export const desfechoDaFase = (s: GameState): Desfecho => (s.ending?.id === "reconhecimento" || s.ending?.id === "presidencia" ? "boa" : s.ending?.id === "responsabilizacao" || s.ending?.id === "imperador" ? "desvio" : "fraca");
+export const desfechoDaFase = (s: GameState): Desfecho => (s.ending?.id === "reconhecimento" || s.ending?.id === "presidencia" ? "boa" : s.ending?.id === "responsabilizacao" || s.ending?.id === "imperador" ? "desvio" : s.nivel === 7 && s.eleicao?.venceu ? "eleita" : "fraca");
 /** As falas desta partida, na ordem. */
 export const falasDoFilme = (id: FilmeId, s: GameState) => { const d = desfechoDaFase(s); return filmeDe(id).falas.filter((x) => !x.so || x.so === d); };
 

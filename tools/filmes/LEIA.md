@@ -1,7 +1,7 @@
 # Filmes do jogo
 
-Cada fase começa com uma posse (**posse-N**, 10,3 s) e termina com uma festa (**festa-N**, 15,75 s). As fases 1 a 4 estão no jogo; as fases 5, 6 e 7 já têm
-cenário e cenas aqui e estão sendo filmadas. Roteiro das sete: `docs/ROTEIRO_POSSE_E_FESTA.md`. A última fase termina com um vídeo próprio: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
+Cada fase começa com uma posse (**posse-N**, 10,3 s) e termina com uma festa (**festa-N**, 15,75 s). Na fase 7, a posse-7 é o
+lançamento da candidatura: a posse de verdade é a vitória. Roteiro das sete: `docs/ROTEIRO_POSSE_E_FESTA.md`. A última fase termina com um vídeo próprio: **vitoria** (final `presidencia`: apuração na TV, festa na praça e posse no palácio; 28,6 s) ou
 **prisao** (final `imperador`: a Polícia Federal chega ao palácio, interrompe a coroação e leva quem estava no trono; 27 s). Quem toma posse, dança, vence ou
 é preso é o avatar que a pessoa escolheu, por isso há um arquivo por avatar.
 
@@ -56,6 +56,7 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 | `filmar.py` | grava os quadros de um plano |
 | `trilha.py` | música (escrita nota a nota aqui) e efeitos de som |
 | `montar.py` | junta os quadros, comprime e atualiza a lista do jogo |
+| `pisca.py` | mede se um vídeo pisca rápido demais (limite da TV: 3 vezes por segundo) |
 | `cenarios_fases.py` `planos_fases.py` | a posse e a festa da fase 1, e o que as outras reaproveitam: plateia, assinatura, chapéu, foto |
 | `cenarios_fases2.py` `planos_fases2.py` | a posse e a festa das fases 2 a 7: 12 cenários, 103 objetos e 36 cenas |
 | `fios.py` | o que balança: corrente, corda, fila de senhas, bandeira |
@@ -63,7 +64,9 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 
 ## Regras que os filmes seguem
 
-- **Nada pisca rápido.** Giroflex a 0,95 ciclo por segundo, em transição suave; menos de 3 flashes de imprensa por segundo.
+- **Nada pisca rápido.** Giroflex a 0,95 ciclo por segundo, em transição suave; menos de 3 flashes de imprensa por segundo; letreiro acende uma vez só.
+  Meça todo vídeo pronto com `python tools/filmes/pisca.py <vídeos>`: ele termina com erro se passar do limite da TV. Não é só lâmpada que conta: na festa 7, a
+  câmera subia depressa pelo bolo de sete andares, e as faixas claras e escuras davam 4,5 piscadas por segundo. Subir devagar e de longe resolveu (0,5).
 - **O vídeo é baixado inteiro antes de começar.** Os arquivos estáticos da Cloudflare não respondem a pedidos parciais, que o Safari exige.
 - **MP4 (H.264, `crf` 28) para todos; WebM (VP9, `crf` 41) só com o avatar 1**, reserva para navegador sem H.264. São cerca de 4 MB por filme;
   com `crf` 24 seriam 6 MB, sem diferença que se veja. Os vídeos das fases usam 30 e 44: cerca de 1,9 MB cada um, 24% menos, com a mesma cara até

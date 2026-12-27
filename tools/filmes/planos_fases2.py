@@ -993,7 +993,7 @@ def posse7a(_):
     aceso.em(n); apagado.em(n); papel = Confete(sc, 170, (-2.4, 2.8, 0.0, 2.7, -3.0, 0.2), 5, FESTA, luz_=0.03); diz = [("vivian", gravada("filme-posse-7.n1", 0.5))]; sem_luz("toninho", "filme.002"); cheia = luz(sc, "area", (-0.3, 1.75, 2.6), 26, "#fff0dc", (-0.9, 1.4, 0.4), 0.6); coladas = luz_colada(sc, "placa_g", "filme", "filme.001", cheia.name); verm = luz(sc, "area", (-0.66, 2.16, 0.42), 1.0, "#ff3a34", (-0.8, 1.2, 1.2), (0.6, 0.2))
 
     def q(t):
-        on = t >= 0.46 and not 0.54 <= t < 0.62; aceso.some(not on); apagado.some(on); verm.data.energy = 26.0 if on else 0.0; k = suave(t, 0.62, 1.72); p = mix((-0.30, 1.86, 1.62), (0.06, 1.45, 3.02), k) + na_mao(t, 0.5); placa.olha = p; animar(gente, t, p, 0.05, vozes=diz); papel.em(t); [setattr(o, "location", p0 + B(placa.voo)) for o, p0 in coladas]
+        on = t >= 0.46; aceso.some(not on); apagado.some(on); verm.data.energy = 26.0 if on else 0.0; k = suave(t, 0.62, 1.72); p = mix((-0.30, 1.86, 1.62), (0.06, 1.45, 3.02), k) + na_mao(t, 0.5); placa.olha = p; animar(gente, t, p, 0.05, vozes=diz); papel.em(t); [setattr(o, "location", p0 + B(placa.voo)) for o, p0 in coladas]
         enquadrar(cam, p, mix((-0.60, 2.17, 0.32), (0.02, 1.545, 0.3), k), mix(n, olho(gente[0][0]), k), 33 + 3 * k)
     rostos_livres(q, papel, gente, 2.9, (0.06, 1.45, 3.02)); return sc, q
 
@@ -1038,17 +1038,18 @@ def luz_da_praca(sc, palco=False):
 
 @plano("festa-7", *FESTA_["a"])
 def festa7a(_):
-    """O bolo da carreira: sete andares, um por fase. Ele gira, e falta a fatia de cima a baixo. A tampa da urna está mastigando."""
+    """O bolo da carreira: sete andares, um por fase. Ele gira, e falta a fatia de cima a baixo. A tampa da urna está mastigando.
+    A câmera sobe devagar e de longe: de perto e depressa, as faixas claras e escuras do bolo passavam pela tela como um pisca-pisca."""
     sc, info = abrir("festa7"); luz_da_praca(sc, True); bolo, urna, tampa, prato = (Objeto(sc, n, 1.0, CARGOS) for n in ("bolo_g", "urna_g", "tampa_g", "fatia_g")); X, Z = float(URNA[0]), float(URNA[2]) - 0.06; n = Ator(sc, "toninho", X, Z, -0.10, PALCO); ch = Chapeu(sc, n, 1, -0.2); creme = Creme(sc, n); cam = camera(sc, 32, 1.6); papel = Confete(sc, 260, (-3.4, 3.2, 0.5, 4.2, -3.0, 0.6), 6, FESTA, luz_=0.05); voz = gravada("filme-festa-7.n2", 4.12); T = 3.84; urna.em(URNA, -0.08)
     luz(sc, "area", (-0.6, 2.2, 0.4), 34, "#ffe9cc", (-1.45, 1.6, -1.66), 0.7); luz(sc, "area", (0.7, 2.3, 0.3), 30, "#ffe9cc", (X, 1.8, Z), 0.6)
 
     def q(t):
-        sobe = suave(t, 0.10, 1.90); abre, gira_, vai = suave(t, 1.75, 2.35), suave(t, 1.98, 2.98), suave(t, 3.02, 3.58); perto = suave(t, 3.70, 4.02); u = max(0.0, t - T); pula = 1 - math.exp(-9.5 * u) * math.cos(12 * u) if t > T else 0.0; pego = suave(t, T, T + 0.16); masca = (1 - pego) * (0.5 + 0.5 * math.sin(2 * PI * 2.3 * t)); bolo.em(BOLO_G, 0.22 + (PI - 0.10) * gira_); papel.em(t)
-        p = mix(mix(mix((-0.86, 1.10, -0.12), (-1.02, 2.14, 0.02), sobe), (-0.92, 1.72, 1.42), abre), mix((0.84, 1.62, 0.92), (0.90, 1.86, 0.30), perto), vai) + na_mao(t, 0.4); y = PALCO - 1.62 + 1.44 * pula; n.lugar(X, Z, -0.10, y); n.limpo(); n.gesto("Marmita", t); n.girar("spine_02", (0, 0, 1), 3.0 * math.sin(2 * PI * 0.55 * t) * pego); n.fk(); sai = suave(t, T + 0.12, T + 0.38); prato_na_mao(n, frente(n, -0.15 * sai, 1.16 + 0.05 * sai, 0.17 + 0.19 * sai)); n.fk(); n.olhar(p, 0.92); n.rosto(boca_m=0.0, boca_aberta=0.10 * (1 - pego), sorriso=0.30 + 0.60 * suave(t, 4.30, 4.75) * (1 - 0.5 * (voz.falando(t) if voz else 0)), olhos_abertos=0.75 * pego * (1 - 0.7 * suave(t, 4.4, 4.9)), sobrancelha_surpresa=0.85 * pego * (1 - 0.65 * suave(t, 4.4, 4.9)))
+        sobe = suave(t, 0.0, 2.0); abre, gira_, vai = suave(t, 1.75, 2.35), suave(t, 1.98, 2.98), suave(t, 3.02, 3.58); perto = suave(t, 3.70, 4.02); u = max(0.0, t - T); pula = 1 - math.exp(-9.5 * u) * math.cos(12 * u) if t > T else 0.0; pego = suave(t, T, T + 0.16); masca = (1 - pego) * (0.5 + 0.5 * math.sin(2 * PI * 2.3 * t)); bolo.em(BOLO_G, 0.22 + (PI - 0.10) * gira_); papel.em(t)
+        p = mix(mix(mix((-0.92, 1.50, 0.62), (-0.98, 1.96, 0.62), sobe), (-0.92, 1.72, 1.42), abre), mix((0.84, 1.62, 0.92), (0.90, 1.86, 0.30), perto), vai) + na_mao(t, 0.4); y = PALCO - 1.62 + 1.44 * pula; n.lugar(X, Z, -0.10, y); n.limpo(); n.gesto("Marmita", t); n.girar("spine_02", (0, 0, 1), 3.0 * math.sin(2 * PI * 0.55 * t) * pego); n.fk(); sai = suave(t, T + 0.12, T + 0.38); prato_na_mao(n, frente(n, -0.15 * sai, 1.16 + 0.05 * sai, 0.17 + 0.19 * sai)); n.fk(); n.olhar(p, 0.92); n.rosto(boca_m=0.0, boca_aberta=0.10 * (1 - pego), sorriso=0.30 + 0.60 * suave(t, 4.30, 4.75) * (1 - 0.5 * (voz.falando(t) if voz else 0)), olhos_abertos=0.75 * pego * (1 - 0.7 * suave(t, 4.4, 4.9)), sobrancelha_surpresa=0.85 * pego * (1 - 0.65 * suave(t, 4.4, 4.9)))
         if voz:
             n.fala(voz, t)
         n.aplicar(t, 0.0, pego); ch.em(); creme.em(); n.fk(); prato.em(frente(n, -0.15 * sai, 1.172 + 0.05 * sai, 0.17 + 0.19 * sai), n.ry - 0.80); prato.some(t < T + 0.07); tampa.em(URNA + np.array([0.0, 0.402, -0.270]), -0.08, -(0.03 + 0.10 * masca + 2.05 * min(1.12, pula)))
-        alvo = mix(mix(mix((-1.45, 1.03, -1.60), (-1.45, 2.02, -1.62), sobe), (-1.36, 1.60, -1.66), abre), mix((X, 1.42, Z + 0.2), (X, 1.80, Z), perto), vai); enquadrar(cam, p, alvo, mix(mix((-1.45, 1.1, -1.2), (-1.45, 1.6, -1.3), abre), (X, 1.7, Z + 0.15), vai), 31 + 5 * abre - 2 * vai)
+        alvo = mix(mix(mix((-1.45, 1.44, -1.61), (-1.45, 1.82, -1.62), sobe), (-1.36, 1.60, -1.66), abre), mix((X, 1.42, Z + 0.2), (X, 1.80, Z), perto), vai); enquadrar(cam, p, alvo, mix(mix((-1.45, 1.1, -1.2), (-1.45, 1.6, -1.3), abre), (X, 1.7, Z + 0.15), vai), 31 + 5 * abre - 2 * vai)
     lente_livre(sc, q, papel, 5.8)
     return sc, q
 

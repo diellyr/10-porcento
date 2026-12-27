@@ -78,29 +78,31 @@ describe("fim de cada fase", () => {
   it("quem encerra no meio vai direto para o balanço", () => { for (let nv = 1; nv <= 7; nv++) expect(encerramento(partida(nv, "balanco-parcial"), false), String(nv)).toBeNull(); });
 });
 
-const FASES_COM_VIDEO = [1, 2, 3, 4], VIDEOS = ["vitoria", "prisao", ...FASES_COM_VIDEO.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
+const FASES = [1, 2, 3, 4, 5, 6, 7], VIDEOS = ["vitoria", "prisao", ...FASES.flatMap((n) => [`posse-${n}`, `festa-${n}`] as const)] satisfies FilmeId[];
 describe("vídeos", () => {
   it("vitória só para quem venceu sem desvio; prisão só para o final “imperador”; festa para toda fase terminada, com qualquer resultado", () => {
     expect(filmeDoFim(partida(7, "presidencia"))).toBe("vitoria"); expect(filmeDoFim(partida(7, "imperador"))).toBe("prisao");
-    for (const nv of [...seis, 7]) {
-      const tem = FASES_COM_VIDEO.includes(nv);
-      for (const id of [...(nv < 7 ? ["reconhecimento", "responsabilizacao"] as const : []), "gestao-insuficiente"] as const) expect(filmeDoFim(partida(nv, id)), `${nv} ${id}`).toBe(tem ? `festa-${nv}` : null);
+    for (const nv of FASES) {
+      for (const id of [...(nv < 7 ? ["reconhecimento", "responsabilizacao"] as const : []), "gestao-insuficiente"] as const) expect(filmeDoFim(partida(nv, id)), `${nv} ${id}`).toBe(`festa-${nv}`);
       expect(filmeDoFim({ ...partida(nv, "balanco-parcial"), phase: "abandonada" }), `${nv}: largar no meio não tem festa`).toBeNull();
       expect(filmeDoFim({ ...partida(nv, "reconhecimento"), phase: "jogando", ending: null }), `${nv}: fase em andamento`).toBeNull();
-      expect(filmeDoComeco(nv), `posse ${nv}`).toBe(tem ? `posse-${nv}` : null);
+      expect(filmeDoComeco(nv), `posse ${nv}`).toBe(`posse-${nv}`);
     }
   });
   it("na festa, a última fala muda com o resultado: desvio nunca é comemorado em silêncio", () => {
-    for (const nv of FASES_COM_VIDEO) {
+    for (const nv of seis) {
       const fim = (id: EndingResult["id"]) => falasDoFilme(`festa-${nv}`, partida(nv, id)), ultimas = (["reconhecimento", "responsabilizacao", "gestao-insuficiente"] as const).map((id) => fim(id).at(-1)!);
       expect(new Set(ultimas.map((x) => x.texto)).size).toBe(3); expect(ultimas.map((x) => x.so)).toEqual(["boa", "desvio", "fraca"]); expect(ultimas[1]!.quem).toBe("celia");
       for (const id of ["reconhecimento", "responsabilizacao", "gestao-insuficiente"] as const) expect(fim(id)).toHaveLength(4);
     }
+    // na última fase, a vitória e o desvio têm vídeo próprio: a festa é de quem perdeu a eleição, ou venceu e ficou abaixo do mínimo
+    const [perdeu, venceu] = [false, true].map((v) => falasDoFilme("festa-7", partida(7, "gestao-insuficiente", { eleicao: { pct: v ? 52.4 : 41.37, venceu: v } }))) as [ReturnType<typeof falasDoFilme>, ReturnType<typeof falasDoFilme>];
+    expect([perdeu.at(-1)!.so, venceu.at(-1)!.so]).toEqual(["fraca", "eleita"]); expect(perdeu).toHaveLength(4); expect(venceu).toHaveLength(4); expect(perdeu.at(-1)!.texto).not.toBe(venceu.at(-1)!.texto);
   });
   it("a narração está gravada e entra na ordem, sem uma fala por cima da outra", () => {
     const todas = new Set(falasDoJogo().map((f) => f.id));
     for (const f of Object.values(FILMES)) {
-      for (const d of ["boa", "desvio", "fraca"] as const) {
+      for (const d of ["boa", "desvio", "fraca", "eleita"] as const) {
         const L = f.falas.filter((x) => !x.so || x.so === d), fim = L.map((x) => x.t + statSync(`public/audio/vozes/filme-${f.id}.${x.id}.mp3`).size / 8000 - 0.08); // MP3 de 64 kbit/s constantes; o formato acrescenta 0,08 s de silêncio
         L.slice(1).forEach((x, i) => expect(x.t, `${f.id} ${x.id}`).toBeGreaterThan(fim[i]!)); expect(fim.at(-1), `${f.id}: a última fala cabe no vídeo`).toBeLessThan(f.dura);
       }
@@ -108,16 +110,16 @@ describe("vídeos", () => {
     }
   });
   it("na posse, o letreiro diz o nome do lugar daquela fase, e as fichas dizem o que cada vídeo mostra", () => {
-    const lugar: Record<number, string> = { 1: "UPA 24h Dona Esperança", 2: "Secretaria Municipal de Saúde de Vila Esperança", 3: "Consórcio Intermunicipal de Saúde da Região de Vila Esperança", 4: "Secretaria Estadual de Saúde" };
-    for (const n of FASES_COM_VIDEO) {
-      const posse = FILMES[`posse-${n}`]!, festa = FILMES[`festa-${n}`]!, L = posse.letreiros(partida(n, "reconhecimento")); expect(L.map((l) => l.detalhe), `fase ${n}`).toEqual([lugar[n]]);
+    const lugar: Record<number, string> = { 1: "UPA 24h Dona Esperança", 2: "Secretaria Municipal de Saúde de Vila Esperança", 3: "Consórcio Intermunicipal de Saúde da Região de Vila Esperança", 4: "Secretaria Estadual de Saúde", 5: "Agência Federal de Programas de Saúde", 6: "Ministério da Saúde", 7: "Presidência da República" };
+    for (const n of FASES) {
+      const posse = FILMES[`posse-${n}`]!, festa = FILMES[`festa-${n}`]!, L = posse.letreiros(partida(n, "reconhecimento")); expect(L.map((l) => [l.rotulo, l.detalhe]), `fase ${n}`).toEqual([[n === 7 ? "Candidatura" : "Posse", lugar[n]]]);
       expect(festa.titulo).toContain(`fase ${n}`); for (const f of [posse, festa]) { expect(f.descricao, f.id).toMatch(/^Vídeo: [^A-Z].{60,}\.$/); expect(f.descricao, f.id).not.toMatch(/PROVISÓRIO|\b(?:o gestor|a gestora|eleito|eleita)\b/i); }
     }
     expect(new Set(Object.values(FILMES).map((f) => f.descricao)).size).toBe(VIDEOS.length); expect(new Set(Object.values(FILMES).map((f) => f.titulo)).size).toBe(VIDEOS.length);
   });
   it("os letreiros entram um de cada vez, com o nome e os números da partida", () => {
     const boa = partida(7, "presidencia", { eleicao: { pct: 57.31, venceu: true } }), ruim = partida(7, "imperador", { personal: desvio, bens: 77_777.77 });
-    const fases = FASES_COM_VIDEO.flatMap((n) => [[partida(n, "reconhecimento"), FILMES[`posse-${n}`]!], [partida(n, "responsabilizacao", { personal: desvio, bens: 54_321.98 }), FILMES[`festa-${n}`]!]] as const);
+    const fases = FASES.flatMap((n) => [[partida(n, "reconhecimento"), FILMES[`posse-${n}`]!], [partida(n, "responsabilizacao", { personal: desvio, bens: 54_321.98 }), FILMES[`festa-${n}`]!]] as const);
     for (const [s, f] of [[boa, FILMES.vitoria], [ruim, FILMES.prisao], ...fases] as const) {
       const L = f.letreiros(s); let antes = 0;
       for (const l of L) { expect(l.de, l.texto).toBeGreaterThanOrEqual(antes); expect(l.ate - l.de, l.texto).toBeGreaterThan(3); antes = l.ate; } // mais de 3 segundos para ler
