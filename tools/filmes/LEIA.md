@@ -49,7 +49,7 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 
 | Arquivo | Para quê |
 |---|---|
-| `atores.py` | personagem do jogo com esqueleto, mãos e as formas de rosto da fala |
+| `atores.py` | personagem do jogo com esqueleto, mãos e as formas de rosto da fala; `--palmas <ator>…` só acerta a cor da palma em atores já montados |
 | `cenarios.py` | estúdio, praça, palácio por dentro e por fora, sala do trono, objetos |
 | `palco.py` | luz, câmera, movimento, boca no ritmo da gravação, multidão, confete |
 | `planos.py` | os 14 planos: quem aparece, o que faz e para onde a câmera olha |
