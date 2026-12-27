@@ -97,7 +97,7 @@ def corredor(s):
     for q, t, sub in ((-1, "ENTRADA", "pegue a senha e a paciência"), (1, "ENTRADA", "a saída fica do outro lado")):      # capachos e rampas
         with s.em(q * 16.35, Y_CALCADA, 0):
             s.prisma("concreto#c9c2b2", [(-0.65 * q, 0.0), (0.65 * q, 0.0), (-0.65 * q, 0.127)][::q], 2.1, -1.05, plano="xy", r=0.004)
-        K.no_chao(s, f"capacho{q}", q * 14.55, 0.0, 1.35, 0.78, f'<div class="f c col" style="background:#2d3a2f;color:#e9e2c8;border:5cqh solid #b9a25a"><div class="pb" style="font-size:36cqh;line-height:1">{t}</div><div class="b" style="font-size:12.5cqh">{sub}</div></div>', ry=0.0, y=0.0125, ppm=200); s.caixa("carpete#2d3a2f", (q * 14.55, 0.0008, 0.0), (1.39, 0.011, 0.82), 0.003, sem="b", mapa=False)
+        K.no_chao(s, f"capacho{q}", q * 14.55, 0.0, 1.35, 0.78, f'<div class="f c col" style="background:#2d3a2f;color:#e9e2c8;border:5cqh solid #b9a25a"><div class="pb" style="font-size:27cqh;line-height:1.1">{t}</div><div class="b" style="font-size:12.5cqh">{sub}</div></div>', ry=0.0, y=0.0125, ppm=200); s.caixa("carpete#2d3a2f", (q * 14.55, 0.0008, 0.0), (1.39, 0.011, 0.82), 0.003, sem="b", mapa=False)
 
 
 def fundamental(s):

@@ -422,6 +422,8 @@ Imagens em `docs/capturas/`: `0.14.0-antes-depois-1.webp` e `-2.webp` (mesma câ
 - *Espera das salas*: faixa preta ao lado do pátio enquanto ele não chegava, e uma sala que travasse no download impedia as seguintes de chegar. Agora a fila segue depois de 15 segundos.
 - *Mapa do modo 2D*: a área de cada sala cobria o mapa inteiro, e o centro do botão caía em outra sala (leitor de tela e controle por voz clicavam no lugar errado). O botão agora tem o tamanho da sala.
 - *Placas do mapa no celular*: os avisos "Você está aqui" e "Caso" empurravam a placa da sala atual, que saía da imagem ou cobria as vizinhas (191 casos em 7 larguras, com o jogador em cada uma das 36 salas; agora nenhum).
+- *Placas com letra cortada* (corrigido na 0.18.1): em 15 salas, alguma palavra era maior que a placa e perdia um pedaço na borda. A ferramenta que desenha as artes agora mede cada texto e avisa
+  (`texto cortado: …`); depois do conserto, nenhum aviso em nenhuma das 15.
   No mapa estreito, a sala atual tem placa azul e o caso leva 📍 na placa; os avisos por extenso ficam no mapa largo.
 - *Imagens da página inicial*: duas tinham saído antes de o pátio e o cofre terminarem de carregar. A de compartilhamento (`og.jpg`) ainda tinha a Célia e o Gestor antigos.
 

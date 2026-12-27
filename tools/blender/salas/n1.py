@@ -250,7 +250,7 @@ def cofre(s):
         with s.em(0, 0.92, 0, rx=0.42):
             s.caixa("mogno", (0, 0, 0), (0.78, 0.03, 0.56), 0.008); s.caixa("mogno", (0, 0.03, 0.27), (0.78, 0.035, 0.02), 0.005); s.caixa("couro#6a1f1f~.5", (0, 0.03, 0), (0.70, 0.012, 0.48), 0.003)
             for q in (-1, 1):
-                pag = Q.tela("", Q.tabela(["Dia", "Entrou", "Saiu"], [["02", "R$ 100", "R$ 90"], ["05", "R$ 200", "R$ 180"], ["09", "R$ 300", "R$ 270"], ["12", "R$ 400", "R$ 360"], ["18", "R$ 500", "R$ 450"], ["23", "R$ 900", "R$ 810"]], "7cqh"), claro=True).replace('class="top"', 'class="top" hidden style="display:none"') if q < 0 else '<div class="f c col mao" style="background:#f7f1de;color:#24407a;font-size:15cqh;line-height:1.1;padding:5cqw"><div>E os outros<br><b style="color:#b3261e">10%</b><br>cadê?</div></div>'
+                pag = Q.tela("", Q.tabela(["Dia", "Entrou", "Saiu"], [["02", "R$ 100", "R$ 90"], ["05", "R$ 200", "R$ 180"], ["09", "R$ 300", "R$ 270"], ["12", "R$ 400", "R$ 360"], ["18", "R$ 500", "R$ 450"], ["23", "R$ 900", "R$ 810"]], "6.2cqh"), claro=True).replace('class="top"', 'class="top" hidden style="display:none"') if q < 0 else '<div class="f c col mao" style="background:#f7f1de;color:#24407a;font-size:15cqh;line-height:1.1;padding:5cqw"><div>E os outros<br><b style="color:#b3261e">10%</b><br>cadê?</div></div>'
                 s.caixa("folhas", (q * 0.168, 0.042, 0), (0.33, 0.030, 0.45), 0.004)
                 with s.em(q * 0.168, 0.0735, 0, rx=-PI / 2):
                     s.arte("livro_e" if q < 0 else "livro_d", 0.32, 0.44, pag, ppm=420)
@@ -313,7 +313,7 @@ def observacao(s, cx, cz):
             s.caixa(verde, (xx, 0, 0.03), (0.06, 2.06, 0.09), 0.006)
         s.caixa(verde, (-0.61, 2.0, 0.03), (1.42, 0.06, 0.09), 0.006); s.caixa(verde, (-0.61, 0, 0.032), (0.035, 2.0, 0.05), 0.004)
         with s.em(-0.61, 1.0, 0.005):
-            s.arte("dentro", 1.30, 2.0, '<div class="f" style="background:linear-gradient(180deg,#fff7e4 0 70%,#cfd9d2 70%);position:relative"><div style="position:absolute;inset:12% 14% 30% 14%;background:#fff;border-radius:2cqw"></div><div class="f c pb" style="position:absolute;left:0;top:18%;height:14%;color:#2f9a5f;font-size:13cqw">OBSERVAÇÃO</div><div style="position:absolute;left:20%;bottom:22%;width:60%;height:13%;background:#2f9a5f"></div><div style="position:absolute;left:18%;bottom:34%;width:64%;height:3%;background:#c9b48a"></div></div>', brilho=0.08, asp=0.06, ppm=110)
+            s.arte("dentro", 1.30, 2.0, '<div class="f" style="background:linear-gradient(180deg,#fff7e4 0 70%,#cfd9d2 70%);position:relative"><div style="position:absolute;inset:12% 14% 30% 14%;background:#fff;border-radius:2cqw"></div><div class="f c pb" style="position:absolute;left:0;top:18%;height:14%;color:#2f9a5f;font-size:9.6cqw">OBSERVAÇÃO</div><div style="position:absolute;left:20%;bottom:22%;width:60%;height:13%;background:#2f9a5f"></div><div style="position:absolute;left:18%;bottom:34%;width:64%;height:3%;background:#c9b48a"></div></div>', brilho=0.08, asp=0.06, ppm=110)
         for q in (-1, 1):
             s.caixa(K.CROMO, (-0.61 + q * 0.075, 0.80, 0.062), (0.022, 0.52, 0.022), 0.008)
         janela(0.86, 1.36, 1.10, 1.02, "leito1", leito("72", "#5fb48a")); s.caixa("liso#fbfbf8~.5", (-0.61, 2.16, 0.30), (1.62, 0.07, 0.62), 0.012)
@@ -349,7 +349,7 @@ def patio(s, pronta=False):
     # vagas
     for x in (-4.62, -2.70, -0.62):
         K.no_chao(s, "faixa_b", x, -0.55, 0.10, 3.5, '<div style="width:100%;height:100%;background:#efece2"></div>', ppm=40)
-    K.no_chao(s, "vaga", -3.66, 2.18, 1.6, 0.42, f'<div class="f c pb" style="background:#6d7076;color:#f3efe2;font-size:52cqh">AMBULÂNCIA</div>', ppm=170)
+    K.no_chao(s, "vaga", -3.66, 2.18, 1.6, 0.42, f'<div class="f c pb" style="background:#6d7076;color:#f3efe2;font-size:46cqh">AMBULÂNCIA</div>', ppm=170)
     P.furgao(s, -3.66, -0.52, -PI / 2); K.no_chao(s, "vaga", -1.66, 2.18, 1.6, 0.42, None)
     # na segunda vaga: a ambulância parada desde março ou, quando o gestor enriquece, o carro dele. O volume comum aos dois tapa a luz do chão.
     with s.em(-1.66, 0, -0.72, -PI / 2 + 0.05):

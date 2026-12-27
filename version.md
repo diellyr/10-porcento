@@ -1,6 +1,6 @@
 # Versão do Brasil Fiscal e do MEUS 10%
 
-**Versão atual: 0.18.0**
+**Versão atual: 0.18.1**
 
 A versão segue [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`) e aparece ao lado do nome da ferramenta
 (cabeçalho do site, painel admin, tela de login e, no jogo, ao lado do título MEUS 10% no menu e na página inicial). A fonte única do número é o campo `version` do `package.json`; este
@@ -23,6 +23,15 @@ número da versão** (passo 1 abaixo): sem mudar o número, ninguém é avisado.
 - **MAIOR** (1.0.0): mudança incompatível ou marco de produção.
 
 ## Histórico
+
+### 0.18.1 — 2026-12-26
+
+- **Placas e cartazes das salas sem letra cortada.** Algumas palavras saíam sem um pedaço, porque a letra era maior que a placa:
+  - nas fachadas da agência federal e do ministério, o capacho “ENTRADA”;
+  - no comitê, no estúdio e na praça, os cartazes de campanha e as sacolas “BARÃO” e “GRÁTIS”;
+  - na controladoria, o cartaz “O SUMIÇO DA NOTA”; na comissão, o painel de fotos e as placas dos microfones;
+  - na UPA, na UBS, no planejamento, na secretaria e no hospital regional, cartazes, quadros, monitores, a vaga da ambulância e o livro do cofre.
+- As imagens do modo 2D e as vistas aéreas foram refeitas com as placas certas. Nada mais mudou nas salas.
 
 ### 0.18.0 — 2026-12-26
 

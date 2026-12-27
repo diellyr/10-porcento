@@ -136,7 +136,7 @@ def comissao_congresso(s):
     with s.parede("W", -2.10, 0, 0.0):
         s.caixa("liso#1f5a3c~.5", (0, 0.10, 0.03), (2.5, 2.35, 0.05), 0.012)
         with s.em(0, 1.30, 0.0565):
-            s.arte("painelfoto", 2.42, 2.20, '<div class="f" style="background:#1f5a3c;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;justify-items:center;color:#fff;padding:2cqh">' + "".join(f'<div class="pb" style="font-size:7.2cqh;line-height:.98;text-align:center;opacity:{1 if (i + i // 4) % 2 else .55}">{"SAÚDE É<br>PRIORIDADE" if (i + i // 4) % 2 else "NA FOTO<br>TAMBÉM"}</div>' for i in range(20)) + "</div>", ppm=230)
+            s.arte("painelfoto", 2.42, 2.20, '<div class="f" style="background:#1f5a3c;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;color:#fff;padding:2cqh">' + "".join(f'<div class="pb" style="font-size:4.7cqh;line-height:1;text-align:center;opacity:{1 if i % 2 else .55}">{"SAÚDE É<br>PRIORIDADE" if i % 2 else "NA FOTO<br>TAMBÉM"}</div>' for i in range(18)) + "</div>", ppm=230)
     for i, (w, h) in enumerate(((0.62, 0.42), (0.62, 0.21))):
         with s.em(-4.18 + i * 0.62, 0, 2.18):
             s.caixa("liso#2b2f36~.6", (0, 0, 0), (w, h, 2.1), 0.006); s.caixa("carpete#c8323c", (0, h, 0), (w, 0.012, 2.1), 0.004)
@@ -186,7 +186,7 @@ def controladoria(s):
     # o canto do romance policial
     s.modelo("poltrona_classica", -3.55, 0, 2.35, PI / 2 + 0.55, 1.0); s.modelo("mesa_lateral", -2.62, 0, 2.95, 0.2, 0.95)
     K.cabideiro(s, -4.25, 1.05, md, "tecido#c2a06c"); s.torno("tecido#7a6248", (-4.25, 1.735, 1.05), [(0, 0), (0.17, 0.0), (0.175, 0.008), (0.10, 0.02), (0.095, 0.11), (0.05, 0.125), (0, 0.115)], 24); s.torno("liso#2a1f18~.6", (-4.25, 1.757, 1.05), [(0.101, 0), (0.1015, 0.022), (0.098, 0.022)], 24)
-    K.cartaz(s, "W", -2.35, 1.72, 0.66, 0.92, "filme", '<div class="f c col" style="background:linear-gradient(#141821,#33404a);color:#f3e7c4;padding:6cqh;text-align:center"><div class="pb" style="font-size:13cqh;line-height:.95;color:#e8b84a">O SUMIÇO<br>DA NOTA</div>' + Q.icone("search", "#f3e7c4", 2.0, "font-size:30cqh;margin:5cqh 0") + '<div class="b" style="font-size:6.4cqh">um caso da Controladoria</div></div>', md)
+    K.cartaz(s, "W", -2.35, 1.72, 0.66, 0.92, "filme", '<div class="f c col" style="background:linear-gradient(#141821,#33404a);color:#f3e7c4;padding:6cqh;text-align:center"><div class="pb" style="font-size:9.4cqh;line-height:1;color:#e8b84a;white-space:nowrap">O SUMIÇO<br>DA NOTA</div>' + Q.icone("search", "#f3e7c4", 2.0, "font-size:30cqh;margin:5cqh 0") + '<div class="b" style="font-size:6.4cqh">um caso da Controladoria</div></div>', md)
     s.modelo("mala", 3.65, 0, 2.85, 0.25, 0.9); K.vaso(s, "samambaia", 4.12, -3.02, 0.9); K.lixeira(s, 2.15, 1.55, "liso#2a1f18~.5")
     s.info["pontos"] = {"dossie": [0.57, 1.15, 0.17], "quadro-processos": [3.32, 2.05, -3.2]}
     s.info["pessoas"] = [[2.55, 0.65], [-1.55, 1.85]]; c = [(mx + 1.40 * math.cos(a), mz - 1.40 * math.sin(a), math.atan2(-math.cos(a), math.sin(a)), 0.45) for a in (2.35, 0.85)]; s.info["figurantes"] = [[round(v, 3) for v in p] for p in c]; s.info["gestor"] = [1.35, 2.45, 0.0]

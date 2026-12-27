@@ -25,7 +25,7 @@ const ESTADOS = {
 const PROVA = { recepcao: { degradacao: 2, filaNivel: 4 }, farmacia: { degradacao: 2, estoqueNivel: 0 }, enfermagem: { degradacao: 2, equipe: 2 }, patio: { luxo: 2 }, "patio-pronto": { luxo: 2 }, secretaria: { melhoria: 2, luxo: 3 }, ubs: { melhoria: 2 } };
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), t0 = Date.now(); let ruins = 0;
+const b = await chromium.launch({ executablePath: E.PW_CHROMIUM_PATH || undefined, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), t0 = Date.now(); let ruins = 0;
 for (const nivel of niveis.length ? niveis : [1, 2, 3, 4, 5, 6, 7]) {
   const mapa = !!E.MAPA, [w, h] = mapa ? [1400, 868] : [1600, 900], pg = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: DPR }), erros = [];
   pg.on("pageerror", (e) => erros.push(String(e).slice(0, 200))); pg.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/favicon|DevTools|GPU stall|swiftshader/i.test(m.text())) erros.push(m.text().slice(0, 200)); });

@@ -207,7 +207,7 @@ def ubs(s):
     K.cadeira_giratoria(s, "tecido#2f8f72", x=-2.90, z=-2.22, ry=0.0)
     K.estante(s, 1.75, 2.05, 0.34, 5, "liso#eef2ee~.45", x=-3.70, z=-3.16, recheio="az", cores=["#4fb596", "#e8b84a", "#4f9fd0", "#e9ece6"], cornija=False)
     with s.parede("N", -2.35, 1.80):
-        K.quadro_branco(s, "visitas", 0.86, 1.10, Q.lousa("VISITAS DE HOJE", ["Dona Zefa", "Seu Raimundo", "Rua 7 inteira", "Cachorro bravo ✗"], riscadas=(3,)))
+        K.quadro_branco(s, "visitas", 0.86, 1.10, Q.lousa("VISITAS DE HOJE", ["Dona Zefa", "Seu Raimundo", "Rua 7 inteira", "Cachorro bravo ✗"], riscadas=(3,), tam=11))
     # vacinas
     P.geladeira(s, 2.62, -2.98, 0.0, 0.92, 2.0, 0.68, "VACINAS", "+4,0 °C", 0.92, "#2f8f72"); P.geladeira(s, 3.62, -2.98, 0.0, 0.92, 2.0, 0.68, "NÃO DESLIGUE", "+4,1 °C", 0.75, "#c8323c")
     s.tubo("liso#e8852a~.5", [(4.10, 0.35, -3.30), (4.24, 0.02, -3.05), (4.28, 0.015, -2.4), (4.52, 0.015, -2.1), (4.62, 0.30, -1.9)], 0.010, 6, 0.10)

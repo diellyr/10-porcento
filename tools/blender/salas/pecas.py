@@ -817,7 +817,7 @@ def imprensa(s, x, y, z, ry=0.0, n=7, larg=0.62, semente=3, ini=0):
             with s.em(px, h - 0.045, -0.012, 0.12 * (i - n / 2) / n, 0.32):
                 s.caixa(f"liso{c}~.4", (0, 0, 0), (0.066, 0.05, 0.066), 0.008); s.esfera(f"tecido{c}", (0, 0.082, 0), 0.030, 12, 1.15)
                 with s.em(0, 0.025, 0.0335):
-                    s.arte("im_" + t, 0.056, 0.036, Q.texto_simples(t, c, "#ffffff"), ppm=500)
+                    s.arte("im_" + t, 0.056, 0.036, Q.texto_simples(t, c, "#ffffff", tam=f"min(62cqh,{118 / max(len(t), 4):.1f}cqw)"), ppm=500)
 
 
 def guarda_volumes(s, x, z, ry=0.0, w=1.7, d=0.95, h=0.62, cor="papelao", rot="INSUMOS"):
@@ -941,7 +941,7 @@ def sacola(s, x, y, z, ry=0.0, cor="#6a4fa8", texto="BARÃO", e=1.0, cheia=True)
         else:
             s.caixa("liso#1c1a1d~.8", (0, h - 0.02, 0), (w - 0.01, 0.004, d - 0.01), 0.001)
         with s.em(0, h * 0.52, d / 2 + 0.0012):
-            s.arte("sac_" + texto, 0.24, 0.17, f'<div class="f c pd" style="background:{cor};color:#ffe9a8;font-size:{min(56, 250 / max(len(texto), 3)):.0f}cqh">{texto}</div>', ppm=360)
+            s.arte("sac_" + texto, 0.24, 0.17, f'<div class="f c pd" style="background:{cor};color:#ffe9a8;font-size:{min(56, 185 / max(len(texto), 3)):.0f}cqh">{texto}</div>', ppm=360)
 
 
 def baloes(s, x, z, h=2.1, n=9, cores=("#e8b84a", "#2a5be0", "#3f8f5a", "#c8323c", "#f4f3ee"), semente=2, y=0.0):
