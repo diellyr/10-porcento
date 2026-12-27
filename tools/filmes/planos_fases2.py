@@ -710,6 +710,14 @@ def sem_luz(quem, *luzes):
         bpy.data.objects[n].light_linking.receiver_collection = c
 
 
+def luz_colada(sc, peca, *luzes):
+    """Dá a `peca` cópias só dela dessas luzes, para andarem junto. A placa da promessa voa até a lente, cruza as luzes da frente, estourava de branco e apagava no último quadro."""
+    sem_luz(peca, *luzes); so = bpy.data.collections.new(f"so_{peca}"); [so.objects.link(o) for o in bpy.data.objects if o.type == "MESH" and peca in o.name.lower()]; L = []
+    for n in luzes:
+        o = bpy.data.objects[n].copy(); o.data = o.data.copy(); o.light_linking.receiver_collection = o.light_linking.blocker_collection = so; sc.collection.objects.link(o); L.append((o, np.array(o.location)))
+    return L
+
+
 def preso(o, p, v, ry=0.0, rx=0.0, rz=0.0):
     """Põe o objeto de modo que o ponto `v` dele (nos eixos dele) caia em `p`. Devolve a função que leva qualquer ponto do objeto para a cena."""
     R = gira((0, 0, 1), ry) @ gira((1, 0, 0), rx) @ gira((0, -1, 0), rz); c = np.asarray(p, float) - J(R @ B(v)) * o.esc; o.em(c, ry, rx, rz); return lambda u: c + J(R @ B(u)) * o.esc
@@ -963,7 +971,7 @@ class Placa:
     """A Vivian mostra a promessa sem fonte e joga para fora, por cima da câmera. `vira_`, `joga`: instantes."""
 
     def __init__(s, sc, gira_=1.86, joga=3.10):
-        s.o = Objeto(sc, "placa_g", 1.0, CARGOS); s.g, s.j = gira_, joga; s.olha = None
+        s.o = Objeto(sc, "placa_g", 1.0, CARGOS); s.g, s.j = gira_, joga; s.olha = None; s.voo = np.zeros(3)
 
     def antes(s, a, t, f):
         j = s.j; atras, solta = pulso(t, j - 0.17, j - 0.06, j - 0.05, j + 0.03), suave(t, j - 0.05, j + 0.05); a.limpo(); a.gesto("Parado", t + f); e = pulso(t, 0.30, 0.62, 1.62, 2.05); a.gesto("Torcida", t, 0.95 * e, "braço_r"); a.girar("spine_02", (0, 0, 1), 2.0 * math.sin(COMPASSO / 2 * t) - 5 * atras); a.girar("spine_02", (0, 1, 0), 16 * atras - 14 * solta); a.girar("neck_01", (0, 0, 1), 4 * math.sin(COMPASSO / 2 * t + 0.5)); a.fk()
@@ -973,19 +981,19 @@ class Placa:
     def depois(s, a, t):
         g = PI * (1 - suave(t, s.g, s.g + 0.30)); u = t - s.j
         if u < 0:
-            s.o.em(s.p, a.ry * 0.5 + g, s.r); s.v = s.p.copy()
+            s.o.em(s.p, a.ry * 0.5 + g, s.r); s.v = s.p.copy(); s.voo = np.zeros(3)
         else:
-            k = u / 0.235; p0 = getattr(s, "v", s.p); s.o.em(mix(p0, (0.16, 0.98, 3.02), k) + np.array([0, 0.30 * k * (1 - k), 0]), 0.35 * k, 0.75 - 0.70 * k, 1.1 * k * (1 - 0.6 * k))
+            k = u / 0.235; p0 = getattr(s, "v", s.p); p = mix(p0, (0.16, 0.98, 3.02), k) + np.array([0, 0.30 * k * (1 - k), 0]); s.voo = p - p0; s.o.em(p, 0.35 * k, 0.75 - 0.70 * k, 1.1 * k * (1 - 0.6 * k))
 
 
 @plano("posse-7", *POSSE["a"])
 def posse7a(_):
     """No ar! A Vivian mostra uma promessa sem fonte e joga para fora."""
     sc, info = abrir("posse7"); luz_do_comite(sc); placa = Placa(sc); gente = turma(sc, [("vivian", -0.98, 0.42, 0.16, placa, 0.0), *TORCIDA7]); cam = camera(sc, 36, 2.2); aceso, apagado = Objeto(sc, "noar_aceso", 1.0, CARGOS), Objeto(sc, "noar_apagado", 1.0, CARGOS); n = (-0.66, 2.20, 0.30)
-    aceso.em(n); apagado.em(n); papel = Confete(sc, 170, (-2.4, 2.8, 0.0, 2.7, -3.0, 0.2), 5, FESTA, luz_=0.03); diz = [("vivian", gravada("filme-posse-7.n1", 0.5))]; sem_luz("toninho", "filme.002"); luz(sc, "area", (-0.3, 1.75, 2.6), 26, "#fff0dc", (-0.9, 1.4, 0.4), 0.6); verm = luz(sc, "area", (-0.66, 2.16, 0.42), 1.0, "#ff3a34", (-0.8, 1.2, 1.2), (0.6, 0.2))
+    aceso.em(n); apagado.em(n); papel = Confete(sc, 170, (-2.4, 2.8, 0.0, 2.7, -3.0, 0.2), 5, FESTA, luz_=0.03); diz = [("vivian", gravada("filme-posse-7.n1", 0.5))]; sem_luz("toninho", "filme.002"); cheia = luz(sc, "area", (-0.3, 1.75, 2.6), 26, "#fff0dc", (-0.9, 1.4, 0.4), 0.6); coladas = luz_colada(sc, "placa_g", "filme", "filme.001", cheia.name); verm = luz(sc, "area", (-0.66, 2.16, 0.42), 1.0, "#ff3a34", (-0.8, 1.2, 1.2), (0.6, 0.2))
 
     def q(t):
-        on = t >= 0.46 and not 0.54 <= t < 0.62; aceso.some(not on); apagado.some(on); verm.data.energy = 26.0 if on else 0.0; k = suave(t, 0.62, 1.72); p = mix((-0.30, 1.86, 1.62), (0.06, 1.45, 3.02), k) + na_mao(t, 0.5); placa.olha = p; animar(gente, t, p, 0.05, vozes=diz); papel.em(t)
+        on = t >= 0.46 and not 0.54 <= t < 0.62; aceso.some(not on); apagado.some(on); verm.data.energy = 26.0 if on else 0.0; k = suave(t, 0.62, 1.72); p = mix((-0.30, 1.86, 1.62), (0.06, 1.45, 3.02), k) + na_mao(t, 0.5); placa.olha = p; animar(gente, t, p, 0.05, vozes=diz); papel.em(t); [setattr(o, "location", p0 + B(placa.voo)) for o, p0 in coladas]
         enquadrar(cam, p, mix((-0.60, 2.17, 0.32), (0.02, 1.545, 0.3), k), mix(n, olho(gente[0][0]), k), 33 + 3 * k)
     rostos_livres(q, papel, gente, 2.9, (0.06, 1.45, 3.02)); return sc, q
 

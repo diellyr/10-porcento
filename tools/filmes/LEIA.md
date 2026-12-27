@@ -73,6 +73,8 @@ tempo de um plano ou a boca de alguém? `planos.py`, e filme de novo os planos a
 - **Numa cerimônia, quem fala continua sorrindo**, e pele muito clara sob luz branca pede `maquiar` (compare com o retrato do jogo).
 - Ninguém entra na tela pela metade: se só o braço de um figurante aparece na borda, tire a pessoa daquele plano.
 - **Quem assina fica a 12 cm ou mais da borda da mesa.** Com a câmera no alto, mais perto do que isso as pernas parecem enfiadas no tampo.
+- **Luz que atrapalha só uma pessoa ou um objeto não precisa sair da cena.** `sem_luz` tira a pessoa daquela luz (o cabelo curto do Toninho ficava
+  metade cinza), e `luz_colada` dá ao objeto cópias que andam com ele (o cartaz que voa até a câmera estourava de branco e apagava no último quadro).
 - **Objeto feito só para o filme precisa dos mesmos dados dos móveis do jogo** (mapa `uv` e os atributos `cor`, `asp`, `met` e `bri`). Sem eles, sai preto.
 - Quem anda, dança ou carrega algo é conferido nos quadros parados **e** em sequência: braço atravessado no corpo quase nunca aparece em um quadro só.
 - Com movimento reduzido ou economia de dados, nada começa sozinho: dá para assistir, ler o que é dito ou continuar.
